@@ -39,6 +39,20 @@ repos:
         pass_filenames: false
         types_or: [python, pyi]
 
+      # 守文件格式的測試（不到一秒）：文件或票壞了在 commit 當下就擋，不必等 CI。
+      # 每次都跑，因為其中的章節號引用數要看全部的程式碼。
+      - id: docs-rules
+        name: docs rules
+        entry: >-
+          uv run pytest -q
+          tests/unit/test_progress_rules.py tests/unit/test_scratch_specs.py
+          tests/unit/test_reading_budget.py tests/unit/test_doc_ratchets.py
+          tests/unit/test_docs_layout.py tests/unit/test_adr_rules.py
+          tests/unit/test_readme_docs.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: lint-imports
         name: import-linter
         entry: uv run lint-imports
