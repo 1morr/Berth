@@ -8,6 +8,7 @@
 - 標的里程碑不是「已驗收」：已驗收的，列與決定都搬去 `docs/archive/<里程碑>.md`。
 - session 紀錄最後一列的「下一步」含反引號包住、`/` 開頭的指令，或以 `等使用者：` 開頭。
   紀錄是空的不算違規（封存後會空）。
+- decisions.md 有 `## 紀錄` 段；〈Session 紀錄〉整段只有那張表，表外沒有別的字。
 - 2026-11-12 起的決定標決定者：`（使用者定）`、`（使用者同意）` 或 `（Agent 定）`。
   之前的條目不補（當時沒記，補了也是猜）。
 
@@ -71,6 +72,16 @@ def problems(progress: str, roadmap: str, decisions: str) -> list[str]:
     tables = re.findall(r"(?:^\|.*\n?)+", "\n".join(_section(progress, "Session 紀錄")), flags=re.M)
     if len(tables) > 1:
         found.append(f"session 紀錄應該是一整張表，實際被空行切成 {len(tables)} 段")
+
+    if not re.search(r"(?m)^## 紀錄[ \t]*$", decisions):
+        found.append("decisions.md 缺 `## 紀錄` 段")
+    stray = [
+        line
+        for line in _section(progress, "Session 紀錄")
+        if line.strip() and not line.lstrip().startswith("|")
+    ]
+    if stray:
+        found.append(f"〈Session 紀錄〉整段是一張表，表外不放別的字：{stray[0][:60]}")
 
     def check(line: str, tag: str | None) -> None:
         shown = line[:60]
@@ -254,3 +265,21 @@ class TestTheGatesThemselves:
 
     def test_decisions_before_the_rule_need_no_decider(self) -> None:
         assert self.decider_problems("- 2026-11-11 M6 票 99：改了門檻") == []
+
+    def test_a_decisions_file_without_the_log_section_is_caught(self) -> None:
+        renamed = self.decisions().replace("\n## 紀錄", "\n## 別的名字")
+        found = problems(self.text(), self.roadmap(), renamed)
+        assert any("## 紀錄" in item for item in found)
+
+    def test_extra_sections_and_prose_in_decisions_are_not_caught(self) -> None:
+        extra = self.decisions().replace("## 寫法", "前言一段。\n\n## 附錄\n\n字\n\n## 寫法", 1)
+        assert problems(self.text(), self.roadmap(), extra) == []
+
+    def test_prose_inside_the_session_table_section_is_caught(self) -> None:
+        marker = "## Session 紀錄\n"
+        progress = self.text().replace(marker, marker + "\n補充說明一句。\n", 1)
+        assert any("表外" in item for item in self.check(progress))
+
+    def test_prose_in_the_other_section_or_between_rows_format_is_not_caught(self) -> None:
+        progress = self.text().replace("## 寫法與封存\n", "## 寫法與封存\n\n多一段說明。\n", 1)
+        assert self.check(progress) == []

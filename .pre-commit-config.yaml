@@ -48,7 +48,8 @@ repos:
           tests/unit/test_progress_rules.py tests/unit/test_scratch_specs.py
           tests/unit/test_reading_budget.py tests/unit/test_doc_ratchets.py
           tests/unit/test_docs_layout.py tests/unit/test_adr_rules.py
-          tests/unit/test_readme_docs.py
+          tests/unit/test_readme_docs.py tests/unit/test_doc_formats.py
+          tests/unit/test_ticket_notes.py tests/unit/test_docs_moved_lines.py
         language: system
         pass_filenames: false
         always_run: true

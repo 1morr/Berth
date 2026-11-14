@@ -1,12 +1,12 @@
 """Prove a doc split lost nothing: each line removed from a source file shows up in a destination.
 
-    python scripts/docs_moved_lines.py <base-ref> <source> -- <destination>...
+    python scripts/docs_moved_lines.py <base-ref> <source>... -- <destination>...
 
-"Removed" is what `git diff <base-ref> -- <source>` deletes. Lines are compared stripped; blank
-lines and table separator rows (`| --- | --- |`) are skipped. Markdown link targets are compared
-without their leading `./` / `../` prefixes, so a file moved one directory deeper still matches
-once its relative links gain a `../`. Exits 1 and lists the missing lines
-if any is not found.
+"Removed" is what `git diff <base-ref> -- <source>...` deletes, over all sources together.
+Lines are compared stripped; blank lines and table separator rows (`| --- | --- |`) are
+skipped. Markdown link targets are compared without their leading `./` / `../` prefixes, so a
+file moved one directory deeper still matches once its relative links gain a `../`. Exits 1 and
+lists the missing lines if any is not found.
 """
 
 from __future__ import annotations
@@ -45,12 +45,17 @@ def missing_lines(removed: Iterable[str], destinations: Iterable[str]) -> list[s
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 5 or argv[3] != "--":
+    if "--" not in argv[1:]:
         print(__doc__, file=sys.stderr)
         return 2
-    base, source, destinations = argv[1], argv[2], argv[4:]
+    split = argv.index("--", 1)
+    sources, destinations = argv[2:split], argv[split + 1 :]
+    if not sources or not destinations:
+        print(__doc__, file=sys.stderr)
+        return 2
+    base = argv[1]
     diff = subprocess.run(
-        ["git", "diff", "--no-color", "-U0", base, "--", source],
+        ["git", "diff", "--no-color", "-U0", base, "--", *sources],
         capture_output=True,
         text=True,
         check=True,

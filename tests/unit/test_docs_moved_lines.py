@@ -87,3 +87,27 @@ def test_main_exits_1_on_a_lost_line_and_0_when_all_found(
     assert run() == 1
     destination.write_text("move me\nlose me\n", encoding="utf-8")
     assert run() == 0
+
+
+def test_main_takes_several_sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "t")
+    (tmp_path / "a.md").write_text("keep\nfrom a\n", encoding="utf-8")
+    (tmp_path / "b.md").write_text("keep\nfrom b\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    (tmp_path / "a.md").write_text("keep\n", encoding="utf-8")
+    (tmp_path / "b.md").write_text("keep\n", encoding="utf-8")
+    (tmp_path / "dest.md").write_text("from a\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    args = ["x", "HEAD", "a.md", "b.md", "--", "dest.md"]
+    assert moved.main(args) == 1  # b.md 搬走的那行沒人收
+    (tmp_path / "dest.md").write_text("from a\nfrom b\n", encoding="utf-8")
+    assert moved.main(args) == 0
+    assert moved.main(["x", "HEAD", "--", "dest.md"]) == 2
+    assert moved.main(["x", "HEAD", "a.md"]) == 2

@@ -1,16 +1,16 @@
 # 進度
 
-工作單位是票（`.scratch/<里程碑>/issues/NN-slug.md`），狀態在票的 `Status:` 行。這裡只記進行中里程碑的 session 紀錄；里程碑的順序、狀態與閱讀指引在 `docs/roadmap.md`，決定在 `docs/decisions.md`。
+工作單位是票（`.scratch/<里程碑>/issues/NN-slug.md`），狀態在票的 `Status:` 行。這裡只記進行中里程碑裡不是做票的 session（訪談、規劃、開工、流程、驗收）；做票的紀錄留在票上，`python3 scripts/ticket_notes.py <里程碑的目錄名>` 印出來。里程碑的順序、狀態與閱讀指引在 `docs/roadmap.md`，決定在 `docs/decisions.md`。
 
 已驗收的里程碑，session 紀錄與當時的偏差在 `docs/archive/<里程碑>.md`；舊文件與舊票指到「progress.md 的偏差與決定」的，到那裡找。
 
 ## 寫法與封存
 
-- 做票的分支不改本檔與 `docs/decisions.md`：票的 Comments 留 `Session 紀錄：` 與 `決定：` 行，合併的人在 main 抄成這裡的一列與 decisions.md 的一條（`AGENTS.md`〈每個 session 的流程〉第 5 步）；驗收票例外。
+- 做票的 session 不加列：紀錄留在票的 Comments（`AGENTS.md`〈每個 session 的流程〉第 5 步），沒有人抄進本檔；驗收票例外。
 - 一列 ≤ 200 字（整行的字元數，Python `len`）。細節放票的 `## Comments` 或 `docs/research/`，這裡只寫結論與連結。
 - 票欄標里程碑：`<里程碑> <票號> <短標題>`（沒有票的工作省略票號）。
 - 大小：整檔 ≤ 20,000 字（`AGENTS.md` ≤ 8,000 字），由 `tests/unit/test_reading_budget.py` 守。超過時，把進行中里程碑較舊的列也封存到 `docs/archive/<里程碑>.md`（同下面的做法），不要縮短措辭湊數。
-- 只留進行中的里程碑：驗收票收尾時，把那個里程碑的列搬到 `docs/archive/<里程碑>.md` 的 `## Session 紀錄`、`docs/decisions.md` 裡它的決定搬到同一個檔的 `## 決定`，用 `scripts/docs_moved_lines.py` 證明沒丟（遺失 0），`docs/roadmap.md` 里程碑表那一列的狀態改成「已驗收（日期），封存於 `docs/archive/<里程碑>.md`」。封存後 session 紀錄加一列，票欄標下一個里程碑（`<里程碑> 準備`），「下一步」寫 `/1morr:checkpoint <封存的里程碑>`（它結束時再寫下一個里程碑的開工指令），否則封存會把下一步一起搬走；沒有下一個里程碑時，紀錄留空，只在對話告訴使用者。
+- 只留進行中的里程碑：驗收票收尾時照 `docs/agents/milestone.md`〈驗收票〉封存——那個里程碑的列和 `ticket_notes.py --archive` 印的票上紀錄進 `docs/archive/<里程碑>.md` 的 `## Session 紀錄`，`docs/decisions.md` 裡它的決定和票上的決定進同一個檔的 `## 決定`，用 `scripts/docs_moved_lines.py` 證明沒丟（遺失 0），`docs/roadmap.md` 里程碑表那一列的狀態改成「已驗收（日期），封存於 `docs/archive/<里程碑>.md`」。封存後 session 紀錄加一列，票欄標下一個里程碑（`<里程碑> 準備`），「下一步」寫 `/1morr:checkpoint <封存的里程碑>`（它結束時再寫下一個里程碑的開工指令），否則封存會把下一步一起搬走；沒有下一個里程碑時，紀錄留空，只在對話告訴使用者。
 - 「下一步」寫新 session 要下的完整指令（反引號包住、`/` 開頭），或以 `等使用者：` 開頭；`tests/unit/test_progress_rules.py` 查最後一列。
 
 ## Session 紀錄
@@ -29,3 +29,4 @@
 | 2026-11-13 | M6 流程 | 對齊 project-init：票留 Session 紀錄由合併的人寫本檔、驗收票加使用者試、提問寫法；章節號引用與票號只減不增；路線圖與瘦身排在 M6 之後（plan §11.9） | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-13 | M6 流程 | 路線圖、決定、brief §20 的事實搬出 plan、progress、brief（見 `AGENTS.md`〈文件〉）；瘦身的票在 `.scratch/docs-diet-2/` | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-13 | M6 流程 | 決定改成跟著里程碑封存，`docs/decisions.md` 只留進行中的（改該檔〈寫法〉、本檔〈寫法與封存〉、票 12） | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
+| 2026-11-14 | M6 流程 | 對齊新版 project-init：票上紀錄不再抄進本檔、加 `變更：` 與 `ticket_notes.py`；AGENTS.md 補目錄、公開 repo、決定者；補八條文件檢查的測試 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
