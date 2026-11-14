@@ -9,6 +9,7 @@
 - `docs/plan.md`：架構、資料模型、狀態機、解析器、API（`.scratch/docs-diet-2/` 做完後縮成根目錄的 `ARCHITECTURE.md`）。
 - `docs/roadmap.md`：里程碑的順序、狀態與閱讀指引；沒開工的里程碑各一小節，開工後縮成一行連到 spec；〈不排里程碑〉收沒人接的遺留。
 - `docs/progress.md`：進行中里程碑裡不是做票的 session（訪談、規劃、開工、流程、驗收）的紀錄；最後一列的「下一步」是下一個 session 的起點。已驗收的里程碑封存在 `docs/archive/<里程碑>.md`。
+- **下一步**不靠記：`python3 scripts/next_step.py` 從 roadmap、票的狀態與 progress.md 最後一列算出等使用者決定的事、現在要下的指令、後面排著什麼（`tests/unit/test_next_step.py` 守）。使用者問接下來做什麼，就跑它。
 - `docs/decisions.md`：進行中里程碑裡不是做票時定的決定，一條一行，標決定者；驗收後跟著封存。
 - `.scratch/<里程碑>/spec.md`：進行中里程碑的規格，開工 session 寫（M5.5 起；`tests/unit/test_scratch_specs.py` 守）。
 - `.scratch/<里程碑>/issues/`：票，執行單位；狀態在票的 `Status:` 行。做票的 session 紀錄、決定與變更留在票上，`python3 scripts/ticket_notes.py <里程碑的目錄名>` 印出整個里程碑的。
@@ -37,7 +38,7 @@
 - 做票時要推翻已定的決定（brief、plan、ADR、spec、`docs/decisions.md` 裡的）：停下來問使用者。同意後，同一 commit 改文件，並記一條決定。
 - 問使用者決定（對話裡，或 progress.md 的 `等使用者：`）：每題寫成沒讀過票也看得懂的話，依序是背景一句、選項、你的建議、不決定會卡住什麼；票號、函式名、章節號後面跟一句它是什麼。
 - 使用者回「照建議」，只算同意這一則訊息裡列出來的那幾題。
-- 每個決定佔一行並標**決定者**，做票時定的記在票上（見〈每個 session 的流程〉），其餘記在 `docs/decisions.md`（寫法在該檔〈寫法〉）：`（使用者定）` 使用者自己定的、`（使用者同意）` agent 提議而使用者同意的、`（Agent 定）` 使用者沒看過的。做票時在兩種做法之間選了一種，就是一個 `（Agent 定）` 的決定；`/1morr:checkpoint` 會把它們拿給使用者看。
+- 每個決定佔一行並標**決定者**，做票時定的記在票上（見〈每個 session 的流程〉），其餘記在 `docs/decisions.md`（寫法在該檔〈寫法〉）：`（使用者定）` 使用者自己定的、`（使用者同意）` agent 提議而使用者同意的、`（Agent 定）` 使用者沒看過的。做票時在兩種做法之間選了一種，就是一個 `（Agent 定）` 的決定；協調者（`/1morr:ticket-coordinator`）代答的題也是，不算使用者的；`/1morr:checkpoint` 會把它們拿給使用者看。
 
 ## 每個 session 的流程
 
@@ -54,7 +55,11 @@
 
 完成標準：票上每個驗收條件打勾、全部檢查與 test 綠燈、Comments 有帶日期的 `Session 紀錄：` 與至少一行 `變更：`、已 commit。缺一就還沒完成。
 
-**所有 session 的結尾**（做票、訪談、寫 plan、里程碑開工都算）：告訴使用者下一步要在新 session 下的完整指令；不是做票的 session 在 progress.md 加一列，把同一句寫進「下一步」（`tests/unit/test_progress_rules.py` 守最後一列）。下一張票是 `/implement <票路徑>`，里程碑做完是 `/1morr:checkpoint <剛做完的里程碑>`（回顧上一段、和使用者對齊下一段；它結束時寫 `/to-tickets docs/roadmap.md 拆 <下一個里程碑> 的票`）；要使用者先決定才能繼續時，寫 `等使用者：<要決定什麼>`。協調者開的 session 不知道下一張是哪張，只回報做完了。
+**所有 session 的結尾**（做票、訪談、寫 plan、里程碑開工都算），依序：
+
+1. 不是做票的 session 在 progress.md 加一列，「下一步」寫下一個 session 要下的完整指令（`tests/unit/test_progress_rules.py` 守最後一列）：下一張票是 `/implement <票路徑>`，里程碑做完是 `/1morr:checkpoint <剛做完的里程碑>`（回顧上一段、和使用者對齊下一段；它結束時寫 `/to-tickets docs/roadmap.md 拆 <下一個里程碑> 的票`）。
+2. 要使用者先決定才能繼續：做票的 session 在票的 `## Comments` 加一行 `等使用者：<要決定什麼>`，票留著不改 `done`；其他 session 把它寫進 progress.md 的「下一步」。使用者回答後，接手的 session 在那一行下面記 `決定：<一句>（使用者定）`，那一題就結了。
+3. commit 之後跑 `python3 scripts/next_step.py`，把輸出原樣貼給使用者。協調者開的 session 只回報做完了，下一步由協調者報。
 
 ## 事實與查證
 

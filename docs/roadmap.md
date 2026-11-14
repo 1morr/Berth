@@ -1,6 +1,6 @@
 # Berth 路線圖
 
-> 里程碑的順序、狀態、開工前要讀什麼。還沒開工的里程碑在下面各有一小節；開工 session 把那一節細化成 `.scratch/<里程碑>/spec.md`，這裡縮成一行連到它。已驗收的里程碑，當時的範圍在 `docs/archive/<里程碑>.md` 的 `## plan §11`。
+> 里程碑的順序、狀態、開工前要讀什麼。還沒開工的里程碑在下面各有一小節；開工 session 把那一節細化成 `.scratch/<里程碑>/spec.md`，這裡縮成一行連到它。已驗收的里程碑，當時的範圍在 `docs/archive/<里程碑>.md` 的 `## plan §11`。不是里程碑的工作（文件瘦身、補閘門）也在表裡佔一列。同時有兩批票可以做時，只有一列是「進行中」，另一列的狀態寫明排在誰之後（`未開工，排在 M6 之後`，`tests/unit/test_doc_formats.py` 守）；要先插做另一批，就把兩列的狀態對調。`python3 scripts/next_step.py` 照這些狀態算出下一步。
 
 ## 里程碑
 
@@ -19,7 +19,8 @@
 | M6.5 | Issue 與巡檢交給 AI | `.scratch/m6.5/issues/` | plan §11.7b；brief §14 | 未開工。Issue 與每週巡檢交給 AI、修正回流（2026-11-10 從 M6 拆出） |
 | M7 | Discord 與 MCP | `.scratch/m7/issues/` | plan §11.8；brief §14、§16.2 | 未開工。Discord 與 MCP（2026-09-22 加入、09-24 加 MCP、10-27 改名） |
 | docs-diet | 文件瘦身 | `.scratch/docs-diet/issues/` | — | 已驗收（2026-10-30），封存於 `docs/archive/docs-diet.md` |
-| docs-diet-2 | brief 與 plan 瘦身 | `.scratch/docs-diet-2/issues/` | `.scratch/docs-diet-2/spec.md` | 未開工。9 張票已拆，和 M6 的票互不相擋；用 `/1morr:ticket-coordinator .scratch/docs-diet-2/issues` 跑 |
+| docs-diet-2 | brief 與 plan 瘦身 | `.scratch/docs-diet-2/issues/` | `.scratch/docs-diet-2/spec.md` | 未開工，排在 M6 之後。9 張票已拆，和 M6 的票互不相擋；用 `/1morr:ticket-coordinator .scratch/docs-diet-2/issues` 跑 |
+| gates | 補齊閘門 | `.scratch/gates/issues/` | `.scratch/gates/spec.md` | 未開工，排在 M6 之後。密鑰掃描、依賴漏洞、依賴更新三道（2026-11-15 開） |
 
 開工：使用者在新 session 下 `/to-tickets docs/roadmap.md 拆 <里程碑> 的票`，那個 session 寫 `.scratch/<里程碑>/spec.md`、把本檔它那一節縮成連結、拆票，步驟在 `AGENTS.md`〈Skills〉。沒開工的里程碑只在本檔；開工後以 spec 與票為準。
 

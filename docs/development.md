@@ -76,7 +76,7 @@ ruff、mypy、import-linter，加上 `web/` 的 prettier、eslint 與 knip。CI�
   Python 那一側沒有對應的閘門：vulture 的誤報率 75%–91%，不加（`docs/research/simplification-audit-2026-10-13.md`
   〈閘門建議〉）。
 - **commit-msg hook 擋格式不對的 subject**：`scripts/check_commit_msg.py` 要求 Conventional Commits 的 type
-  與小寫開頭，subject ≤ 72 字元；`Merge `、`Revert "`、`fixup!`、`squash!`、`amend!` 開頭的放行。
+  與小寫開頭、結尾沒有句號，subject ≤ 72 字元；`Merge `、`Revert "`、`fixup!`、`squash!`、`amend!` 開頭的放行。
   `tests/unit/test_commit_msg.py` 雙向驗它。歷史上有幾條超長的 commit，不回溯。
 - **搬文件要證明沒丟**：`uv run python scripts/docs_moved_lines.py <base-ref> <來源檔...> -- <目的檔...>` 列出
   `git diff <base-ref>` 從來源檔刪掉的每一行，檢查都在目的檔裡（去頭尾空白、略過空行與表格分隔列），
@@ -93,6 +93,23 @@ ruff、mypy、import-linter，加上 `web/` 的 prettier、eslint 與 knip。CI�
 - **CHANGELOG 已發版的段落不准改**：`tests/unit/test_changelog_released.py` 拿最近的 `v*` tag 上的
   `CHANGELOG.md` 對工作目錄的，tag 裡有的版本段必須原封不動；新條目寫在 `[Unreleased]`。找不到 git 或 tag
   時測試失敗而不是跳過，所以 CI 的 backend job 用 `fetch-depth: 0` 取回 tag。
+- **下一步**：`python3 scripts/next_step.py` 從 roadmap、票的 `Status:` 與 `等使用者：` 行、progress.md 最後一列
+  算出等使用者決定的事、現在要下的指令、後面排著什麼；只讀不寫。`tests/unit/test_next_step.py` 驗它。
+
+### 閘門
+
+成熟專案從第一天就有的幾道檢查。「待補」的由 `.scratch/gates/issues/01-secret-and-dependency-gates.md` 補上。
+
+| 閘門 | 指令或設定檔 | 擋什麼 |
+| --- | --- | --- |
+| 格式 | `uv run ruff format --check .`、`pnpm -C web format:check` | 排版不一致造成的無謂 diff |
+| Lint | `uv run ruff check .`、`uv run lint-imports`、`pnpm -C web lint`、`pnpm -C web exec knip` | 常見的錯誤寫法、違反依賴方向、沒人用的程式碼 |
+| 型別 | `uv run mypy`、`pnpm -C web typecheck` | 型別對不上 |
+| 單元測試 | `uv run pytest -n auto`、`pnpm -C web test` | 行為退化 |
+| 端到端冒煙 | `pnpm -C web e2e`（CI 的 e2e job）、`uv run pytest -m e2e`（`.github/workflows/e2e.yml`，[e2e](development/e2e.md)） | 各模組都過、接起來卻跑不動 |
+| 密鑰掃描 | 待補 | token、密碼被 commit 進去 |
+| 依賴漏洞 | 待補 | 用到有已知漏洞的套件 |
+| 依賴更新 | 待補 | 依賴長期沒更新 |
 
 ## 索引
 

@@ -1,6 +1,5 @@
-"""印出一個里程碑各張票留在 `## Comments` 之後的紀錄：`Session 紀錄：`、`決定：`、`變更：`。
-
-票是這些紀錄唯一的來源。
+"""印出一個里程碑各張票留在 `## Comments` 之後的紀錄：`Session 紀錄：`、`決定：`、`變更：`，
+以及還沒回答的 `等使用者：`。票是這些紀錄唯一的來源。
 
     python scripts/ticket_notes.py <里程碑的目錄名，例如 m0> [repo 根目錄，預設目前目錄]
     python scripts/ticket_notes.py <里程碑的目錄名> [repo 根目錄] --archive
@@ -8,6 +7,7 @@
 
 不加參數：每張留了紀錄的票一段，第一行 `<里程碑> <票號> <標題>（<日期>）`，底下每條紀錄縮排兩格。
 做票前用它看先前的票定過什麼。
+  還沒回答的 `等使用者：<題目>`（它後面沒有 `決定：` 行）也印，`--archive`、`--changelog` 不印。
 `--archive`：里程碑封存時用，印兩段照貼進 `docs/archive/<里程碑>.md`：
   `## Session 紀錄` 底下是表格的列 `| <日期> | <里程碑> <票號> | <做了什麼> | |`，
   接在搬過去的那張表後面；
@@ -33,6 +33,7 @@ from typing import Any
 SESSION_NOTE, DECISION_NOTE = "Session 紀錄：", "決定："
 CHANGE_NOTE = "變更："
 KINDS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
+WAITING = "等使用者："
 CHANGE = re.compile(rf"^變更：({'|'.join(KINDS)})｜([^｜]+)｜(.+)$")
 COMMENTS = "## Comments"
 DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})\s+(.*)$")
@@ -79,6 +80,7 @@ def ticket_notes(path: Path) -> Notes:
         "sessions": [],
         "decisions": [],
         "changes": [],
+        "waiting": [],
     }
     after = text.split("\n" + COMMENTS, 1)[1].split("\n") if "\n" + COMMENTS in text else []
     for line in after:
@@ -95,9 +97,12 @@ def ticket_notes(path: Path) -> Notes:
             out["decisions"].append(
                 (DECIDER.sub("", rest).strip(), decider.group(1) if decider else "")
             )
+            out["waiting"] = []  # 回答寫成一行「決定：」，它前面的題就算答了
+        elif line.startswith(WAITING) and line[len(WAITING) :].strip():
+            out["waiting"].append(line[len(WAITING) :].strip())
         elif change:
             out["changes"].append(tuple(part.strip() for part in change.groups()))
-    if not out["date"] and (out["sessions"] or out["decisions"]):
+    if not out["date"] and (out["sessions"] or out["decisions"] or out["waiting"]):
         out["date"] = committed_on(path)
     return out
 
@@ -106,7 +111,7 @@ def notes(root: Path, name: str) -> list[Notes]:
     """里程碑裡留了紀錄的票，依日期、票號排序。"""
     found = [ticket_notes(p) for p in sorted((root / ".scratch" / name / "issues").glob("*.md"))]
     return sorted(
-        (t for t in found if t["sessions"] or t["decisions"] or t["changes"]),
+        (t for t in found if t["sessions"] or t["decisions"] or t["changes"] or t["waiting"]),
         key=lambda t: (t["date"], t["number"]),
     )
 
@@ -169,6 +174,8 @@ def main(argv: list[str]) -> int:
             print(f"  {DECISION_NOTE}{said}" + (f"（{decider}）" if decider else ""))
         for change in t["changes"]:
             print(f"  {CHANGE_NOTE}" + "｜".join(change))
+        for asked in t["waiting"]:
+            print(f"  {WAITING}{asked}")
     if not found:
         print(f"{label_of(name)} 的票還沒有留紀錄")
     return 0

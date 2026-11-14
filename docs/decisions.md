@@ -30,3 +30,5 @@
 - 2026-11-13 M6 流程（使用者同意）：決定集中到本檔、路線圖搬到 `docs/roadmap.md`、brief §20 的事實搬到 `docs/research/facts-*.md`；progress.md 只留 session 紀錄。
 - 2026-11-13 M6 流程（使用者同意）：決定跟著里程碑封存，本檔只留進行中的；只增不減的檔在這個專案幾個月就會大到讀不動。
 - 2026-11-14 M6 流程（使用者同意）：做票的紀錄只留在票上（帶日期的 `Session 紀錄：`、`決定：`、`變更：`），沒有人抄；驗收票用 `scripts/ticket_notes.py` 組進封存檔與 CHANGELOG。改 `AGENTS.md`、票 12。
+- 2026-11-15 M6 流程（使用者同意）：docs-diet-2 排在 M6 之後；缺的三道閘門（密鑰掃描、依賴漏洞、依賴更新）開成 `.scratch/gates/`，同樣排在 M6 之後。改 `docs/roadmap.md`。
+- 2026-11-15 M6 流程（使用者同意）：對齊 project-init：加 `scripts/next_step.py`、做票停下來問寫 `等使用者：`、commit 標題不准句號、驗收票先跑 code-review。改 `AGENTS.md`、`docs/agents/`、票 12。

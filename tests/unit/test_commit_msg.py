@@ -23,6 +23,7 @@ _SPEC.loader.exec_module(check)
         "feat(api)!: drop the old route",
         "merge: ticket 62 jellyfin scan scope",
         "chore: release 0.2.7",
+        "fix: read names like v1.2.3 and s01.e02",
         "Merge branch 'main' into x",
         'Revert "feat: add thing"',
         "fixup! feat: add thing",
@@ -46,6 +47,8 @@ def test_valid_subjects_pass(subject: str) -> None:
         "feat:add thing",
         "feat:  add thing",
         "feat(): add thing",
+        "feat: add thing.",
+        "fix(parser): handle empty title. ",
         "",
     ],
 )

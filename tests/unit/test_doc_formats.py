@@ -4,6 +4,8 @@
   `Session 紀錄：<YYYY-MM-DD> <一句>`；每條 `決定：` 標一個決定者且 ≤ 160 字（Python `len`）；
   至少一行 `變更：<分類>｜<功能>｜<一句>`，或 `變更：無`。`/1morr` 的 `ticket_notes.py` 讀這些行。
 - roadmap 里程碑表每列的狀態以未開工、進行中、已驗收、不做之一開頭；以進行中開頭的最多一列。
+- 有票沒做完（不是 done、wontfix、cancelled）的目錄，roadmap 那一列不是進行中，就要寫
+  `排在 <表裡另一列的第一個詞> 之後`：`scripts/next_step.py` 靠它排先後。
 - `docs/archive/*.md`：有〈Session 紀錄〉與〈決定〉（舊名〈偏差與決定〉）；用〈決定〉的還要有
   有字的〈使用者試〉，〈決定〉每條 `- YYYY-MM-DD …`、≤ 200 字、一個決定者。
 - 每張 `.scratch/*/issues/*.md` 在第一個 `##` 之前有一行 `Status:`（粗體 `**Status:**` 也算）。
@@ -107,6 +109,33 @@ def unfinished_directories(roadmap: str) -> set[str]:
     return {
         name for name, cells in _milestone_table(roadmap) if not _state(cells).startswith(CLOSED)
     }
+
+
+_AFTER = re.compile(r"排在\s*`?([^\s`，。；、]+)`?\s*之後")
+_FINISHED = re.compile(r"(done|wontfix|cancelled|canceled)\b", re.I)
+
+
+def ordering_problems(scratch: Path, roadmap: str) -> list[str]:
+    """有票沒做完、狀態又不是進行中的列，要寫明排在表裡哪一列之後。"""
+    rows = _milestone_table(roadmap)
+    labels = {cells[0].split()[0] for _, cells in rows if cells and cells[0]}
+    found = []
+    for name, cells in rows:
+        state = _state(cells)
+        if state.startswith((ACTIVE, *CLOSED)):
+            continue
+        open_tickets = [
+            ticket
+            for ticket in (scratch / name / "issues").glob("*.md")
+            if not _FINISHED.match(_status_of(ticket.read_text(encoding="utf-8")) or "")
+        ]
+        after = _AFTER.search(state)
+        if open_tickets and not (after and after.group(1) in labels - {cells[0].split()[0]}):
+            found.append(
+                f"roadmap 的 {name} 有票沒做完，狀態又不是「{ACTIVE}」："
+                "寫明 `排在 <表裡另一列的第一個詞> 之後`"
+            )
+    return found
 
 
 # ── 票 ───────────────────────────────────────────────────────────────────
@@ -239,6 +268,10 @@ def test_roadmap_states_follow_the_rules() -> None:
     assert roadmap_problems(ROADMAP.read_text(encoding="utf-8")) == []
 
 
+def test_unfinished_work_says_what_it_waits_for() -> None:
+    assert ordering_problems(SCRATCH, ROADMAP.read_text(encoding="utf-8")) == []
+
+
 def test_tickets_follow_the_rules() -> None:
     assert ticket_problems(SCRATCH, ROADMAP.read_text(encoding="utf-8")) == []
 
@@ -311,6 +344,27 @@ class TestRoadmapStates:
             + "\n## M3 丙\n\n進行中 的字樣。\n"
         )
         assert roadmap_problems(text) == []
+
+
+class TestOrdering:
+    def check(self, tmp_path: Path, state: str, status: str = "ready-for-agent") -> list[str]:
+        write(tmp_path, "m3/issues/01-x.md", f"# 01 — x\n\nStatus: {status}\n\n## 驗收\n")
+        return ordering_problems(tmp_path, ROADMAP_TEXT.replace("未開工。之後", state))
+
+    def test_open_tickets_without_an_order_are_caught(self, tmp_path: Path) -> None:
+        assert self.check(tmp_path, "未開工。之後") != []
+
+    def test_waiting_for_an_unknown_row_or_itself_is_caught(self, tmp_path: Path) -> None:
+        assert self.check(tmp_path, "未開工，排在 M9 之後") != []
+        assert self.check(tmp_path, "未開工，排在 M3 之後") != []
+
+    def test_a_named_order_passes_whatever_the_wording(self, tmp_path: Path) -> None:
+        assert self.check(tmp_path, "未開工，排在 M2 之後") == []
+        assert self.check(tmp_path, "未開工。票已拆好；排在 `M2` 之後跑") == []
+
+    def test_finished_or_missing_tickets_need_no_order(self, tmp_path: Path) -> None:
+        assert self.check(tmp_path, "未開工。之後", status="done") == []
+        assert ordering_problems(tmp_path, ROADMAP_TEXT) == []
 
 
 class TestDoneTickets:

@@ -30,3 +30,4 @@
 | 2026-11-13 | M6 流程 | 路線圖、決定、brief §20 的事實搬出 plan、progress、brief（見 `AGENTS.md`〈文件〉）；瘦身的票在 `.scratch/docs-diet-2/` | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-13 | M6 流程 | 決定改成跟著里程碑封存，`docs/decisions.md` 只留進行中的（改該檔〈寫法〉、本檔〈寫法與封存〉、票 12） | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-14 | M6 流程 | 對齊新版 project-init：票上紀錄不再抄進本檔、加 `變更：` 與 `ticket_notes.py`；AGENTS.md 補目錄、公開 repo、決定者；補八條文件檢查的測試 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
+| 2026-11-15 | M6 流程 | 對齊 project-init：加 `next_step.py` 與 `等使用者：`、〈閘門〉表、roadmap 先後（docs-diet-2、gates 排在 M6 之後）、commit 標題句號 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |

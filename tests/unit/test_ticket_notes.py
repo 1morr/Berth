@@ -165,6 +165,42 @@ def test_an_undated_ticket_in_git_takes_the_date_of_its_last_commit(
     assert tn.notes(tmp_path, "m0")[0]["date"] == "2026-01-03"
 
 
+def test_questions_for_the_user_are_printed_until_a_decision_follows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ticket(
+        tmp_path,
+        "m0/issues/01-a.md",
+        "甲",
+        "等使用者：上限寫死還是做成設定？",
+        "Session 紀錄：2026-01-04 停在這一題。",
+    )
+    ticket(
+        tmp_path,
+        "m0/issues/02-b.md",
+        "乙",
+        "等使用者：早先的題。",
+        "決定：寫死（使用者定）",
+        "等使用者：",
+        "等使用者：之後又問的題。",
+    )
+    ticket(
+        tmp_path,
+        "m0/issues/03-c.md",
+        "丙",
+        "等使用者：答過了。",
+        "Session 紀錄：2026-01-05 接著做完。",
+        "決定：做成設定（使用者定）",
+    )
+    found = {t["number"]: t["waiting"] for t in tn.notes(tmp_path, "m0")}
+    assert found == {"01": ["上限寫死還是做成設定？"], "02": ["之後又問的題。"], "03": []}
+    out = run(capsys, "m0", str(tmp_path))[1]
+    assert "  等使用者：上限寫死還是做成設定？\n" in out
+    assert "答過了" not in out
+    assert "等使用者：\n" not in out
+    assert "等使用者" not in run(capsys, "m0", str(tmp_path), "--archive")[1]
+
+
 def test_no_notes_and_wrong_usage(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     ticket(tmp_path, "m0/issues/01-gates.md", "閘門")
     assert run(capsys, "m0", str(tmp_path)) == (0, "M0 的票還沒有留紀錄\n")

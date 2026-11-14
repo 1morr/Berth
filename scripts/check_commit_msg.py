@@ -1,4 +1,4 @@
-"""commit-msg hook: subject follows Conventional Commits and fits in 72 characters."""
+"""commit-msg hook: subject follows Conventional Commits, has no trailing period, fits in 72."""
 
 from __future__ import annotations
 
@@ -33,6 +33,8 @@ def problems(subject: str) -> list[str]:
             "expected `<type>(<scope>)?!?: <lowercase description>` with type one of "
             "feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|merge"
         )
+    if subject.rstrip().endswith("."):
+        found.append("the subject does not end with a period")
     return found
 
 
