@@ -34,3 +34,4 @@
 | 2026-11-15 | M6 計劃審查 | 拿 12 張票對現在的程式碼，使用者同意的五處修正寫進票 04、05、07、08、09 與 spec（決定在 `docs/decisions.md`） | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-15 | M6 計劃審查 | 再寫進三處：票 05 的驗證入口、票 06 的案例集來源、票 12 與 spec 的驗收量法；其餘小的發現沒處理 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-15 | M6 計劃審查 | 補查已接受的修正會不會改到寫定的文件：票 05（背景 AI 的身分，使用者再確認）、票 08、票 09 各註明要改哪幾處、開工先給草稿 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
+| 2026-11-15 | M6 計劃審查 | 八項修正逐一對過 brief、plan、ADR、名詞表：票 12 的量法和 brief §17 衝突（等使用者確認）；票 04、07、08、09 補註明會碰到哪幾處 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |

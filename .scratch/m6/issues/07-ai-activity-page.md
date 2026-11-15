@@ -13,7 +13,7 @@
 ## 做什麼
 
 1. 走 `/impeccable`：新頁先 `shape`。
-2. **AI 活動頁**（admin）：AI 做了什麼（命令、對象）、理由、花費、結論（已套用／交給人／沒通過驗證），逐筆撤銷——用一個專用的撤銷命令經執行器做：Plan 退回審核、rematch 回原本那一集（2026-11-15 計劃審查，使用者同意）。AI 套用的 `approve_plan`、`edit_items`、`rematch_file`、`confirm_audit` 在登錄表都沒有反向命令（`services/commands.py` 的第三種寫法），照登錄表做的話這幾列都不會有按鈕。真的回不去的（例如取代舊版時被換掉的那一條）不給按鈕，並寫明原因。讀取端點與撤銷命令都標 `@command`。
+2. **AI 活動頁**（admin）：AI 做了什麼（命令、對象）、理由、花費、結論（已套用／交給人／沒通過驗證），逐筆撤銷——用一個專用的撤銷命令經執行器做：Plan 退回審核、rematch 回原本那一集（2026-11-15 計劃審查，使用者同意）。AI 套用的 `approve_plan`、`edit_items`、`rematch_file`、`confirm_audit` 在登錄表都沒有反向命令（`services/commands.py` 的第三種寫法），照登錄表做的話這幾列都不會有按鈕。退回審核的 Plan 要帶 `review_reason`，而 `GLOSSARY.md`〈Review Reason〉把它列為七種的封閉集合：沿用原本的還是新增一種在這張定，要新增就先把詞條草稿給使用者看（`AGENTS.md`〈使用者確認〉）。真的回不去的（例如取代舊版時被換掉的那一條）不給按鈕，並寫明原因。讀取端點與撤銷命令都標 `@command`。
 3. **審核頁**：AI 交回人的每一件附 AI 的理由（`ReasonCode` 的文案加自由文字）。
 4. **週報**：多列 AI 這週做了幾件、交回人幾件（存下來的週報，舊的不變）。
 5. 導覽入口放哪照 `DESIGN.md`〈Navigation〉定，寫進 Comments。

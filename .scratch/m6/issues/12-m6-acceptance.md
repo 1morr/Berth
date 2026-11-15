@@ -14,7 +14,7 @@ spec〈驗收〉逐條對到證據、做里程碑的 code-review、處理各票�
 
 1. 里程碑 code-review（`mattpocock-skills:code-review`，對象是 M6 開工的 commit）。
 2. spec〈驗收〉逐條對到一條測試或一次實跑，對照表記在 Comments，缺的補上；全部檢查在乾淨的 checkout 跑。
-3. `berth bench`：`auto_wrong` 不升，貼數字。bench 只跑解析器、不經 AI，review 比例不會因為 AI 任務下降（2026-11-15 計劃審查，使用者同意）：「交給人的變少」改看各任務型別的 AI 評估數字（票 06、08–10 的 Comments）與試用機上「等你處理」的件數。
+3. `berth bench`：`auto_wrong` 不升，貼數字。bench 只跑解析器、不經 AI，review 比例不會因為 AI 任務下降（2026-11-15 計劃審查，使用者同意）：「交給人的變少」改看各任務型別的 AI 評估數字（票 06、08–10 的 Comments）與試用機上「等你處理」的件數。brief §17 的 M6 驗收欄還寫著「review 比例下降」，而決定衝突時以 brief 為準：這個改法要連 brief 那一格一起改才成立，草稿等使用者確認；確認前驗收仍照 brief。
 4. 關掉 AI 時與 M4 相同：沒設 provider 跑一次前端 e2e；`pytest -m e2e` 綠。
 5. 各票 Comments 裡沒處理的發現逐條歸到修掉、延後（寫進 `docs/roadmap.md` 的〈M6.5 Issue 與巡檢交給 AI〉或〈不排里程碑〉）或不做。
 6. spec〈共同規則〉「同輪要改的文件」逐項確認。
