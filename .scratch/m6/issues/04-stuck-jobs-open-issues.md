@@ -12,7 +12,7 @@
 
 ## 做什麼
 
-1. 三種新的 `IssueType`（名稱照 `GLOSSARY.md`，新名詞補進去）：`subject` 取哪一欄、有哪些動作（重試、recheck、刪 Job 這類；照 C1 表那一列，刪 Job 與移除 torrent 留給人），`SUBJECT_OF` 與 `ISSUE_ACTIONS` 兩條閘門跟著改。
+1. 三種新的 `IssueType`（名稱照 `GLOSSARY.md`，新名詞補進去）：`subject` 取哪一欄、有哪些動作（重試、recheck、刪 Job 這類；照 C1 表那一列，刪 Job 與移除 torrent 留給人），`SUBJECT_OF` 與 `ISSUE_ACTIONS` 兩條閘門跟著改。還要登記（2026-11-15 計劃審查，使用者同意）：`services/issues.py` 的 `STANDS_WHILE`（系統收掉與 `covered_jobs` 都靠它，沒進這張表，第 3 步不會生效）、`services/notify.py` 的型別標籤（zh-Hant 與 en）。`client_removed` 在 `STANDS_WHILE` 裡已經含 `submit_failed`：新的 submit_failed Issue 和它怎麼分工，在票內定並寫進 Comments。
 2. 誰開、何時開：`submit_failed` 在自動重送用完時；`import_failed` 在進那個狀態時；`stalled` 停多久才算卡住（參考 `sweep.STUCK_AFTER`），在票內定並寫進 Comments。Job 走開了（重試成功、被刪）由系統收掉。
 3. 跟 `episodes_overdue` 的關係：卡住的那一集已經有這幾種 Issue 管著時，遲到提醒不再為同一筆另開；`first_batch_stuck` 也照同一條（已有 Issue 管著就不開）。
 4. 進「等你處理」與「有 N 件等你處理」的通知；Issue 頁有這三種的文案（zh-Hant 與 en）與按鈕。
