@@ -13,7 +13,7 @@
 ## 做什麼
 
 1. 決定的形狀：猜作品（候選由程式先用 TMDB、Bangumi、Mikan 查好）、選 Route 後綁定，或交給人。Route 沒有預設、不只一條可選時做成 Proposal。驗證：名字、開播日、唯一性。
-2. **送下載的閘**（放在地基的套用路徑上，所有帶 `Flag.DOWNLOADS` 的命令都適用，不只這一型）：這一次會送出的 torrent 超過 `AiSettings.card_downloads`（13），或送完剩餘磁碟會低於最低剩餘磁碟設定，就不送，改成 Proposal，附原因。套用前要知道會送幾個（2026-11-15 計劃審查，使用者同意）：`rss.bind_series` 現在一路做到送出（`_backfill` 讀完 Mikan 才知道有幾集，`_submit_waiting` 接著送），所以把綁定拆成「補集寫成 Item」和「送出」兩段，閘卡在中間。其他帶 `Flag.DOWNLOADS` 的命令各自怎麼數，在這張定並寫進 Comments。
+2. **送下載的閘**（放在地基的套用路徑上，所有帶 `Flag.DOWNLOADS` 的命令都適用，不只這一型）：這一次會送出的 torrent 超過 `AiSettings.card_downloads`（13），或送完剩餘磁碟會低於最低剩餘磁碟設定，就不送，改成 Proposal，附原因。套用前要知道會送幾個（2026-11-15 計劃審查，使用者同意）：`rss.bind_series` 現在一路做到送出（`_backfill` 讀完 Mikan 才知道有幾集，`_submit_waiting` 接著送），所以把綁定拆成「補集寫成 Item」和「送出」兩段，閘卡在中間；plan 講綁定與補舊集先後的敘述（§3〈要打網路的命令先打再寫〉、§8.5）同輪改。其他帶 `Flag.DOWNLOADS` 的命令各自怎麼數，在這張定並寫進 Comments。
 3. 案例集：從真實的待綁定清單取樣，至少 60 件，連同標準答案凍進 repo（取樣方法與去識別化寫進 Comments）。
 4. 跑評估（兩種接口），達標才在設定頁放開關。
 5. 文件：brief §14、plan §3.2 或 §4.5（閘寫在哪照第 05 張的結構）、`GLOSSARY.md`。

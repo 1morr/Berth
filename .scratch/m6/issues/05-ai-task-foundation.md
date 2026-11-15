@@ -12,7 +12,7 @@ tracer bullet：一種任務型別從頭到尾跑通（規則層停在審核 →
 
 ## 做什麼
 
-1. **設計先行**（`mattpocock-skills:codebase-design`）：`ai_tasks` 的欄位（型別、對象、狀態、結論、理由、快取鍵、嘗試次數）、`ai_worker` 與任務型別的介面（組資料包、schema、驗證、套用各是哪一層）、決定點開關存在哪（`SettingsGroup`）、AI 的 `actor`。背景 AI 沒有「替誰跑」的那個人（2026-11-15 計劃審查，使用者同意）：`ai_runs` 的 `conversation_id`、`user_id` 與 `proposals.user_id` 改成可以是空的（migration），背景任務提出的 Proposal 任何管理員都能確認；`Actor.ai` 現在一定要帶人、`services/proposals.py` 會拒絕沒有使用者的 actor，兩處跟著改；`AiRunKind` 加一種，用量頁認得它。這個介面要讓第 06 張的第二段網搜與第 08–10 張的新型別不必改地基。結論寫進 Comments 與模組 docstring。
+1. **設計先行**（`mattpocock-skills:codebase-design`）：`ai_tasks` 的欄位（型別、對象、狀態、結論、理由、快取鍵、嘗試次數）、`ai_worker` 與任務型別的介面（組資料包、schema、驗證、套用各是哪一層）、決定點開關存在哪（`SettingsGroup`）、AI 的 `actor`。背景 AI 沒有「替誰跑」的那個人（2026-11-15 計劃審查，使用者同意）：`ai_runs` 的 `conversation_id`、`user_id` 與 `proposals.user_id` 改成可以是空的（migration），背景任務提出的 Proposal 任何管理員都能確認；`Actor.ai` 現在一定要帶人、`services/proposals.py` 會拒絕沒有使用者的 actor，兩處跟著改；`AiRunKind` 加一種，用量頁認得它。背景 AI 算系統層（2026-11-15，使用者同意）：能做什麼由 `needs_person`（不可逆的一律要人確認）和各決定點的開關限制，不照任何人的角色。這會改掉 `GLOSSARY.md`〈Actor〉與 plan §2 的 `events.actor`、§6〈命令執行器〉現在寫的「`ai:<user id>`：AI 替那個人做，角色與碰得到的範圍照那個人」；開工時先把這幾處的草稿給使用者看，確認後同一 commit 改（`AGENTS.md`〈使用者確認〉）。這個介面要讓第 06 張的第二段網搜與第 08–10 張的新型別不必改地基。結論寫進 Comments 與模組 docstring。
 2. **任務型別「審核中的 Plan」**：規則層停在 review 的 Plan，理由為 `low_confidence`、`medium_not_allowed`、`air_date_conflict`、`runtime_conflict`（程式檢查擋下的兩種，spec 合併進這一型；`target_exists` 要取代既有檔時照 C1 表留給人）。其餘理由要不要接，查定後寫進 Comments。spec〈第一批任務型別〉只列 low 加兩種程式檢查，沒提 `medium_not_allowed`；這張定案後同一 commit 寫回 spec（2026-11-12 M5.6 回顧）。模型改寫 Plan 的季集與分類後核准，或交給人。
 3. **資料包**：plan §4.5 的內容，包括片長（`FileEntry.duration_s`、大小、TMDB `runtime`；片長偏離同組的不壓進樣本）。快取鍵 `torrent hash + 解析器版本 + prompt 版本`。
 4. **只做第一段**（不給工具）：固定 schema 的輸出，理由為 `ReasonCode` 加一欄自由文字；schema 留一種「資料不夠」的結論，這張先當成交給人。
@@ -20,7 +20,7 @@ tracer bullet：一種任務型別從頭到尾跑通（規則層停在審核 →
 6. **防護**：每次呼叫 2048 output、每輪 4 次模型呼叫、100K / 8K token、並發 2、同一對象 24 小時最多 2 次、「交給人」的結論也快取、沿用 M5 的 provider 斷路器。用量記進 `ai_runs` / `ai_calls`。
 7. **開關**：決定點開關預設「人」；這張**不放上設定頁**（第 06 張評估達標後才放）。AI 關著或開關在人時行為與現在一致。
 8. 交給人的照舊進審核頁與「等你處理」。
-9. 文件：plan §2（新表）、§3.2（新迴圈）、§4.5；`GLOSSARY.md`（新名詞）。
+9. 文件：plan §2（新表、`events.actor`）、§3.2（新迴圈）、§4.5、§6〈命令執行器〉；`GLOSSARY.md`（新名詞、〈Actor〉）。
 
 ## 驗收
 
