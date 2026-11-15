@@ -16,7 +16,7 @@ tracer bullet：一種任務型別從頭到尾跑通（規則層停在審核 →
 2. **任務型別「審核中的 Plan」**：規則層停在 review 的 Plan，理由為 `low_confidence`、`medium_not_allowed`、`air_date_conflict`、`runtime_conflict`（程式檢查擋下的兩種，spec 合併進這一型；`target_exists` 要取代既有檔時照 C1 表留給人）。其餘理由要不要接，查定後寫進 Comments。spec〈第一批任務型別〉只列 low 加兩種程式檢查，沒提 `medium_not_allowed`；這張定案後同一 commit 寫回 spec（2026-11-12 M5.6 回顧）。模型改寫 Plan 的季集與分類後核准，或交給人。
 3. **資料包**：plan §4.5 的內容，包括片長（`FileEntry.duration_s`、大小、TMDB `runtime`；片長偏離同組的不壓進樣本）。快取鍵 `torrent hash + 解析器版本 + prompt 版本`。
 4. **只做第一段**（不給工具）：固定 schema 的輸出，理由為 `ReasonCode` 加一欄自由文字；schema 留一種「資料不夠」的結論，這張先當成交給人。
-5. **驗證**：集在 TMDB 存在、不撞目標路徑、季集範圍、副檔名與分類一致、播出日、片長；不通過的不套用、交給人並附理由。
+5. **驗證**：集在 TMDB 存在、不撞目標路徑、季集範圍、副檔名與分類一致、播出日、片長；不通過的不套用、交給人並附理由。播出日與片長現在只在規劃時跑（`services/plan.py` 的 `_program_checks`），改寫（`edit_items`）與核准（`approve_plan`）都不重跑：驗證在套用前自己呼叫 `parser.airing.check_airing` 與 `parser.runtime.check_runtime`（2026-11-15 計劃審查，使用者同意）。
 6. **防護**：每次呼叫 2048 output、每輪 4 次模型呼叫、100K / 8K token、並發 2、同一對象 24 小時最多 2 次、「交給人」的結論也快取、沿用 M5 的 provider 斷路器。用量記進 `ai_runs` / `ai_calls`。
 7. **開關**：決定點開關預設「人」；這張**不放上設定頁**（第 06 張評估達標後才放）。AI 關著或開關在人時行為與現在一致。
 8. 交給人的照舊進審核頁與「等你處理」。
