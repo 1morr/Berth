@@ -318,7 +318,7 @@ Feed 長出 Item、Item 長出或找到 Series，**Series 不屬於任何一個 
 | `submitted` | `torrents/files` 非空且 state 不是 `metaDL` | `metadata_ready` | 建 `job_files` + event `metadata_received`；pre-plan 由 `planner_runner` 在下一輪補上（`plans.status = preplan` + event `preplan`）——poller 那一輪不算 Plan，兩件事的失敗理由不該綁在一起 |
 | `metadata_ready` | 有進度 | `downloading` | event `progress`（每跨 25% 一筆） |
 | `downloading` | `stalledDL` 超過 N 分鐘 | `stalled` | event；恢復進度即回 `downloading` |
-| `downloading` / `stalled` | client state `missingFiles` / `error` | `missing_files` / `client_error` | issue |
+| `submitted` / `metadata_ready` / `downloading` / `stalled` | client state `missingFiles` / `error` | `missing_files` / `client_error` | issue；壞掉優先於完成 |
 | 任何活躍狀態 | torrent 從客戶端消失 | `client_removed` | issue `client_removed`；可 `reimport` 若 complete 檔案仍在 |
 | `imported` / `import_failed` / `removed` / `client_removed` | `POST /jobs/{hash}/reimport`（`REIMPORTABLE`） | `completed` | complete 裡那一包讀得到才動（否則 409 `content_missing`，Job 不動）；`job_files` 照磁碟上現在的樣子重寫（不在的刪、新的補、還在的留 id 與優先序）；event `retried(state=completed, action=reimport)`——它是去重界線。之後規劃器與 importer 照常一輪，帳本以來源冪等 |
 | — | Issue `orphan_complete` 的「重新入庫」 | `completed` | 建一筆 `trigger = reimport` 的 Job，主鍵是那個目錄路徑的 SHA-1（`claims.reimport_hash`，同一個目錄同一筆），Route 由它在哪一條 Route 的 complete 子目錄決定，作品由管理員選；event `created` |
@@ -327,7 +327,7 @@ Feed 長出 Item、Item 長出或找到 Series，**Series 不屬於任何一個 
 | `missing_files` / `client_error` | Issue 的「重新校驗」/「重試」 | `metadata_ready`（沒有 `job_files` 的回 `submitted`） | 先向 qBittorrent 送 `start` 再送 `recheck`（重試只送 `start`，brief §20.2；**順序不能反**：5.x 對停住的 torrent recheck 完會再停下來，校驗中送到的 start 清不掉），問不到就整顆不做、Job 不動；event `retried(state, action)`。之後由 poller 照常往前推，校驗完仍缺檔就照常再開一件 |
 | `client_removed` / `submit_failed` | Issue 的「重新送單」 | `requested` → `submitted` / `submit_failed` | Route 前提、下載連結（**要拿回同一個 hash**）、qBittorrent 在不在**先問完才動 Job**；之後與 `submit_failed` 的重試同一段收尾。`submit_failed` 在起點是因為上一次重新送單被拒的那一筆落在那裡，那一件 Issue 仍然開著 |
 | `missing_files` / `client_removed` / `submit_failed` | Issue 的「承認遺失」/「承認移除」 | `removed` | 就是 `delete_job`、四個旗標全不勾：磁碟與 qBittorrent 都不動，event `deleted` |
-| `downloading` | 完成條件（brief §5.1） | `completed` | event `completed` |
+| `metadata_ready` / `downloading` / `stalled` | 完成條件（brief §5.1） | `completed` | event `completed` |
 | `completed` | planner_runner 取得 | `planning` | 讀 mediainfo、更新 `job_files`（`kind` 與 `mediainfo_json`）。**進了 `planning` 就先 commit**，畫面才說得出它正在做什麼；算到一半被關掉的那一列停在這裡，下一輪掃到它會從頭再算一次 |
 | `planning` | Plan 全 high/medium 且 Route 允許 | `importing` | `plans.status = auto`、event `plan_generated`；medium 的 item 掛 `audit`。**`unmatched` 不算在「全 high/medium」裡**：它一律是 low，但那不是低信心而是一個**已經做完的決定**——「這是一個節目，但它不是 TMDB 上的任何一集」（brief §7.6），檔案留在 complete 原位由 Unmatched 清單處理。動漫批次幾乎每一包都夾著一兩個這種 SP，擋下去等於驗收的「不經人工入庫」（§11.2 T1.6，封存於 `docs/archive/m1.md`）永遠達不到；它仍然數進 `summary.low`，畫面上看得見 |
 | `planning` | 否則 | `review` | `plans.status = pending_review`、event `review_required(reason)`。理由是封閉集合 `ReviewReason`，三種的下一步不同：`low_confidence` / `medium_not_allowed` / `nothing_to_import`；另有 `air_date_conflict`（播出日比對擋下，§4.4）與 `runtime_conflict`（片長驗證擋下，§4.1）——被擋的那幾列信心仍是 high / medium，下一步是改季集而不是點頭，所以兩者排在前面，`air_date_conflict` 在 `runtime_conflict` 之前（一列兩條都犯時先改季集）。**不另外寫 `plan_generated`**：一個轉換一筆事件，兩筆說的是同一件事 |
@@ -366,7 +366,7 @@ Feed 長出 Item、Item 長出或找到 Series，**Series 不屬於任何一個 
 - 轉換一律 compare-and-set：`UPDATE jobs SET state=:to WHERE hash=:h AND state=:from`，影響 0 列即放棄本次操作。
 - 每個 job 在程序內另有 `asyncio.Lock`，避免 poller 與 importer 同時處理。
 - **迴圈吞掉的例外寫在那一筆身上**：planner 與 importer 的一筆 Job 爆掉時（`jobs.guarded`）那一輪放棄、下一輪再試，同時寫 `Job.error`（型別加原文）與一筆 `round_failed`。**同一個錯誤只寫一次**：`Job.error` 還是那一句就是同一件事——迴圈每 60 秒重試，否則一天一千四百筆；成功的轉換清掉 `error`。
-- **一輪可以走好幾步**：已經做完種的 torrent 加進來時，同一輪裡它會走完 `submitted → metadata_ready → downloading → completed`。輪詢的間隔不該決定使用者看到幾個階段，而時間線仍然說得出它經過了哪些站。
+- **一輪可以走好幾步**：已經做完種的 torrent 加進來時，同一輪裡它會走完 `submitted → metadata_ready → completed`：完成判定排在「有進度」之前，做完的不經過 `downloading`。輪詢的間隔不該決定使用者看到幾個階段；時間線上是 `metadata_received`、`completed` 兩筆。
 - **多集檔與同起始集的單集送 review**（brief §7.8）：新 Plan 的正片與同一份 Plan 的其他正片、或與同一部作品同一季的帳本 Entry，**起始集相同而結束集不同**時一律停下來等人。Jellyfin 12 的版本分組鍵只有季號與集號，`S01E03-E04` 與 `S01E03` 會被併成同一集的兩個版本，第 4 集從集列表上消失（brief §20.9 實測）。同一包裡的那一半是純函式（`parser/planner.py`，benchmark 量得到），對帳本的那一半在 `services/plan.py`。
 - **壞掉優先**：`missingFiles` / `error` 的 torrent 也可能報 `progress == 1`，先問完成的話它會被當成下載好了，而磁碟上根本沒有那些檔案。
 - `stalled` 的「超過 N 分鐘」量的是 qBittorrent 自己的 `last_activity`（**10 分鐘**），不是 Berth 另存一個「什麼時候變成 `stalledDL` 的」——客戶端本來就在量同一件事。

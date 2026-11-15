@@ -9,8 +9,9 @@
 - **轉換一律 compare-and-set**（plan §3.1）。同一列上寫東西的不只這個迴圈：使用者有兩個
   分頁，而重試會把它拉回 `requested`。影響 0 列就放棄本次操作，不覆寫別人的結果。
 - **一輪可以走好幾步**。已經做完種的 torrent 加進來時，同一輪裡它會走完
-  `submitted → metadata_ready → downloading → completed`——狀態機是逐步的，而輪詢的
-  間隔不該決定使用者看到幾個階段。時間線因此仍然說得出它經過了哪些站。
+  `submitted → metadata_ready → completed`（完成判定排在「有進度」之前，做完的不經過
+  `downloading`）——狀態機是逐步的，而輪詢的間隔不該決定使用者看到幾個階段。時間線上是
+  `metadata_received`、`completed` 兩筆。
 - **事實每一輪都更新，狀態不是。** 進度、client state、save path 只是 qBittorrent 現在
   怎麼說，直接寫；狀態才是 Berth 自己的判斷，走 CAS。
 
