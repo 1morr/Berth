@@ -45,6 +45,9 @@ def missing_lines(removed: Iterable[str], destinations: Iterable[str]) -> list[s
 
 
 def main(argv: list[str]) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):  # TextIO has no reconfigure; real streams do
+            stream.reconfigure(encoding="utf-8")
     if "--" not in argv[1:]:
         print(__doc__, file=sys.stderr)
         return 2
@@ -57,9 +60,8 @@ def main(argv: list[str]) -> int:
     diff = subprocess.run(
         ["git", "diff", "--no-color", "-U0", base, "--", *sources],
         capture_output=True,
-        text=True,
         check=True,
-    ).stdout
+    ).stdout.decode("utf-8")  # bytes + explicit decode: independent of the locale
     removed = removed_lines(diff)
     lost = missing_lines(removed, (Path(path).read_text(encoding="utf-8") for path in destinations))
     print(f"removed {len(removed)} lines, found {len(removed) - len(lost)}, missing {len(lost)}")

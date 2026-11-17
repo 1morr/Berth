@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SECTION_REF = re.compile(r"(?:plan|brief)(?:\.md)?\s*§\s*\d", re.I)
 TICKET_NUMBER = re.compile(r"票\s*\d")
 NOT_CODE = ("docs/", ".scratch/", "tests/unit/test_doc_ratchets.py")
-MAX_SECTION_REF_LINES = 2813
-MAX_TICKET_NUMBER_LINES = {"docs/design-brief.md": 161, "docs/plan.md": 42}
+MAX_SECTION_REF_LINES = 2811
+MAX_TICKET_NUMBER_LINES = {"docs/design-brief.md": 30, "docs/plan.md": 41}
 
 
 def lines_matching(pattern: re.Pattern[str], text: str) -> int:

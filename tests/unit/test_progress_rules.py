@@ -9,8 +9,7 @@
 - session 紀錄最後一列的「下一步」含反引號包住、`/` 開頭的指令，或以 `等使用者：` 開頭。
   紀錄是空的不算違規（封存後會空）。
 - decisions.md 有 `## 紀錄` 段；〈Session 紀錄〉整段只有那張表，表外沒有別的字。
-- 2026-11-12 起的決定標決定者：`（使用者定）`、`（使用者同意）` 或 `（Agent 定）`。
-  之前的條目不補（當時沒記，補了也是猜）。
+- 每條決定恰好標一個決定者：`（使用者定）`、`（使用者同意）` 或 `（Agent 定）`。
 
 只比字數、開頭的標記與最後一列的下一步，不比措辭；空行、表格分隔列的寫法都不影響結果，
 列的順序只決定哪一列算最後一列。
@@ -34,7 +33,6 @@ _ROW = re.compile(r"\| \d{4}-\d\d-\d\d \|")
 _COMMAND = re.compile(r"`/[^`\s][^`]*`")
 _WAITING = "等使用者："
 DECIDERS = ("（使用者定）", "（使用者同意）", "（Agent 定）")
-DECIDER_SINCE = "2026-11-12"
 
 
 def _section(text: str, heading: str) -> list[str]:
@@ -104,8 +102,8 @@ def problems(progress: str, roadmap: str, decisions: str) -> list[str]:
         if line.startswith("- "):
             match = _DECISION.match(line)
             check(line, match.group(1) if match else None)
-            if line[2:12] >= DECIDER_SINCE and not any(mark in line for mark in DECIDERS):
-                found.append(f"沒標決定者（{'、'.join(DECIDERS)}）：{line[:60]}")
+            if sum(line.count(mark) for mark in DECIDERS) != 1:
+                found.append(f"要恰好標一個決定者（{'、'.join(DECIDERS)}）：{line[:60]}")
     return found
 
 
@@ -263,8 +261,12 @@ class TestTheGatesThemselves:
         assert self.decider_problems(f"- 2026-11-12 M6 票 99：改了門檻{mark}，改 plan §1。") == []
         assert self.decider_problems(f"- 2026-11-12 M6{mark}：改了門檻。") == []
 
-    def test_decisions_before_the_rule_need_no_decider(self) -> None:
-        assert self.decider_problems("- 2026-11-11 M6 票 99：改了門檻") == []
+    def test_an_old_decision_without_a_decider_is_caught(self) -> None:
+        assert self.decider_problems("- 2026-10-01 M6 票 99：改了門檻") != []
+
+    def test_two_deciders_on_one_decision_are_caught(self) -> None:
+        line = "- 2026-11-12 M6 票 99：改了門檻（使用者定）；順手改了字（Agent 定）"
+        assert self.decider_problems(line) != []
 
     def test_a_decisions_file_without_the_log_section_is_caught(self) -> None:
         renamed = self.decisions().replace("\n## 紀錄", "\n## 別的名字")

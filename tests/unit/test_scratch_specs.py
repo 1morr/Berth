@@ -1,6 +1,7 @@
-"""`.scratch/` 下沒驗收的目錄，都是開工 session 做完三步的結果（`AGENTS.md`〈Skills〉）。
+"""`.scratch/` 下沒驗收的目錄，都是開工 session 做完的結果（`docs/agents/milestone.md`〈開工〉）。
 
 - 同時有含五段的 `spec.md` 和 `issues/` 裡至少一張票：擋掉「有票沒 spec」和「還沒開工就預建 spec」。
+- 列在 `docs/roadmap.md` 的里程碑表（票目錄那一欄）：不是里程碑的工作（文件瘦身、補閘門）也佔一列。
 - 它在 `docs/roadmap.md` 的那一節縮成一行、連到 spec：內容只留一份。
   roadmap 裡沒有這一節的目錄（docs-diet 這類）不查。
 - 在 roadmap 有一節的里程碑，`issues/` 裡有一張 `-acceptance.md` 結尾的驗收票；只看有沒有，
@@ -59,6 +60,8 @@ def problems(scratch: Path, roadmap: str, sections: str | None = None) -> list[s
             found.append(f"{name} 沒有 spec.md")
         if not any((directory / "issues").glob("*.md")):
             found.append(f"{name}/issues/ 沒有票")
+        if name not in milestones:
+            found.append(f"{name} 不在 roadmap 的里程碑表：每個有票的目錄佔一列")
         section = _roadmap_section(sections, milestones.get(name, name))
         if section is not None and not any((directory / "issues").glob("*-acceptance.md")):
             found.append(f"{name}/issues/ 沒有驗收票：里程碑最後一張是 NN-{name}-acceptance.md")
@@ -140,6 +143,10 @@ class TestTheGateItself:
         (tmp_path / "someday").mkdir()
         assert self.check(tmp_path) != []
 
+    def test_a_kicked_off_directory_missing_from_the_table_is_caught(self, tmp_path: Path) -> None:
+        self.kicked_off(tmp_path, name="someday")
+        assert any("里程碑表" in item for item in self.check(tmp_path))
+
     def test_an_accepted_milestone_needs_nothing(self, tmp_path: Path) -> None:
         (tmp_path / "m0").mkdir()
         (tmp_path / "docs-diet").mkdir()
@@ -180,7 +187,7 @@ class TestTheGateItself:
     def test_a_directory_outside_the_roadmap_sections_only_needs_spec_and_tickets(
         self, tmp_path: Path
     ) -> None:
-        spec = self.kicked_off(tmp_path, "someday", acceptance=False) / "spec.md"
+        spec = self.kicked_off(tmp_path, "gates", acceptance=False) / "spec.md"
         text = spec.read_text(encoding="utf-8").replace(f"### {USER_TRIAL}\n\n無。\n\n", "")
         spec.write_text(text, encoding="utf-8")
         assert self.check(tmp_path) == []

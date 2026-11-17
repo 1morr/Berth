@@ -59,7 +59,7 @@
 
 1. 不是做票的 session 在 progress.md 加一列，「下一步」寫下一個 session 要下的完整指令（`tests/unit/test_progress_rules.py` 守最後一列）：下一張票是 `/implement <票路徑>`，里程碑做完是 `/1morr:checkpoint <剛做完的里程碑>`（回顧上一段、和使用者對齊下一段；它結束時寫 `/to-tickets docs/roadmap.md 拆 <下一個里程碑> 的票`）。
 2. 要使用者先決定才能繼續：做票的 session 在票的 `## Comments` 加一行 `等使用者：<要決定什麼>`，票留著不改 `done`；其他 session 把它寫進 progress.md 的「下一步」。使用者回答後，接手的 session 在那一行下面記 `決定：<一句>（使用者定）`，那一題就結了。
-3. commit 之後跑 `python3 scripts/next_step.py`，把輸出原樣貼給使用者。協調者開的 session 只回報做完了，下一步由協調者報。
+3. commit 之後跑 `python3 scripts/next_step.py`，照它的結果告訴使用者下一步：等使用者決定的每一題用你的話講（寫法照〈使用者確認〉），下一條指令照它印的放進 code block；它說的和你剛做的對不上時，說明差在哪。協調者開的 session 只回報做完了，下一步由協調者報。
 
 ## 事實與查證
 
@@ -90,9 +90,12 @@ repo 是公開的。commit、文件、票、fixture、log 摘錄與截圖：
 
 ## UI
 
-- 所有前端頁面走 `/impeccable`：第一次做 UI 前 `init`；新頁面先 `shape` 再實作；設定精靈用 `onboard`；每個里程碑 UI 收尾前 `critique`、`audit`、`polish`；設計系統定稿後 `document`。
-- 第一個 UI 任務開頭執行 `/impeccable hooks on`。
 - UI 改動用 playwright 實跑驗證，附截圖或文字結果。
+- 做會新增畫面或改版面的票、里程碑的 UI 收尾之前，先讀 `docs/agents/ui.md`（impeccable 的流程）。
+
+## 視覺化
+
+這個專案用 `visual-explainer` 把圖和要使用者選的事做成一頁，用在四處：寫架構的草稿、里程碑開工的計劃、開工時票對程式碼找到的問題、要畫出來才看得懂的二選一。到了這四處先讀 `docs/agents/visual.md`。
 
 ## Skills
 

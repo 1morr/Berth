@@ -96,9 +96,9 @@ ruff、mypy、import-linter，加上 `web/` 的 prettier、eslint 與 knip。CI�
 - **下一步**：`python3 scripts/next_step.py` 從 roadmap、票的 `Status:` 與 `等使用者：` 行、progress.md 最後一列
   算出等使用者決定的事、現在要下的指令、後面排著什麼；只讀不寫。`tests/unit/test_next_step.py` 驗它。
 
-### 閘門
+## 閘門
 
-成熟專案從第一天就有的幾道檢查。「待補」的由 `.scratch/gates/issues/01-secret-and-dependency-gates.md` 補上。
+成熟專案從第一天就有的幾道檢查，`tests/unit/test_doc_formats.py` 守八列都在。「待補」的由 `.scratch/gates/issues/01-secret-and-dependency-gates.md` 補上。
 
 | 閘門 | 指令或設定檔 | 擋什麼 |
 | --- | --- | --- |

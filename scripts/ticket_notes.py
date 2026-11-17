@@ -7,6 +7,7 @@
 
 不加參數：每張留了紀錄的票一段，第一行 `<里程碑> <票號> <標題>（<日期>）`，底下每條紀錄縮排兩格。
 做票前用它看先前的票定過什麼。
+四種行寫成清單（`- 決定：…`）或縮排的也認。
   還沒回答的 `等使用者：<題目>`（它後面沒有 `決定：` 行）也印，`--archive`、`--changelog` 不印。
 `--archive`：里程碑封存時用，印兩段照貼進 `docs/archive/<里程碑>.md`：
   `## Session 紀錄` 底下是表格的列 `| <日期> | <里程碑> <票號> | <做了什麼> | |`，
@@ -35,6 +36,7 @@ CHANGE_NOTE = "變更："
 KINDS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
 WAITING = "等使用者："
 CHANGE = re.compile(rf"^變更：({'|'.join(KINDS)})｜([^｜]+)｜(.+)$")
+ITEM = re.compile(r"^\s*(?:[-*+]\s+)?")  # a note may be a list item or indented
 COMMENTS = "## Comments"
 DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})\s+(.*)$")
 DECIDER = re.compile("（(使用者定|使用者同意|Agent 定)）")
@@ -84,6 +86,7 @@ def ticket_notes(path: Path) -> Notes:
     }
     after = text.split("\n" + COMMENTS, 1)[1].split("\n") if "\n" + COMMENTS in text else []
     for line in after:
+        line = ITEM.sub("", line)
         change = CHANGE.match(line.strip())
         if line.startswith(SESSION_NOTE):
             rest = line[len(SESSION_NOTE) :].strip()

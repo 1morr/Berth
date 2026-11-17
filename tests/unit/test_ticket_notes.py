@@ -55,6 +55,26 @@ def test_each_ticket_prints_its_notes(tmp_path: Path, capsys: pytest.CaptureFixt
     )
 
 
+def test_list_and_indented_notes_are_read(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ticket(
+        tmp_path,
+        "m0/issues/01-gates.md",
+        "閘門",
+        "- Session 紀錄：2026-01-04 閘門就位。",
+        "  - 決定：用 X 不用 Y（Agent 定）",
+        "* 變更：Added｜閘門｜多了一道閘門。",
+        "  等使用者：要不要加第二道？",
+    )
+    assert run(capsys, "m0", str(tmp_path)) == (
+        0,
+        "M0 01 閘門（2026-01-04）\n  Session 紀錄：閘門就位。\n"
+        "  決定：用 X 不用 Y（Agent 定）\n  變更：Added｜閘門｜多了一道閘門。\n"
+        "  等使用者：要不要加第二道？\n",
+    )
+
+
 def test_the_ticket_number_and_dash_are_not_part_of_the_title(tmp_path: Path) -> None:
     path = ticket(tmp_path, "m6/issues/12-m6-acceptance.md", "M6 驗收", "變更：無")
     assert tn.ticket_notes(path)["title"] == "M6 驗收"

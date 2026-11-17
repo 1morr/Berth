@@ -162,6 +162,16 @@ def test_every_open_question_is_listed(repo: Repo) -> None:
     assert m.render(f).startswith("等你決定（3）\n  - M1 票 01：上限")
 
 
+def test_open_questions_written_as_list_items_are_listed(repo: Repo) -> None:
+    repo.ticket(
+        "m1/issues/01-a.md",
+        "甲",
+        notes="\n- 等使用者：答過的。\n- 決定：寫死（使用者定）\n  - 等使用者：縮排清單的題。\n",
+    )
+    f = repo.found()
+    assert f["waiting"] == ["M1 票 01：縮排清單的題。（.scratch/m1/issues/01-a.md）"]
+
+
 def test_a_waiting_ticket_is_skipped_for_one_that_can_go(repo: Repo) -> None:
     repo.ticket("m1/issues/01-a.md", "甲", notes="\n等使用者：上限寫死還是做成設定？\n")
     repo.ticket("m1/issues/02-b.md", "乙")

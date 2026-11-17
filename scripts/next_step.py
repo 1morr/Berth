@@ -2,7 +2,8 @@
 
     python next_step.py [repo 根目錄，預設目前目錄]
 
-每個 session 結尾跑它，把輸出原樣貼給使用者；使用者問「接下來做什麼」時也跑它。
+每個 session 結尾跑它，照結果告訴使用者：等使用者決定的題用自己的話講，
+指令照抄進 code block；使用者問「接下來做什麼」時也跑它。
 只讀不寫，永遠 exit 0。輸出三段，沒有內容的段不印：
 
     等你決定（2）
@@ -47,6 +48,7 @@ AFTER = re.compile(r"排在\s*`?([^\s`，。；、]+)`?\s*之後")
 STATUS = re.compile(r"^\**Status:?\**:?\s*(\S.*?)\s*$", re.I)
 BLOCKED = re.compile(r"^\**Blocked by:?\**:?\s*(.*)$", re.I)
 DROPPED = re.compile(r"^(wontfix|cancelled|canceled)", re.I)
+ITEM = re.compile(r"^\s*(?:[-*+]\s+)?")  # a note may be a list item or indented
 NUMBER = re.compile(r"^(\d+[a-z]?)-")
 MILESTONE_DIR = re.compile(r"^m\d+(\.\d+)?$", re.I)
 ACCEPTANCE_SUFFIXES = ("-acceptance.md", "-close.md")
@@ -89,9 +91,13 @@ def table(text: str, title: str) -> list[dict[str, str]]:
 
 
 def open_questions(text: str) -> list[str]:
-    """票的 `## Comments` 之後還沒回答的「等使用者：」：最後一行「決定：」之後的那幾題。"""
+    """票的 `## Comments` 之後還沒回答的「等使用者：」：最後一行「決定：」之後的那幾題。
+
+    寫成清單（`- 等使用者：…`）或縮排的也認。
+    """
     out: list[str] = []
     for line in text.split(COMMENTS, 1)[1].split("\n") if COMMENTS in text else []:
+        line = ITEM.sub("", line)
         if line.startswith(DECISION_NOTE):
             out = []
         elif line.startswith(WAITING) and line[len(WAITING) :].strip():

@@ -2,7 +2,8 @@
 
 - 進行中里程碑（roadmap 里程碑表狀態以「進行中」開頭）的 done 票，`## Comments` 之後有
   `Session 紀錄：<YYYY-MM-DD> <一句>`；每條 `決定：` 標一個決定者且 ≤ 160 字（Python `len`）；
-  至少一行 `變更：<分類>｜<功能>｜<一句>`，或 `變更：無`。`/1morr` 的 `ticket_notes.py` 讀這些行。
+  至少一行 `變更：<分類>｜<功能>｜<一句>`，或 `變更：無`；每行 `等使用者：` 後面要有一行 `決定：`
+  （done 的票不留沒回答的問題）。`/1morr` 的 `ticket_notes.py` 讀這些行。
 - roadmap 里程碑表每列的狀態以未開工、進行中、已驗收、不做之一開頭；以進行中開頭的最多一列。
 - 有票沒做完（不是 done、wontfix、cancelled）的目錄，roadmap 那一列不是進行中，就要寫
   `排在 <表裡另一列的第一個詞> 之後`：`scripts/next_step.py` 靠它排先後。
@@ -13,12 +14,16 @@
 - `CHANGELOG.md`：有 `## [Unreleased]`；`##` 標題是 `[Unreleased]` 或 `[<版號>] - YYYY-MM-DD`；
   `###` 是 Keep a Changelog 的六個分類；〈[Unreleased]〉頂格的條目在分類底下、寫成
   `- **<功能>**：…`。已發版的段落只查標題。
+- `docs/development.md` 有〈閘門〉段，表的「閘門」欄有格式、Lint、型別、單元測試、
+  端到端冒煙、密鑰掃描、依賴漏洞、依賴更新八列；有任何一張 done 票之後，每列的「指令或設定檔」
+  有行內程式碼，或以「不適用：」開頭接理由。
 
 只認標題、行首標記與計數，不比措辭；標題層級以外的版面、多出來的段落與說明文字都不影響結果。
 """
 
 from __future__ import annotations
 
+import importlib.util
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -28,10 +33,23 @@ import pytest
 from tests.unit.test_progress_rules import _section
 
 ROOT = Path(__file__).resolve().parents[2]
+_NOTES_SPEC = importlib.util.spec_from_file_location(
+    "ticket_notes", ROOT / "scripts" / "ticket_notes.py"
+)
+assert _NOTES_SPEC and _NOTES_SPEC.loader
+_NOTES = importlib.util.module_from_spec(_NOTES_SPEC)
+_NOTES_SPEC.loader.exec_module(_NOTES)
+# the same pattern ticket_notes.py reads notes with: a list item or indented line counts
+ITEM: re.Pattern[str] = _NOTES.ITEM
 ROADMAP = ROOT / "docs" / "roadmap.md"
 ARCHIVE = ROOT / "docs" / "archive"
 SCRATCH = ROOT / ".scratch"
 CHANGELOG = ROOT / "CHANGELOG.md"
+DEVELOPMENT = ROOT / "docs" / "development.md"
+GATES = ("格式", "Lint", "型別", "單元測試", "端到端冒煙", "密鑰掃描", "依賴漏洞", "依賴更新")
+# 還沒補上的閘門寫「待補」。.scratch/gates/issues/01-secret-and-dependency-gates.md 補完三道後
+# 刪掉這個常數，「待補」就跟其他沒有指令的寫法一樣會紅。
+NOT_YET_FILLED = "待補"
 
 DECIDERS = ("使用者定", "使用者同意", "Agent 定")
 _DECIDER = re.compile(f"（(?:{'|'.join(DECIDERS)})）")
@@ -161,7 +179,7 @@ def _after_comments(text: str) -> list[str]:
 
 def done_ticket_problems(name: str, text: str) -> list[str]:
     """一張 done 票留在 Comments 之後的紀錄。"""
-    notes = _after_comments(text)
+    notes = [ITEM.sub("", line) for line in _after_comments(text)]
     found = []
     if not any(_SESSION_NOTE.match(line) for line in notes):
         found.append(f"{name}：`## Comments` 之後要有一行 `Session 紀錄：<YYYY-MM-DD> <做了什麼>`")
@@ -179,6 +197,13 @@ def done_ticket_problems(name: str, text: str) -> list[str]:
     for line in changes:
         if line.strip() != "變更：無" and not _CHANGE.match(line):
             found.append(f"{name}：`變更：` 要寫成 `變更：<分類>｜<功能>｜<一句>`：{line[:40]}")
+    for index, line in enumerate(notes):
+        if line.startswith("等使用者：") and not any(
+            later.startswith("決定：") for later in notes[index + 1 :]
+        ):
+            found.append(
+                f"{name}：done 的票還有沒回答的 `等使用者：`（下面記 `決定：`）：{line[:40]}"
+            )
     return found
 
 
@@ -264,6 +289,41 @@ def changelog_problems(text: str) -> list[str]:
 # ── 真的 repo ────────────────────────────────────────────────────────────
 
 
+# ── docs/development.md ───────────────────────────────────────────────────
+
+
+def gates_problems(text: str, any_done: bool) -> list[str]:
+    lines = sections(text).get("閘門")
+    if lines is None:
+        return ["docs/development.md 缺〈閘門〉段"]
+    rows = []
+    for line in lines:
+        cells = [c.strip() for c in _CELL_SPLIT.split(line.strip().strip("|"))]
+        if line.strip().startswith("|") and not re.fullmatch(r"[\s:|-]+", line.strip()):
+            rows.append(cells)
+    if not rows or rows[0][:2] != ["閘門", "指令或設定檔"]:
+        return ["〈閘門〉的表要有「閘門」「指令或設定檔」兩欄"]
+    found = []
+    for gate in GATES:
+        row = next((cells for cells in rows[1:] if cells[0].startswith(gate)), None)
+        if row is None:
+            found.append(f"〈閘門〉表缺「{gate}」那一列")
+        elif any_done and len(row) > 1:
+            where = row[1]
+            if not ("`" in where or where.startswith("不適用：") or where == NOT_YET_FILLED):
+                found.append(
+                    f"〈閘門〉「{gate}」要寫指令或設定檔（行內程式碼），或「不適用：<理由>」"
+                )
+    return found
+
+
+def _any_done(scratch: Path) -> bool:
+    return any(
+        _status_of(path.read_text(encoding="utf-8")) == "done"
+        for path in scratch.glob("*/issues/*.md")
+    )
+
+
 def test_roadmap_states_follow_the_rules() -> None:
     assert roadmap_problems(ROADMAP.read_text(encoding="utf-8")) == []
 
@@ -287,6 +347,10 @@ def test_archives_follow_the_rules() -> None:
 
 def test_changelog_follows_the_rules() -> None:
     assert changelog_problems(CHANGELOG.read_text(encoding="utf-8")) == []
+
+
+def test_the_gates_table_lists_every_gate() -> None:
+    assert gates_problems(DEVELOPMENT.read_text(encoding="utf-8"), _any_done(SCRATCH)) == []
 
 
 # ── 閘門本身：違規會紅，無關的改動不會 ──────────────────────────────────────
@@ -413,6 +477,34 @@ class TestDoneTickets:
         self, tmp_path: Path, edit: Callable[[str], str]
     ) -> None:
         assert self.check(tmp_path, edit(DONE_TICKET)) == []
+
+    def test_list_and_indented_notes_are_read_like_ticket_notes_does(self, tmp_path: Path) -> None:
+        listed = (
+            DONE_TICKET.replace("Session 紀錄", "- Session 紀錄")
+            .replace("決定：用 X", "  - 決定：用 X")
+            .replace("變更：Added", "* 變更：Added")
+        )
+        assert self.check(tmp_path, listed) == []
+
+    def test_a_listed_decision_without_a_decider_is_caught(self, tmp_path: Path) -> None:
+        listed = DONE_TICKET.replace("決定：用 X 不用 Y（Agent 定）", "- 決定：用 X 不用 Y")
+        assert any("決定者" in p for p in self.check(tmp_path, listed))
+        too_long = DONE_TICKET.replace(
+            "決定：用 X 不用 Y（Agent 定）", "- 決定：" + "字" * 160 + "（Agent 定）"
+        )
+        assert any("上限" in p for p in self.check(tmp_path, too_long))
+
+    def test_a_listed_decision_with_a_decider_is_accepted(self, tmp_path: Path) -> None:
+        listed = DONE_TICKET.replace("決定：用 X 不用 Y（Agent 定）", "- 決定：用 X（使用者定）")
+        assert self.check(tmp_path, listed) == []
+
+    def test_an_unanswered_question_on_a_done_ticket_is_caught(self, tmp_path: Path) -> None:
+        waiting = DONE_TICKET + "等使用者：門檻要多少\n"
+        assert any("等使用者" in p for p in self.check(tmp_path, waiting))
+
+    def test_an_answered_question_on_a_done_ticket_passes(self, tmp_path: Path) -> None:
+        answered = DONE_TICKET + "- 等使用者：門檻要多少\n  - 決定：門檻 5%（使用者定）\n"
+        assert self.check(tmp_path, answered) == []
 
     def test_a_ticket_that_is_not_done_needs_no_notes(self, tmp_path: Path) -> None:
         ticket = DONE_TICKET.split("## Comments")[0].replace("done", "ready-for-agent")
@@ -544,3 +636,33 @@ class TestChangelog:
         text = text.replace("可以搜作品", "換了說法").replace("# Changelog", "# 變更紀錄\n\n前言。")
         text = text.replace("### Added", "### Added\n\n```\n## 程式碼區塊裡的標題\n```")
         assert changelog_problems(text) == []
+
+
+GATES_TEXT = (
+    "# 開發\n\n## 閘門\n\n說明。\n\n| 閘門 | 指令或設定檔 | 擋什麼 |\n| --- | --- | --- |\n"
+    + "".join(f"| {gate} | `make {index}` | 某事 |\n" for index, gate in enumerate(GATES))
+)
+
+
+class TestGates:
+    def test_a_complete_table_passes(self) -> None:
+        assert gates_problems(GATES_TEXT, any_done=True) == []
+
+    @pytest.mark.parametrize(
+        "old, new",
+        [
+            ("## 閘門", "### 閘門"),
+            ("| 密鑰掃描 | `make 5` | 某事 |\n", ""),
+            ("| 指令或設定檔 |", "| 指令 |"),
+            ("`make 6`", "之後再說"),
+        ],
+    )
+    def test_a_violation_is_caught(self, old: str, new: str) -> None:
+        assert gates_problems(GATES_TEXT.replace(old, new), any_done=True) != []
+
+    def test_undecided_rows_pass_until_a_ticket_is_done(self) -> None:
+        assert gates_problems(GATES_TEXT.replace("`make 6`", "待定"), any_done=False) == []
+
+    def test_not_applicable_with_a_reason_passes(self) -> None:
+        text = GATES_TEXT.replace("`make 7`", "不適用：沒有第三方依賴")
+        assert gates_problems(text, any_done=True) == []
