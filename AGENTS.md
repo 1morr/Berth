@@ -38,7 +38,7 @@
 - 做票時要推翻已定的決定（brief、plan、ADR、spec、`docs/decisions.md` 裡的）：停下來問使用者。同意後，同一 commit 改文件，並記一條決定。
 - 問使用者決定（對話裡，或 progress.md 的 `等使用者：`）：每題寫成沒讀過票也看得懂的話，依序是背景一句、選項、你的建議、不決定會卡住什麼；票號、函式名、章節號後面跟一句它是什麼。
 - 使用者回「照建議」，只算同意這一則訊息裡列出來的那幾題。
-- 每個決定佔一行並標**決定者**，做票時定的記在票上（見〈每個 session 的流程〉），其餘記在 `docs/decisions.md`（寫法在該檔〈寫法〉）：`（使用者定）` 使用者自己定的、`（使用者同意）` agent 提議而使用者同意的、`（Agent 定）` 使用者沒看過的。做票時在兩種做法之間選了一種，就是一個 `（Agent 定）` 的決定；協調者（`/1morr:ticket-coordinator`）代答的題也是，不算使用者的；`/1morr:checkpoint` 會把它們拿給使用者看。
+- 每個決定佔一行並標**決定者**，做票時定的記在票上（見〈每個 session 的流程〉），其餘記在 `docs/decisions.md`（寫法在該檔〈寫法〉）：`（使用者定）` 使用者自己定的、`（使用者同意）` agent 提議而使用者同意的、`（Agent 定）` 使用者沒看過的。做票時在兩種做法之間選了一種，就是一個 `（Agent 定）` 的決定；協調者（`/1morr:ticket-coordinator`）代答的題也是，不算使用者的；里程碑驗收票會把它們拿給使用者追認。
 
 ## 每個 session 的流程
 
@@ -57,7 +57,7 @@
 
 **所有 session 的結尾**（做票、訪談、寫 plan、里程碑開工都算），依序：
 
-1. 不是做票的 session 在 progress.md 加一列，「下一步」寫下一個 session 要下的完整指令（`tests/unit/test_progress_rules.py` 守最後一列）：下一張票是 `/implement <票路徑>`，里程碑做完是 `/1morr:checkpoint <剛做完的里程碑>`（回顧上一段、和使用者對齊下一段；它結束時寫 `/to-tickets docs/roadmap.md 拆 <下一個里程碑> 的票`）。
+1. 不是做票的 session 在 progress.md 加一列，「下一步」寫下一個 session 要下的完整指令（`tests/unit/test_progress_rules.py` 守最後一列）：下一張票是 `/implement <票路徑>`，里程碑驗收票（同輪完成偏差對帳、`Agent 定` 追認與封存）結束後直接寫下一個里程碑開工 `/to-tickets docs/roadmap.md 拆 <下一個里程碑> 的票`（或排在後面的佇列指令）。
 2. 要使用者先決定才能繼續：做票的 session 在票的 `## Comments` 加一行 `等使用者：<要決定什麼>`，票留著不改 `done`；其他 session 把它寫進 progress.md 的「下一步」。使用者回答後，接手的 session 在那一行下面記 `決定：<一句>（使用者定）`，那一題就結了。
 3. commit 之後跑 `python3 scripts/next_step.py`，照它的結果告訴使用者下一步：等使用者決定的每一題用你的話講（寫法照〈使用者確認〉），下一條指令照它印的放進 code block；它說的和你剛做的對不上時，說明差在哪。協調者開的 session 只回報做完了，下一步由協調者報。
 
@@ -65,7 +65,7 @@
 
 - 外部服務的端點、參數、版本行為只信兩處：`docs/research/facts-*.md`（節號 §20.x），以及 context7 / OpenAPI 現查。沒寫的先查再用，查到的補進對應主題的檔、接著編號、附來源，並在 brief §20 的索引加一列。
 - 程式庫 API 用 context7 查，或寫最小測試驗證。
-- 現況以指令為準：`git log`、`git status`、測試輸出。progress.md 與 repo 不符時以 repo 為準並修 progress.md。
+- 現況以指令與原始碼為準：`git log`、`git status`、測試輸出；查證程式碼現況必附 `檔案:行`。progress.md 與 repo 不符時以 repo 為準並修 progress.md；發現設計文件／ADR 與程式不符時，單獨列出「文件與程式對不上」詢問修哪邊，不自行挑一邊當真。
 
 ## 上下文紀律
 
@@ -102,7 +102,7 @@ repo 是公開的。commit、文件、票、fixture、log 摘錄與截圖：
 - 里程碑開工（使用者在新 session 下 `/to-tickets docs/roadmap.md 拆 <里程碑> 的票`）、做驗收票 `NN-<里程碑>-acceptance`：先讀 `docs/agents/milestone.md`，照它的步驟做。
 - 之後的里程碑留在 roadmap，開工時才有 spec。
 - 做票：一張票一個 session，`/implement`；整批跑票：`/1morr:ticket-coordinator`。
-- 里程碑之間：`/1morr:checkpoint`；想看懂某樣東西現在怎麼運作：`/1morr:explain`；里程碑、票、決定的總覽頁：`/1morr:dashboard`。
+- 里程碑、票、決定的總覽頁：`uvx --from <skills-repo> 1morr-skel dashboard --serve .`。
 - `parser`、`naming`、`domain`、`services` 的新功能與修 bug：`mattpocock-skills:tdd`（紅 → 綠 → 重構，benchmark fixture 就是紅燈）。
 - 設計 adapter 介面、解析器階段、services 命令的邊界：`mattpocock-skills:codebase-design`。
 - 用實驗回答設計問題（T0.3 的 Jellyfin 命名實測這類）：`mattpocock-skills:prototype`，結論寫回 brief。**實驗腳本留在 `scripts/experiments/`**（plan §10：一次性但保留腳本，下一次換版本要重量），UI 原型不留。

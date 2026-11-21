@@ -12,7 +12,7 @@
 - 推翻舊的一條時加新的一條，寫明推翻哪一條的日期；舊的那條留著。
 - 里程碑驗收時，把標著它的那幾條整段搬到 `docs/archive/<里程碑>.md` 的 `## 決定`，後面接 `ticket_notes.py --archive` 印的票上決定，用 `scripts/docs_moved_lines.py` 證明遺失 0。本檔只留進行中的。
 - `tests/unit/test_progress_rules.py` 守〈紀錄〉每條的長度、里程碑標記與決定者（恰好一個）。
-- 總覽頁（`/1morr:dashboard`）會把本檔和各封存檔的決定一起讀出來。
+- 總覽頁（`uvx --from <skills-repo> 1morr-skel dashboard --serve .`）會把本檔和各封存檔的決定一起讀出來。
 
 ## 紀錄
 
@@ -45,3 +45,4 @@
 - 2026-11-15 M6 計劃審查（使用者同意）：brief §17 的 M6 驗收欄改成「交給人的變少，看 AI 評估數字與試用機的件數」，同日「確認前照 brief」那一條作廢。brief §17、票 12、spec。
 - 2026-11-15 M6 計劃審查（使用者同意）：plan §3.1 照程式改：做完的 torrent 不經過 `downloading`，`stalled` 可直接 `completed`；壞掉可從四種在客戶端的狀態來。程式沒動。票 04。
 - 2026-11-17 M6 流程（使用者同意）：對齊 project-init：決定者全部都查、四條舊決定補標；UI 規則搬到 `docs/agents/ui.md`；用 visual-explainer；開工加「對程式碼」一步；事實引用改指 facts 檔開成 docs-diet-2 票 10。改 `AGENTS.md`、`docs/agents/`。
+- 2026-11-22 M6 流程（使用者定）：對齊新版 skills，移除獨立 checkpoint / explain / dashboard skill；`--first-parent` 偏差對帳與 `Agent 定` 追認併入驗收票，總覽頁改走 `1morr-skel dashboard`。改 `AGENTS.md`、`milestone.md`、票 12。

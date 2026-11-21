@@ -92,7 +92,7 @@ def test_the_first_ticket_nothing_blocks_is_now(repo: Repo) -> None:
     assert "M1 票 01 甲。" in f["why"]
     assert "整批" not in f["why"]
     assert f["later"] == [
-        "M1 還有 3 張票，最後一張是驗收票（你要親手試）；驗收後是 /1morr:checkpoint M1",
+        "M1 還有 3 張票，最後一張是驗收票（含試用與決策追認）",
         "M2 介面：還沒拆票",
     ]
 
@@ -105,7 +105,7 @@ def test_done_dropped_and_blocked_tickets_are_skipped(repo: Repo) -> None:
     f = repo.found()
     assert (f["command"], f["later"][0]) == (
         "/implement .scratch/m1/issues/04-m1-acceptance.md",
-        "這張是 M1 的驗收票（你要親手試）；驗收後是 /1morr:checkpoint M1",
+        "這張是 M1 的驗收票（含試用與決策追認）",
     )
 
 
@@ -249,7 +249,7 @@ def test_main_prints_the_three_parts(
         "等你決定（1）\n  - M1 票 01：上限寫死還是做成設定？（.scratch/m1/issues/01-a.md）\n"
         "現在\n  /implement .scratch/m1/issues/02-b.md\n"
         "  M1 票 02 乙。開一個新的 session 貼上這條指令。\n"
-        "之後\n  - M1 還有 3 張票，最後一張是驗收票（你要親手試）；驗收後是 /1morr:checkpoint M1\n"
+        "之後\n  - M1 還有 3 張票，最後一張是驗收票（含試用與決策追認）\n"
         "  - M2 介面：還沒拆票\n"
     )
     empty = tmp_path / "empty"

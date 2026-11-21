@@ -13,7 +13,7 @@
       /implement .scratch/m1/issues/04-y.md
       M1 票 04 <標題>。開一個新的 session 貼上這條指令。
     之後
-      - M1 還有 3 張票，最後一張是驗收票；驗收後是 /1morr:checkpoint M1
+      - M1 還有 3 張票，最後一張是驗收票（含試用與決策追認）
       - docs-diet 文件瘦身：5 張票，排在 M1 之後
       - M2 匯出：還沒拆票
 
@@ -277,17 +277,10 @@ def later(listed: list[Work], now: Work | None, ready: list[Ticket]) -> list[str
         if rest > 0:
             out.append(
                 f"{now['label']} 還有 {rest} 張票"
-                + (
-                    "，最後一張是驗收票（你要親手試）；驗收後是 /1morr:checkpoint " + now["label"]
-                    if accept
-                    else ""
-                )
+                + ("，最後一張是驗收票（含試用與決策追認）" if accept else "")
             )
         elif accept:
-            out.append(
-                f"這張是 {now['label']} 的驗收票（你要親手試）；"
-                f"驗收後是 /1morr:checkpoint {now['label']}"
-            )
+            out.append(f"這張是 {now['label']} 的驗收票（含試用與決策追認）")
     for w in listed:
         if w is now or is_closed(w):
             continue

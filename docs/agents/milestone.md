@@ -19,10 +19,11 @@
 依序做，前一步成立才做下一步：
 
 1. 從里程碑開工的 commit 起跑 `mattpocock-skills:code-review`。
-2. spec〈驗收〉的 Agent 驗逐條對到一條測試或一次實跑，對照表記在票的 Comments，缺的補上；在乾淨的 checkout 跑全部檢查。
+2. 用 `git log --first-parent`（排除並行分支雜訊）核對主線實際變更與計畫（brief、plan、ADR、spec）的偏差；查證程式碼現況必附 `檔案:行`，發現設計文件／ADR 與程式不符時單獨列出「文件與程式對不上」詢問使用者修哪邊，不自行挑一邊當真。spec〈驗收〉的 Agent 驗逐條對到一條測試或一次實跑，對照表記在票的 Comments，缺的補上；在乾淨的 checkout 跑全部檢查。
 3. 各票 Comments 沒處理的發現逐條歸位：修掉、延後（寫進 roadmap 接手的那個里程碑的小節，沒人接的進〈不排里程碑〉）或不做。
-4. **使用者試**：把啟動方式與 spec `### 使用者試` 的清單給使用者，progress.md 的「下一步」寫 `等使用者：試用 <里程碑>`，結束 session。使用者回覆後在新 session 接著做這張票：
-   - 不滿意的項目各開一張修復票（`NNb-<slug>`，排在驗收票之前），修完再請使用者試。
+4. **使用者試與決策追認**：彙整本段所有 `（Agent 定）` 決策（`docs/decisions.md`、各票 `決定：`——跑 `python3 scripts/ticket_notes.py <里程碑的目錄名>` 或 `1morr-skel notes <里程碑的目錄名>` 檢視——以及標 `Agent 定` 的新 ADR）、計畫偏差與未接手遺留，在請使用者試用時連同啟動方式與 spec `### 使用者試` 清單同輪呈交追認或推翻；progress.md 的「下一步」寫 `等使用者：試用 <里程碑>`，結束 session。使用者回覆後在新 session 接著做這張票：
+   - 不滿意的項目或被推翻的決定，要改程式的各開一張修復票（`NNb-<slug>`，排在驗收票之前），修完再請使用者試。
+   - 追認或推翻改定的決策與偏差定案寫回正式文件（brief、plan、ADR、`docs/decisions.md` 等）並標決定者，定案後才封存。
    - 使用者要 agent 代測：照做，並在 `docs/decisions.md` 記一條（使用者定），寫明哪幾項沒有人親手試過。
    - 使用者說可以了才往下。
 5. **封存**：建 `docs/archive/<里程碑>.md`，三段：
@@ -30,7 +31,7 @@
    - `## 決定`：`docs/decisions.md` 裡標著這個里程碑的條目搬過來，後面接同一個指令印的條目。
    - `## 使用者試`：spec 的使用者試清單逐項寫結果；代測的寫誰測、哪幾項沒有人親手試過。
 
-   commit 之前跑 `python3 scripts/docs_moved_lines.py HEAD docs/progress.md docs/decisions.md -- docs/archive/<里程碑>.md`。同一個 commit 把 roadmap 里程碑表的狀態改成「已驗收（日期），封存於 `docs/archive/<里程碑>.md`」；session 紀錄加一列 `<下一個里程碑> 準備`，「下一步」寫 `/1morr:checkpoint <這個里程碑>`；沒有下一個里程碑就留空，只在對話告訴使用者。票檔留在 `.scratch/` 不動。
+   commit 之前跑 `python3 scripts/docs_moved_lines.py HEAD docs/progress.md docs/decisions.md -- docs/archive/<里程碑>.md`。同一個 commit 把 roadmap 里程碑表的狀態改成「已驗收（日期），封存於 `docs/archive/<里程碑>.md`」；session 紀錄加一列 `<下一個里程碑> 準備`，「下一步」寫 `/to-tickets docs/roadmap.md 拆 <下一個里程碑> 的票`（若有已拆好排在後面的佇列則寫該佇列的指令）；沒有下一個里程碑就留空，只在對話告訴使用者。票檔留在 `.scratch/` 不動。
 6. **CHANGELOG**：`python3 scripts/ticket_notes.py <里程碑的目錄名> --changelog` 印的條目併進 `CHANGELOG.md` 的 `## [Unreleased]`，同一個分類的接在一起；同一個功能在這個里程碑裡先 Added 又 Changed 的，併成一條 Added。要不要發版、push 先問使用者。
 
-完成條件：spec〈驗收〉每一條都有證據或使用者的回覆；每個發現都歸了位；`docs_moved_lines.py` 印「遺失 0」；`ticket_notes.py --archive` 印的每一行都在封存檔裡，`--changelog` 印的每個功能都在 `CHANGELOG.md`；progress.md 與 decisions.md 只剩下一個里程碑的。
+完成條件：spec〈驗收〉每一條都有證據或使用者的回覆；所有 `（Agent 定）` 決策都已追認且定案寫回正式文件，每個發現都歸了位；`docs_moved_lines.py` 印「遺失 0」；`ticket_notes.py --archive` 印的每一行都在封存檔裡，`--changelog` 印的每個功能都在 `CHANGELOG.md`；progress.md 與 decisions.md 只剩下一個里程碑的。

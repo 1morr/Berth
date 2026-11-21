@@ -10,7 +10,7 @@
 - 一列 ≤ 200 字（整行的字元數，Python `len`）。細節放票的 `## Comments` 或 `docs/research/`，這裡只寫結論與連結。
 - 票欄標里程碑：`<里程碑> <票號> <短標題>`（沒有票的工作省略票號）。
 - 大小：整檔 ≤ 20,000 字（`AGENTS.md` ≤ 8,000 字），由 `tests/unit/test_reading_budget.py` 守。超過時，把進行中里程碑較舊的列也封存到 `docs/archive/<里程碑>.md`（同下面的做法），不要縮短措辭湊數。
-- 只留進行中的里程碑：驗收票收尾時照 `docs/agents/milestone.md`〈驗收票〉封存——那個里程碑的列和 `ticket_notes.py --archive` 印的票上紀錄進 `docs/archive/<里程碑>.md` 的 `## Session 紀錄`，`docs/decisions.md` 裡它的決定和票上的決定進同一個檔的 `## 決定`，用 `scripts/docs_moved_lines.py` 證明沒丟（遺失 0），`docs/roadmap.md` 里程碑表那一列的狀態改成「已驗收（日期），封存於 `docs/archive/<里程碑>.md`」。封存後 session 紀錄加一列，票欄標下一個里程碑（`<里程碑> 準備`），「下一步」寫 `/1morr:checkpoint <封存的里程碑>`（它結束時再寫下一個里程碑的開工指令），否則封存會把下一步一起搬走；沒有下一個里程碑時，紀錄留空，只在對話告訴使用者。
+- 只留進行中的里程碑：驗收票收尾時照 `docs/agents/milestone.md`〈驗收票〉封存——那個里程碑的列和 `ticket_notes.py --archive` 印的票上紀錄進 `docs/archive/<里程碑>.md` 的 `## Session 紀錄`，`docs/decisions.md` 裡它的決定和票上的決定進同一個檔的 `## 決定`，用 `scripts/docs_moved_lines.py` 證明沒丟（遺失 0），`docs/roadmap.md` 里程碑表那一列的狀態改成「已驗收（日期），封存於 `docs/archive/<里程碑>.md`」。封存後 session 紀錄加一列，票欄標下一個里程碑（`<里程碑> 準備`），「下一步」寫 `/to-tickets docs/roadmap.md 拆 <下一個里程碑> 的票`（或排在後面的佇列指令），否則封存會把下一步一起搬走；沒有下一個里程碑時，紀錄留空，只在對話告訴使用者。
 - 「下一步」寫新 session 要下的完整指令（反引號包住、`/` 開頭），或以 `等使用者：` 開頭；`tests/unit/test_progress_rules.py` 查最後一列。
 
 ## Session 紀錄
@@ -25,7 +25,7 @@
 | 2026-11-10 | M6 準備 | 使用者不逐件處理：拿掉影子模式，改對凍在 repo 的案例做 AI 評估（套用錯 0 件）；背景任務資料不夠時第二段唯讀網搜（plan §11.7、brief §14） | 新 session 下 `/to-tickets docs/plan.md 拆 M6 的票` |
 | 2026-11-11 | M6 開工 | plan §11.7 細化成 `.scratch/m6/spec.md`、§11.7 縮成連結；拆 12 張票（第一批五種併成四型、評估與網搜同一張），票序在 spec | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-12 | M6 回顧 M5.6 | 回顧 M5.6，確認的 8 項寫回 spec 與票 01–03、05、06、08、11（見偏差）；補記兩條 M5.6 偏差、plan §11.9 加兩項 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
-| 2026-11-12 | M6 流程 | 拿掉 `docs/overview/`，改用 `/1morr:explain` 出臨時解說頁；brief、plan、ADR 0011、CONTEXT、程式註解對齊程式碼 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
+| 2026-11-12 | M6 流程 | 拿掉 `docs/overview/`，改按需出臨時解說頁；brief、plan、ADR 0011、CONTEXT、程式註解對齊程式碼 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-13 | M6 流程 | 對齊 project-init：票留 Session 紀錄由合併的人寫本檔、驗收票加使用者試、提問寫法；章節號引用與票號只減不增；路線圖與瘦身排在 M6 之後（plan §11.9） | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-13 | M6 流程 | 路線圖、決定、brief §20 的事實搬出 plan、progress、brief（見 `AGENTS.md`〈文件〉）；瘦身的票在 `.scratch/docs-diet-2/` | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-13 | M6 流程 | 決定改成跟著里程碑封存，`docs/decisions.md` 只留進行中的（改該檔〈寫法〉、本檔〈寫法與封存〉、票 12） | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
@@ -38,3 +38,4 @@
 | 2026-11-15 | M6 計劃審查 | 使用者看過草稿：brief §17 的 M6 驗收欄改成看 AI 評估數字與試用機的件數，spec 與票 12 拿掉「等確認」的註記 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-15 | M6 計劃審查 | plan §3.1 的狀態表與「一輪可以走好幾步」照程式實際的路徑改（用 `downloads._step` 重現過），票 04 註明 `stalled` 會直接到 `completed` | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-17 | M6 流程 | 對齊 project-init：腳本認清單式紀錄、commit-msg 合併放行；收緊 ratchet 與決定者；UI 規則搬檔、加〈視覺化〉、開工對程式碼；docs-diet-2 加票 10 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
+| 2026-11-22 | M6 流程 | 對齊 skills：移除舊 checkpoint/explain/dashboard；驗收票併入 `--first-parent` 對帳與決策追認；總覽頁走 `1morr-skel` | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
