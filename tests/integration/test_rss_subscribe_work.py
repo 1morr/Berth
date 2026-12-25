@@ -53,7 +53,7 @@ def search_results(*hits: tuple[int, str]) -> bytes:
         f'<a href="/Home/Bangumi/{bangumi}"><div class="an-text" title="{title}"></div></a>'
         for bangumi, title in hits
     )
-    return f'<ul class="an-ul">{cells}</ul>'.encode()
+    return f'<title>Mikan Project - 搜索结果</title><ul class="an-ul">{cells}</ul>'.encode()
 
 
 def page(
@@ -440,7 +440,6 @@ class TestFallingBackToKeywordSources:
             route_id=route.id,
             user_id=user_id,
             actor=label_of(1),
-            # Mikan 上沒有，確認不了只有一季：第一輪不說就不送現有的。
             first_batch=PrimeMode.ALL,
             now=NOW,
         )
@@ -472,11 +471,10 @@ class TestFallingBackToKeywordSources:
             route_id=route.id,
             user_id=user_id,
             actor=label_of(1),
-            first_batch=PrimeMode.LATER,
             now=NOW,
         )
 
         (feed,) = await feeds(session)
         assert (feed.kind, feed.subgroup) == (FeedKind.ACGRIP, MOUSE)
-        # 選項帶著來源與第一輪，不必再找番組：Mikan 的搜尋頁一次都沒讀。
+        # 選了關鍵字來源就不必再找番組：Mikan 的搜尋頁一次都沒讀。
         assert not any(url.startswith(mikan.search_url("")) for url in factory.rss_.requested)

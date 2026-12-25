@@ -7227,7 +7227,6 @@ export interface components {
             term?: string;
             /** Bangumi Id */
             bangumi_id?: number | null;
-            first_batch?: components["schemas"]["PrimeMode"] | null;
             /**
              * At Least
              * @default false

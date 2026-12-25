@@ -34,7 +34,7 @@ from berth.adapters.rss import acgrip, mikan, nyaa
 from berth.adapters.websearch import WebPage
 from berth.config import Config
 from berth.domain import CollectionType
-from berth.models import DiskSettings, Media, Proposal, Route, RssSeries
+from berth.models import DiskSettings, Media, Route, RssSeries
 from berth.services.jobs import JobSource
 from berth.services.settings import write_settings
 from berth.services.sources import SourceCache
@@ -253,7 +253,8 @@ def searching(factory: FakeClientFactory, *hits: tuple[int, str], term: str = "�
         f'<a href="/Home/Bangumi/{bangumi_id}"><div class="an-text" title="{title}"></div></a>'
         for bangumi_id, title in hits
     )
-    factory.rss_.pages[mikan.search_url(term)] = f'<ul class="an-ul">{cells}</ul>'.encode()
+    page = f'<title>Mikan Project - 搜索结果</title><ul class="an-ul">{cells}</ul>'
+    factory.rss_.pages[mikan.search_url(term)] = page.encode()
 
 
 def only_season_one(client: TestClient) -> None:
@@ -269,18 +270,6 @@ def only_season_one(client: TestClient) -> None:
         await session.commit()
 
     in_db(client, write)
-
-
-def stored_arguments(client: TestClient, kind: str) -> list[dict[str, Any]]:
-    """最新一張卡存著的、這一站每個選項蓋掉的參數（不出 API）。"""
-
-    async def read(session: AsyncSession) -> list[dict[str, Any]]:
-        card = await session.scalar(select(Proposal).order_by(Proposal.id.desc()))
-        assert card is not None
-        [ask] = card.preview_json["subgroups"]
-        return [one["arguments"] for one in ask["options"] if one["kind"] == kind]
-
-    return in_db(client, read)
 
 
 class TestWhichSeasonOnTheCard:
@@ -377,12 +366,12 @@ class TestWhichSeasonOnTheCard:
         keyword = [one for one in ask["options"] if one["kind"] == "acgrip"]
         assert ask["preselected"] is None
         assert keyword
-        assert {(one["bangumi_id"], one["first_batch"]) for one in keyword} == {(None, "later")}
-        # 核准時蓋過存下參數的那一份也帶著它，不只是畫面上的預設。
-        assert {one["first_batch"] for one in stored_arguments(client, "acgrip")} == {"later"}
-        # 不說第一輪的呼叫（別的用戶端）照選項的預設：現有的一筆都不送。
+        assert {one["bangumi_id"] for one in keyword} == {None}
+        # 決定裡沒說第一輪：現有的一筆都不送，結果也這樣說。
         pressed = decide(client, proposal["id"], approve=True, subgroups=["acgrip:黒ネズミたち"])
         assert pressed.json()["status"] == "executed", pressed.text
+        [row] = pressed.json()["results"]
+        assert (row["result"]["first_batch"], row["result"]["submitted"]) == ("later", 0)
         assert sent(factory) == []
 
     def test_every_subgroup_of_every_season_already_bound_gets_no_card(
@@ -801,7 +790,7 @@ class TestTorrentsOnOneCard:
         only_season_one(client)
         bangumi(factory, {583: 12})
         for term in SPY_NAMES:
-            searching(factory, (3310, "间谍过家家"), term=term)
+            searching(factory, (3310, "SPY×FAMILY"), term=term)
 
         async def bound(session: AsyncSession) -> None:
             session.add(

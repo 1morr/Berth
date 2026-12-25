@@ -2764,9 +2764,6 @@ class SubscriptionOffers:
     bangumi: tuple[BangumiChoice, ...] = ()
     #: 名字像、太多而沒有讀的番組名：不在 `bangumi` 裡，要說出來。
     unlisted: tuple[str, ...] = ()
-    #: 選關鍵字那一條時第一輪的預設。搜的是不帶季名的作品名，第一批可能混著舊季，
-    #: 所以確認得了只有一季的才預設全部。
-    first_batch: PrimeMode = PrimeMode.LATER
 
 
 #: 退回關鍵字站時每個站最多試幾個名字：每個名字真的讀一次站上的搜尋頁。
@@ -2795,11 +2792,6 @@ def offer_named(offers: SubscriptionOffers, subgroup: str) -> SubscriptionOffer 
     if not wanted:
         return None
     return next((offer for offer in offers.offers if normalize_title(offer.name) == wanted), None)
-
-
-def _first_batch(one_season: bool) -> PrimeMode:
-    """關鍵字訂閱沒人選第一輪時用的：確認不了只有一季就不送現有的（送出的收不回，漏的可以再補）。"""
-    return PrimeMode.ALL if one_season else PrimeMode.LATER
 
 
 def _mikan_offers(view: BangumiView) -> list[SubscriptionOffer]:
@@ -2869,8 +2861,8 @@ async def subscription_offers(
     找不到番組、番組上沒有這個字幕組、或第一季那一頁不在清單上時，改問 nyaa 與 acg.rip
     的關鍵字搜尋，兩條路的字幕組一起列出來——Mikan 那一頁的照樣列（人也可能想改訂別組）。
 
-    **整個讀不到 Mikan 不退回關鍵字**（只有幾次搜尋讀不到、其餘沒結果時會，第一輪預設
-    只追之後的）：分不出「站上沒有」與「暫時讀不到」，模型會照 `feed_unreachable`
+    **整個讀不到 Mikan 不退回關鍵字**（只有幾次搜尋讀不到、其餘沒結果時會）：
+    分不出「站上沒有」與「暫時讀不到」，模型會照 `feed_unreachable`
     處理。關鍵字站讀不到的才跳過：至少一個站有回應就是讀得到，一個都沒有才是 `feed_unreachable`；
     讀得到而一個字幕組都沒有是 `subgroups_not_found`。
     """
@@ -2884,7 +2876,6 @@ async def subscription_offers(
     offers: list[SubscriptionOffer] = []
     asked: tuple[BangumiChoice, ...] = ()
     unlisted: tuple[str, ...] = ()
-    one_season = False
     unread_mikan: RssRejectedError | None = None
     try:
         match = await match_bangumi(session, factory, media_id)
@@ -2894,12 +2885,9 @@ async def subscription_offers(
             RssRefusal.BANGUMI_WITHOUT_SUBGROUPS,
         ):
             raise
-        # 確認過只有一季的那一頁沒有字幕組；Mikan 上沒有這部作品時沒有東西確認得了。
-        one_season = exc.reason is RssRefusal.BANGUMI_WITHOUT_SUBGROUPS
     else:
         for page in match.pages:
             offers.extend(_mikan_offers(page.view))
-        one_season = not match.ask
         unlisted = match.unlisted
         unread_mikan = match.failure
         if match.ask:
@@ -2927,7 +2915,6 @@ async def subscription_offers(
         offers=tuple(offers),
         bangumi=asked,
         unlisted=unlisted,
-        first_batch=_first_batch(one_season),
     )
 
 
@@ -2959,9 +2946,9 @@ async def subscribe(
     kind: FeedKind | None = None,
     term: str = "",
     bangumi_id: int | None = None,
-    first_batch: PrimeMode | None = None,
+    first_batch: PrimeMode = PrimeMode.LATER,
     now: datetime | None = None,
-) -> Subscription | FeedView:
+) -> Subscription | KeywordSubscription:
     """以作品訂閱（M5.6 票 08、09）：模型只說要訂哪部、要哪個字幕組。
 
     「用作品的名字搜番組」在 `services.bangumi.match_bangumi`。**可能不只一季時不挑**：沒帶
@@ -2977,8 +2964,8 @@ async def subscribe(
 
     `kind`、`term`、`bangumi_id`、`first_batch` 都不在給模型的卡片列裡
     （`agent.WorkSubscriptionRow`）：來源與搜尋詞由伺服器找，哪一季與第一輪由人在卡上選（第一輪只有
-    關鍵字那條路看得到，Mikan 一律整季）。第一輪沒給時，確認得了
-    只有一季的才送現有的（`bangumi.confirmed_one_season`），其餘只追之後的。
+    關鍵字那條路看得到，Mikan 一律整季）。第一輪沒給就只追之後的：
+    關鍵字搜的是不帶季名的作品名，現有的可能混著舊季，要人明白說「全部」才送。
     """
     if bangumi_id is not None:
         kind = FeedKind.MIKAN
@@ -2990,10 +2977,8 @@ async def subscribe(
         if offer is None:
             raise RssRejectedError(RssRefusal.SUBGROUP_NOT_FOUND, subgroup)
         kind, term, bangumi_id = offer.kind, offer.term, offer.bangumi_id
-        first_batch = first_batch or offers.first_batch
     # 本模組與 `services.bangumi` 互相 import（那一邊用 `unread` 與拒絕例外），所以延後到呼叫時。
     from berth.services.bangumi import (
-        confirmed_one_season,
         match_bangumi,
         read_bangumi,
         subgroup_named,
@@ -3001,9 +2986,7 @@ async def subscribe(
 
     moment = now or utcnow()
     if kind is not FeedKind.MIKAN:
-        if first_batch is None:
-            first_batch = _first_batch(await confirmed_one_season(session, factory, media_id))
-        return await subscribe_search(
+        return await _subscribe_search(
             session,
             factory,
             kind=kind,
@@ -3105,7 +3088,7 @@ async def subscribe_search(
     route_id: int,
     subgroup: Annotated[str, Field(min_length=1, pattern=r"\S")],
     user_id: int | None,
-    first_batch: PrimeMode = PrimeMode.ALL,
+    first_batch: PrimeMode = PrimeMode.LATER,
     now: datetime | None = None,
 ) -> FeedView:
     """從 Media 頁或對話以作品的標題建一條 Nyaa / acg.rip 搜尋 feed，只收一個字幕組（brief §15、
@@ -3113,19 +3096,58 @@ async def subscribe_search(
 
     Feed 記下作品、Route、這個人與字幕組（`RssFeed.subgroup`）：別組的發佈不寫，那一組長出的 RSS
     Series 直接綁上（`_prebind`）。**當場讀一輪，第一輪也當場選**：第一批（作品頁或卡片上列出的
-    發佈名）人看過了，`first_batch` 是他在那裡選的——「下載這些並追之後的」（`all`，預設）或「只追
-    之後的」（`later`），走 RSS 頁第一輪同一支 `prime_feed`，不必再到 RSS 頁按。選 `all` 時這一輪
+    發佈名）人看過了，`first_batch` 是他在那裡選的——「下載這些並追之後的」（`all`）或「只追
+    之後的」（`later`，沒說就是它），
+    走 RSS 頁第一輪同一支 `prime_feed`，不必再到 RSS 頁按。選 `all` 時這一輪
     綁上的 Series 記成第一批已確認（`confirmed`）：人看過的就是要入庫的那幾集；選 `later` 的入庫
     的是之後的集數，照一般規則走第一批。送出的是按下去那一刻 feed 上的，列出的那一份不是上限：
     之間新出的也送，已經有 Job 的、被排除條件擋下的不送。
 
     **讀不到就不建**（`feed_unreachable`，同 Mikan 的訂閱）：人在場，第一輪選不了的 Feed 不留下。
     """
+    done = await _subscribe_search(
+        session,
+        factory,
+        kind=kind,
+        term=term,
+        media_id=media_id,
+        route_id=route_id,
+        subgroup=subgroup,
+        user_id=user_id,
+        first_batch=first_batch,
+        now=now or utcnow(),
+    )
+    return done.feed
+
+
+@dataclass(frozen=True, slots=True)
+class KeywordSubscription:
+    """以作品訂閱走關鍵字那一條的結果。確認卡照它說做了什麼，不拿提出時的預覽推測。"""
+
+    feed: FeedView
+    #: 實際用的第一輪。
+    first_batch: PrimeMode
+    #: 這一次送出去幾筆。
+    submitted: int
+
+
+async def _subscribe_search(
+    session: AsyncSession,
+    factory: ServiceClientFactory,
+    *,
+    kind: FeedKind,
+    term: str,
+    media_id: str,
+    route_id: int,
+    subgroup: str,
+    user_id: int | None,
+    first_batch: PrimeMode,
+    now: datetime,
+) -> KeywordSubscription:
     await _can_subscribe_search(
         session, kind=kind, term=term, media_id=media_id, route_id=route_id, subgroup=subgroup
     )
     chosen = subgroup.strip()
-    moment = now or utcnow()
     url = _search_url(kind, term)
     feed = RssFeed(
         name=f"{_default_name(url)} · {term.strip()} · {chosen}",
@@ -3147,11 +3169,11 @@ async def subscribe_search(
         if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is None:
             raise
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url) from exc
-    polled = await poll_feed(session, factory, feed.id, user_id=user_id, now=moment)
+    polled = await poll_feed(session, factory, feed.id, user_id=user_id, now=now)
     if polled.failed:
         await delete_feed(session, feed.id)
         raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
-    await prime_feed(session, factory, feed.id, mode=first_batch, user_id=user_id, now=moment)
+    primed = await prime_feed(session, factory, feed.id, mode=first_batch, user_id=user_id, now=now)
     if first_batch is PrimeMode.ALL:
         await session.execute(
             update(RssSeries)
@@ -3162,7 +3184,11 @@ async def subscribe_search(
             .values(confirmed=True)
         )
         await session.commit()
-    return await _feed_view_of(session, feed.id)
+    return KeywordSubscription(
+        feed=await _feed_view_of(session, feed.id),
+        first_batch=first_batch,
+        submitted=primed.submitted,
+    )
 
 
 @dataclass(frozen=True, slots=True)

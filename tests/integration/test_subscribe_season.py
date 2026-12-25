@@ -35,7 +35,7 @@ from berth.services import proposals
 from berth.services import rss as rss_service
 from berth.services.bangumi import MAX_BANGUMI_PAGES
 from berth.services.proposals import ProposalView, SubgroupAsk, SubgroupOption
-from berth.services.rss import RssRejectedError
+from berth.services.rss import KeywordSubscription, RssRejectedError
 from tests.integration.factories import FakeClientFactory
 from tests.integration.test_executor import Loops
 from tests.integration.test_proposal_subgroups import admin
@@ -309,7 +309,44 @@ class TestWhichSeasonIsAsked:
 
         assert [one.id for one in offers.bangumi] == [3821]
         assert {one.kind for one in offers.offers} == {FeedKind.MIKAN, FeedKind.NYAA}
-        assert offers.first_batch is PrimeMode.LATER
+
+    @pytest.mark.parametrize("title", ["黑色五叶草 追忆篇", "黑色五叶草 第二季", ""])
+    async def test_a_page_titled_otherwise_than_the_search_said_is_asked(
+        self, session: AsyncSession, roots: dict[str, Path], title: str
+    ) -> None:
+        """一季、一頁、開播日也對得上，但番組頁自己的標題和搜尋頁不一樣（或讀不出來）。"""
+        media, _, factory = await with_snapshot(session, roots, one_season(clover()))
+        searched(factory, clover(), (1433, "黑色五叶草"))
+        factory.rss_.pages[mikan.bangumi_url(1433)] = page(title, "10/3/2017", (ANI,))
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+
+        assert [one.id for one in offers.bangumi] == [1433]
+
+    async def test_a_search_answered_with_another_page_counts_as_unread(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        media, _, factory = await with_snapshot(session, roots, one_season(clover()))
+        clover_pages(factory)
+        searched(factory, clover(), (1433, "黑色五叶草"))
+        factory.rss_.pages[mikan.search_url("Black Clover")] = b"<title>Maintenance</title>"
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+
+        assert [one.id for one in offers.bangumi] == [1433]
+
+    async def test_every_search_answered_with_another_page_is_unreachable(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        media, _, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        for term in names(clover()):
+            factory.rss_.pages[mikan.search_url(term)] = b"<title>Maintenance</title>"
+
+        with pytest.raises(RssRejectedError) as refused:
+            await rss_service.subscription_offers(session, factory, media.id, "ANi")
+
+        assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
     async def test_a_premiere_that_cannot_be_checked_is_asked(
         self, session: AsyncSession, roots: dict[str, Path]
@@ -397,7 +434,6 @@ def frieren_on_nyaa(factory: FakeClientFactory) -> None:
 
 
 FRIEREN_TERM = names(frieren(), latin_first=True)[0]
-DIRECT_NYAA = {"kind": FeedKind.NYAA, "term": FRIEREN_TERM}
 
 
 async def statuses(session: AsyncSession) -> set[FeedItemStatus]:
@@ -405,109 +441,35 @@ async def statuses(session: AsyncSession) -> set[FeedItemStatus]:
 
 
 class TestTheKeywordRoute:
-    """關鍵字搜的是不帶季名的作品名：第一批會有舊季。確認不了只有一季時不預設下載現有的。"""
+    """關鍵字搜的是不帶季名的作品名，第一批可能混著舊季：沒說就只追之後的，不看作品有幾季。"""
 
     @pytest.mark.parametrize("given", [{}, {"kind": FeedKind.NYAA, "term": "Black Clover"}])
-    async def test_a_work_with_several_seasons_sends_nothing_already_out(
-        self, session: AsyncSession, roots: dict[str, Path], given: dict[str, Any]
+    @pytest.mark.parametrize("seasons", ["several", "one"])
+    async def test_without_a_first_round_nothing_already_out_is_sent(
+        self, session: AsyncSession, roots: dict[str, Path], given: dict[str, Any], seasons: str
     ) -> None:
-        _, route, factory = await with_snapshot(session, roots, clover())
-        nyaa_only(factory, clover())
+        """只有一季、一頁也一樣（那一頁沒有這個字幕組）。"""
+        snapshot = clover() if seasons == "several" else one_season(clover())
+        _, route, factory = await with_snapshot(session, roots, snapshot)
+        nyaa_only(factory, snapshot)
+        if seasons == "one":
+            searched(factory, snapshot, (1433, "黑色五叶草"))
+            factory.rss_.pages[mikan.bangumi_url(1433)] = page("黑色五叶草", "10/3/2017", (LOLI,))
 
-        await order(session, factory, route, user_id=await skipper(session), **given)
+        done = await order(session, factory, route, user_id=await skipper(session), **given)
 
+        assert isinstance(done, KeywordSubscription)
+        assert (done.first_batch, done.submitted) == (PrimeMode.LATER, 0)
         assert await statuses(session) == {FeedItemStatus.PASSED}
         assert await session.scalar(select(Job.hash)) is None
 
-    async def test_one_tmdb_season_over_two_pages_starts_on_what_comes_next(
-        self, session: AsyncSession, roots: dict[str, Path]
-    ) -> None:
-        media, _, factory = await with_snapshot(session, roots, frieren())
-        frieren_pages(factory)
-        frieren_on_nyaa(factory)
-
-        offers = await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
-
-        assert len(offers.bangumi) == 2
-        assert offers.first_batch is PrimeMode.LATER
-
-    @pytest.mark.parametrize("given", [{}, DIRECT_NYAA])
-    async def test_a_search_that_failed_is_not_mikan_having_nothing(
-        self, session: AsyncSession, roots: dict[str, Path], given: dict[str, Any]
-    ) -> None:
-        _, route, factory = await with_snapshot(session, roots, frieren())
-        searched(factory, frieren())
-        factory.rss_.pages.pop(mikan.search_url(names(frieren())[0]))
-        frieren_on_nyaa(factory)
-
-        await order(
-            session,
-            factory,
-            route,
-            subgroup="SubsPlease",
-            user_id=await skipper(session),
-            **given,
-        )
-
-        assert await statuses(session) == {FeedItemStatus.PASSED}
-
-    async def test_a_failed_search_with_nothing_anywhere_says_unreachable(
-        self, session: AsyncSession, roots: dict[str, Path]
-    ) -> None:
-        media, _, factory = await with_snapshot(session, roots, frieren())
-        searched(factory, frieren())
-        factory.rss_.pages.pop(mikan.search_url(names(frieren())[0]))
-        frieren_on_nyaa(factory)
-        factory.rss_.pages[nyaa.search_url(FRIEREN_TERM)] = keyword_feed([])
-
-        with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
-
-        assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
-
-    @pytest.mark.parametrize("mikan_down", [False, True])
-    async def test_naming_the_site_follows_the_same_rule(
-        self, session: AsyncSession, roots: dict[str, Path], mikan_down: bool
-    ) -> None:
-        """直接說 nyaa 與搜尋詞、沒說第一輪：TMDB 一季、Mikan 兩頁（或讀不到）一樣不送舊集。"""
-        _, route, factory = await with_snapshot(session, roots, frieren())
-        if not mikan_down:
-            frieren_pages(factory)
-        frieren_on_nyaa(factory)
-
-        await order(
-            session,
-            factory,
-            route,
-            subgroup="SubsPlease",
-            user_id=await skipper(session),
-            **DIRECT_NYAA,
-        )
-
-        assert await statuses(session) == {FeedItemStatus.PASSED}
-
-    @pytest.mark.parametrize("given", [{}, {"kind": FeedKind.NYAA, "term": "Black Clover"}])
-    async def test_a_work_confirmed_to_have_one_season_keeps_its_first_batch(
-        self, session: AsyncSession, roots: dict[str, Path], given: dict[str, Any]
-    ) -> None:
-        """一季、一頁、開播日對得上，只是那一頁沒有這個字幕組。"""
-        single = one_season(clover())
-        _, route, factory = await with_snapshot(session, roots, single)
-        nyaa_only(factory, single)
-        searched(factory, single, (1433, "黑色五叶草"))
-        factory.rss_.pages[mikan.bangumi_url(1433)] = page("黑色五叶草", "10/3/2017", (LOLI,))
-
-        await order(session, factory, route, user_id=await skipper(session), **given)
-
-        assert FeedItemStatus.PASSED not in await statuses(session)
-
-    async def test_saying_all_still_sends_everything(
+    async def test_saying_all_sends_what_is_out_and_says_how_many(
         self, session: AsyncSession, roots: dict[str, Path]
     ) -> None:
         _, route, factory = await with_snapshot(session, roots, clover())
         nyaa_only(factory, clover())
 
-        await order(
+        done = await order(
             session,
             factory,
             route,
@@ -517,7 +479,26 @@ class TestTheKeywordRoute:
             first_batch=PrimeMode.ALL,
         )
 
-        assert FeedItemStatus.PASSED not in await statuses(session)
+        assert isinstance(done, KeywordSubscription)
+        assert done.first_batch is PrimeMode.ALL
+        assert done.submitted == len(list(await session.scalars(select(Job)))) > 0
+
+    async def test_a_search_that_failed_is_not_mikan_having_nothing(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        """有一次讀不到、其餘沒結果：關鍵字站照列；關鍵字站也沒有時說讀不到。"""
+        media, _, factory = await with_snapshot(session, roots, frieren())
+        searched(factory, frieren())
+        factory.rss_.pages.pop(mikan.search_url(names(frieren())[0]))
+        frieren_on_nyaa(factory)
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
+        assert {one.kind for one in offers.offers} == {FeedKind.NYAA}
+
+        factory.rss_.pages[nyaa.search_url(FRIEREN_TERM)] = keyword_feed([])
+        with pytest.raises(RssRejectedError) as refused:
+            await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
+        assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
 
 # ---------------------------------------------------------------- 卡片
@@ -572,7 +553,6 @@ async def card_from_before(
     ask.pop("unlisted", None)
     for option in ask["options"]:
         option.pop("bangumi_id")
-        option.pop("first_batch")
         option.pop("at_least")
     row.preview_json = preview
     # 0.5.1 存的參數也沒有番組，第一輪是當時的預設。
@@ -659,7 +639,7 @@ class TestACardFromBeforeTheUpgrade:
         said: list[PrimeMode | None] | None,
         sends: bool,
     ) -> None:
-        """那張卡存的參數寫著 `all`，但那是當時的預設，不是人選的：決定裡沒說就照現在的規則。"""
+        """那張卡存的參數寫著 `all`，但那是當時的預設，不是人選的：決定裡沒說就是只追之後的。"""
         media, route, factory = await with_snapshot(session, roots, clover())
         nyaa_only(factory, clover())
         user = await admin(session)
@@ -670,3 +650,6 @@ class TestACardFromBeforeTheUpgrade:
 
         assert view.status is ProposalStatus.EXECUTED, view.results
         assert (FeedItemStatus.PASSED not in await statuses(session)) is sends
+        assert view.results is not None
+        assert view.results[0].result["first_batch"] == ("all" if sends else "later")
+        assert (view.results[0].result["submitted"] > 0) is sends

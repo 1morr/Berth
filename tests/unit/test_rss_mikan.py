@@ -19,6 +19,7 @@ from berth.adapters.rss.mikan import (
     bangumi_page,
     bangumi_url,
     feed_ids,
+    is_search_page,
     parse_feed,
     parse_single_feed,
     published_at,
@@ -245,6 +246,27 @@ class TestSearch:
         """單集頁、番組頁上也有 `/Home/Bangumi/` 的連結：只認搜尋結果那一格（`div.an-text`）。"""
         page = (MIKAN / "home-bangumi.4009.html").read_text(encoding="utf-8")
         assert search_page(page) == ()
+
+
+class TestIsSearchPage:
+    @pytest.mark.parametrize("name", ["none", "frieren", "86"])
+    def test_a_real_search_page_is_one_even_when_it_found_nothing(self, name: str) -> None:
+        assert is_search_page((MIKAN / f"home-search.{name}.html").read_text(encoding="utf-8"))
+
+    @pytest.mark.parametrize(
+        "page",
+        [
+            "<html><title>Service unavailable</title></html>",
+            "<title>蜜柑计划 - Mikan Project</title>",
+            "",
+        ],
+    )
+    def test_anything_else_the_site_answers_is_not(self, page: str) -> None:
+        """維護頁、被導去的首頁。"""
+        assert not is_search_page(page)
+
+    def test_a_bangumi_page_is_not(self) -> None:
+        assert not is_search_page((MIKAN / "home-bangumi.4009.html").read_text(encoding="utf-8"))
 
 
 class TestSubgroups:

@@ -1548,6 +1548,7 @@ def _batch_feed(info_hash: str) -> bytes:
 #: Mikan 搜尋頁裡搜尋結果那一格（票 19）：真的一頁上 MB，演練只要那一格（形狀照 fixture
 #: `home-search.frieren.html`）。
 KIMI_MIKAN_SEARCH = (
+    "<title>Mikan Project - 搜索结果</title>"
     '<ul class="list-inline an-ul"><li><a href="/Home/Bangumi/4009" target="_blank">'
     '<div class="an-info"><div class="an-info-group">'
     '<div class="an-text" title="与你相恋到生命尽头">与你相恋到生命尽头</div>'
@@ -2382,7 +2383,7 @@ def _spy_feed(titles: list[str], *, mikan: bool) -> bytes:
 #: Mikan 搜尋頁上的番組（`mikan.search_page` 讀的結果格子）：標題拆掉季名是作品的某個名字
 #: （`parser.bangumi.same_work` 比的就是它）。
 SPY_SEARCH_PAGE = (
-    '<ul class="an-ul">'
+    '<title>Mikan Project - 搜索结果</title><ul class="an-ul">'
     + "".join(
         f'<a href="/Home/Bangumi/{bangumi}"><div class="an-text" title="{title}"></div></a>'
         for bangumi, title in (

@@ -25,7 +25,8 @@
    （`subgroup_required` / `subgroup_not_offered`）。**可能不只一季的作品先選番組**
    （`SubgroupAsk.bangumi`）：什麼都不預選，選的字幕組帶著它那一頁的番組 id。
    關鍵字訂閱的**第一輪**同理（`first_batch`：
-   「下載這些並追之後的」或「只追之後的」，同 RSS 頁第一輪），不給就照存下的（預設前者）。
+   「下載這些並追之後的」或「只追之後的」，同 RSS 頁第一輪），沒說就是
+   只追之後的，存下的那一格不算數。做了哪一個、送了幾筆在逐列結果裡（`rss.KeywordSubscription`）。
 3. **執行**（`execute`）：同樣先搶（核准 → 執行中），再逐列經命令執行器：先重驗（乾跑）、再執行。
    **參數只用存下的那一份**（例外只有卡片上選的 Route 與字幕組），而且先重算雜湊比對卡片上那一份。
    每做完一列就把那一列的結果與它的改動一起 commit：做到一半的總覽卡，做過的那幾列有結果、
@@ -144,7 +145,7 @@ class SubgroupOption:
     #: `releases`）。
     titles: tuple[str, ...]
     #: 選了這一個時蓋過存下參數的那幾格（Mikan：`subgroup_id` 與 `subgroup_name`；以作品訂閱
-    #: `rss.subscribe`：`kind`、`subgroup`，加上 `bangumi_id` 或 `term` 與 `first_batch`；
+    #: `rss.subscribe`：`kind`、`subgroup`，加上 `bangumi_id` 或 `term`；
     #: 關鍵字：`subgroup`）。
     # `Any`：格子的型別隨命令（字幕組 id 是 int、名字是 str）。
     arguments: dict[str, Any]
@@ -155,8 +156,6 @@ class SubgroupOption:
     term: str = ""
     #: 這一組在哪一頁番組上（以作品訂閱的 Mikan 選項）；關鍵字站與 0.5.1 以前存的卡是 `None`。
     bangumi_id: int | None = None
-    #: 選了它時第一輪的預設（以作品訂閱的關鍵字選項）；其餘與 0.5.1 以前存的卡是 `None`。
-    first_batch: PrimeMode | None = None
     #: `releases` 只是下限（番組頁列滿了），卡片說「至少」。0.5.1 以前存的卡沒有這一格。
     at_least: bool = False
 
@@ -438,10 +437,6 @@ async def execute(session: AsyncSession, executor: Executor, proposal_id: int) -
     groups = proposal.subgroups_json or [None] * len(rows)
     rounds = proposal.first_batch_json or [None] * len(rows)
     intact = arguments_hash(name, rows) == proposal.arguments_hash
-    spec = commands().get(name)
-    # 命令的第一輪可以不給（`rss.subscribe`）：0.5.1 以前存的卡卻明寫著 `all`。
-    round_field = spec.input.model_fields.get("first_batch") if spec is not None else None
-    unsaid_round = round_field is not None and round_field.default is None
     actor = await _actor(session, proposal)
     results: list[RowResult] = []
     for index, row in enumerate(rows):
@@ -453,13 +448,12 @@ async def execute(session: AsyncSession, executor: Executor, proposal_id: int) -
             route = picked[index]
             given = row if route is None else {**row, "route_id": route}
             ask = asks[index] if index < len(asks) else None
-            if unsaid_round:
-                # 存下的那一格是當時的預設，不是人選的：沒選就交給命令照現在的規則定。
-                given = {**given, "first_batch": None}
             if ask is not None:
                 given = {**given, **_option(ask, groups[index]).arguments}
-            if rounds[index] is not None:
-                given = {**given, "first_batch": rounds[index]}
+            if "first_batch" in row:
+                # 沒說就是只追之後的。不照存下的那一份：那是提出時的預設（0.5.1 是 `all`），
+                # 不是人選的。
+                given = {**given, "first_batch": rounds[index] or PrimeMode.LATER.value}
             outcome = await _run_row(session, executor, name, given, actor)
         results.append(outcome)
         # 這一列的結果與它的改動同一筆 commit。
@@ -769,7 +763,7 @@ def _first_batches(
     chosen: Sequence[int] | None,
 ) -> list[str | None] | None:
     """核准時的逐列第一輪（模組 docstring 第 2 點）。沒得選的列帶了值、或長度對不上是
-    `first_batch_not_offered`；沒勾的列不記；沒給的照存下的。"""
+    `first_batch_not_offered`；沒勾的列不記；沒給的執行時只追之後的。"""
     if picks is None:
         return None
     given = list(picks)
@@ -970,12 +964,9 @@ def _subgroup_ask(ask: dict[str, Any] | None) -> SubgroupAsk | None:
                 arguments=option["arguments"],
                 kind=FeedKind(option["kind"]) if option.get("kind") else None,
                 term=option.get("term", ""),
-                # 0.5.1 以前存的卡沒有這三格與下面的 `bangumi`。
+                # 0.5.1 以前存的卡沒有這兩格與下面的 `bangumi`。
                 bangumi_id=option.get("bangumi_id"),
                 at_least=option.get("at_least", False),
-                first_batch=(
-                    PrimeMode(option["first_batch"]) if option.get("first_batch") else None
-                ),
             )
             for option in ask["options"]
         ),

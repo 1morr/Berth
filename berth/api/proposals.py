@@ -98,8 +98,6 @@ class SubgroupOptionOut(BaseModel):
     term: str = ""
     #: 這一組在哪一頁番組上（對 `SubgroupAskOut.bangumi`）；關鍵字站與升級前存的卡是 `null`。
     bangumi_id: int | None = None
-    #: 選了它時第一輪的預設；只有以作品訂閱的關鍵字選項有，升級前存的卡是 `null`。
-    first_batch: PrimeMode | None = None
     #: `releases` 只是下限：番組頁列滿了，送出的可能更多。升級前存的卡是 `false`。
     at_least: bool = False
 
@@ -229,7 +227,8 @@ class ProposalOut(BaseModel):
     routes: list[int | None] | None
     #: 核准時逐列在卡片上選的字幕組（選項的 `key`）；沒選過是 `null`。
     subgroups: list[str | None] | None
-    #: 核准時逐列選的第一輪；沒選過是 `null`（照存下的：下載這些並追之後的）。
+    #: 核准時逐列選的第一輪；沒選過是 `null`（只追之後的）；實際做了什麼在
+    #: `results`。
     first_batch: list[PrimeMode | None] | None
 
 
@@ -247,7 +246,7 @@ class ProposalDecisionIn(BaseModel):
     #: `required` 而勾著的那幾列必給。
     subgroups: list[str | None] | None = None
     #: 逐列的第一輪（`all`「下載這些並追之後的」/ `later`「只追之後的」）；只有
-    #: `preview.first_batch` 是真的列能給值，沒給的照存下的。
+    #: `preview.first_batch` 是真的列能給值，沒給就是 `later`。
     first_batch: list[PrimeMode | None] | None = None
 
 

@@ -104,8 +104,11 @@ def subgroup_named(view: BangumiView, wanted: str) -> SubgroupView | None:
 )
 async def search_bangumi(factory: ServiceClientFactory, term: str) -> tuple[mikan.BangumiHit, ...]:
     """Mikan 搜尋頁上的番組，照頁上的順序。"""
-    page = await _fetch(factory, mikan.search_url(term.strip()))
-    return mikan.search_page(page)
+    fetcher = factory.rss()
+    try:
+        return await _hits(fetcher, term.strip())
+    finally:
+        await fetcher.aclose()
 
 
 @command(
@@ -132,10 +135,10 @@ async def match_bangumi(
 ) -> BangumiMatch:
     """作品 → 它在 Mikan 上的番組：用作品的名字搜，讀名字相等的，與名字以它開頭的那幾頁。
 
-    **只有確認得了才不問人**：TMDB 剛好一季、只搜到一頁、名字相等、開播日對得上首播日、每一次搜尋
-    都有回應。其餘一律 `ask`——TMDB 一部作品一個條目、Mikan 多半每季一頁；TMDB 把後面幾季併成一季時
-    （《葬送的芙莉蓮》）只有頁數看得出來；後半季寫成「第2部分」的名字不相等；讀不到的那一次搜尋可能
-    藏著另一頁。
+    **只有確認得了才不問人**：TMDB 剛好一季、只搜到一頁、名字相等（搜尋頁與番組頁自己的標題都是）、
+    開播日對得上首播日、每一次搜尋都有回應。其餘一律 `ask`——TMDB 一部作品一個條目、Mikan 多半每季
+    一頁；TMDB 把後面幾季併成一季時（《葬送的芙莉蓮》）只有頁數看得出來；後半季寫成「第2部分」的名字
+    不相等；讀不到的那一次搜尋可能藏著另一頁。
 
     每個名字真的打一次 Mikan 的搜尋頁（最多 `MAX_SEARCH_TERMS` 個），番組頁最多讀
     `MAX_BANGUMI_PAGES` 頁，名字最像的先讀。番組頁打不開的照樣列出來（`readable` 是假），少列一頁
@@ -149,6 +152,8 @@ async def match_bangumi(
     snapshot = media.snapshot()
     fetcher = factory.rss()
     pages: list[BangumiPage] = []
+    #: 最後讀的那一頁自己的標題和搜尋頁說的一樣；只有一頁時才用得到。
+    same_title = False
     try:
         search = await _search(fetcher, snapshot)
         failure = search.failure
@@ -171,6 +176,7 @@ async def match_bangumi(
                 pages.append(BangumiPage(view=gone, premiere=None, readable=False))
                 continue
             about = mikan.bangumi_page(page)
+            same_title = normalize_title(about.title) == normalize_title(title)
             about = replace(about, title=about.title or title)
             pages.append(
                 BangumiPage(
@@ -189,6 +195,7 @@ async def match_bangumi(
     sure = (
         bangumi.one_season(snapshot)
         and len(ranked) == 1
+        and same_title
         and bangumi.same_work(snapshot, ranked[0][1])
         and first_season
         and failure is None
@@ -205,19 +212,6 @@ async def match_bangumi(
     )
 
 
-# 只讀：關鍵字訂閱沒說第一輪時，`rss.subscribe` 問它。
-@command(Effect.READ, flags={Flag.INTERNAL})
-async def confirmed_one_season(
-    session: AsyncSession, factory: ServiceClientFactory, media_id: str
-) -> bool:
-    """確認得了這部作品只有一季（`match_bangumi` 不必問人的那一種）。讀不到 Mikan、Mikan 上沒有它都
-    是確認不了。"""
-    try:
-        return not (await match_bangumi(session, factory, media_id)).ask
-    except RssRejectedError as exc:
-        return exc.reason is RssRefusal.BANGUMI_WITHOUT_SUBGROUPS
-
-
 @dataclass(frozen=True, slots=True)
 class _Search:
     """每一個名字搜過一輪之後的結果：搜到什麼、有沒有讀不到、有幾次有回應。"""
@@ -226,7 +220,7 @@ class _Search:
     found: dict[int, str]
     #: 第一次讀不到的那一次（其餘照跑）。
     failure: RssRejectedError | None
-    #: 有回應的幾次搜尋（回空頁也算）。
+    #: 有回應的幾次搜尋（真的搜尋頁，什麼都沒找到也算）。
     answered: int
 
 
@@ -240,15 +234,24 @@ async def _search(fetcher: FeedFetcher, snapshot: MediaSnapshot) -> _Search:
     answered = 0
     for term in bangumi.names(snapshot)[:MAX_SEARCH_TERMS]:
         try:
-            page = await _page(fetcher, mikan.search_url(term))
+            hits = await _hits(fetcher, term)
         except RssRejectedError as exc:
             failure = failure or exc
             continue
         answered += 1
-        for hit in mikan.search_page(page):
+        for hit in hits:
             if bangumi.same_work(snapshot, hit.title) or bangumi.name_ahead(snapshot, hit.title):
                 found.setdefault(hit.id, hit.title)
     return _Search(found=found, failure=failure, answered=answered)
+
+
+async def _hits(fetcher: FeedFetcher, term: str) -> tuple[mikan.BangumiHit, ...]:
+    """一次搜尋的番組。站上回的不是搜尋頁（維護頁）與連不上一樣是 `feed_unreachable`。"""
+    url = mikan.search_url(term)
+    page = await _page(fetcher, url)
+    if not mikan.is_search_page(page):
+        raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, f"GET {url}: not a search page")
+    return mikan.search_page(page)
 
 
 async def _view(

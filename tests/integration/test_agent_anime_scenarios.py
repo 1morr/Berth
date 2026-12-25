@@ -245,9 +245,10 @@ def arrange_mikan(factory: FakeClientFactory) -> None:
     """Mikan 上的這部作品（番組 4009，開播日對得上 TMDB 的 2022-01-01）：搜尋頁兩個名字都回它，
     番組頁兩個字幕組（LoliHouse 12 集、ANi 3 集），單一 feed 是 4009 × 370 的錄製頁。"""
     search = (
-        b'<a href="/Home/Bangumi/4009"><div class="an-text" '
-        b'title="Cyberpunk: Edgerunners"></div></a>'
-    )
+        "<title>Mikan Project - 搜索结果</title>"
+        '<a href="/Home/Bangumi/4009"><div class="an-text" '
+        'title="Cyberpunk: Edgerunners"></div></a>'
+    ).encode()
     page = (
         '<p class="bangumi-title">Cyberpunk: Edgerunners</p>放送开始：1/1/2022'
         '<a class="subgroup-name subgroup-370">LoliHouse</a>'

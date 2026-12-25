@@ -101,7 +101,6 @@ from berth.domain import (
     JobRefusal,
     Language,
     MediaSnapshot,
-    PrimeMode,
     ProposalStatus,
     Role,
     RssRefusal,
@@ -634,7 +633,7 @@ async def _subscribe_preview(
     except RssRejectedError as exc:
         raise CommandRefusedError("rss.subscribe", exc.reason, exc.detail) from exc
     shown = tuple(offer for offer in offers.offers if offer.bound_to is None)
-    options = tuple(_offer_option(offer, offers.first_batch) for offer in shown)
+    options = tuple(_offer_option(offer) for offer in shown)
     if offers.bangumi:
         if not options:
             # 每一季的每一組都訂過了：出一張選不了的卡沒有用，照命令會說的理由交給模型。
@@ -676,12 +675,11 @@ def _suggested(shown: Sequence[SubscriptionOffer], bangumi_id: int, subgroup: st
     return _offer_key(found) if found is not None else None
 
 
-def _offer_option(offer: SubscriptionOffer, first_batch: PrimeMode) -> SubgroupOption:
+def _offer_option(offer: SubscriptionOffer) -> SubgroupOption:
     """找到的一個字幕組 → 卡片的選項（M5.6 票 09）：來源不同，選了它蓋掉的參數就不同。"""
     arguments: dict[str, object] = {"kind": offer.kind.value, "subgroup": offer.name}
-    keyword = offer.kind is not FeedKind.MIKAN
-    if keyword:
-        arguments |= {"term": offer.term, "first_batch": first_batch.value}
+    if offer.kind is not FeedKind.MIKAN:
+        arguments["term"] = offer.term
     else:
         arguments["bangumi_id"] = offer.bangumi_id
     return SubgroupOption(
@@ -696,7 +694,6 @@ def _offer_option(offer: SubscriptionOffer, first_batch: PrimeMode) -> SubgroupO
         term=offer.term,
         bangumi_id=offer.bangumi_id,
         at_least=offer.at_least,
-        first_batch=first_batch if keyword else None,
     )
 
 

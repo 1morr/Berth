@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -751,7 +751,6 @@ describe('ConfirmCard', () => {
       titles,
       kind,
       term,
-      ...(kind === 'mikan' ? {} : { first_batch: 'all' as const }),
     })
     const LoliHouse = option('mikan', 'LoliHouse', [], 12)
     const Nyaa = option('nyaa', 'ANi', ['[ANi] SPY×FAMILY - 02 [1080P]'], 2, 'SPY x FAMILY')
@@ -796,7 +795,7 @@ describe('ConfirmCard', () => {
       await user.click(within(section).getByRole('button', { name: '確認' }))
 
       expect(decisions).toEqual([
-        { approve: true, selection: null, subgroups: ['acgrip:ANi'], first_batch: ['all'] },
+        { approve: true, selection: null, subgroups: ['acgrip:ANi'], first_batch: [null] },
       ])
     })
 
@@ -808,6 +807,7 @@ describe('ConfirmCard', () => {
       const section = await screen.findByRole('region', { name: '訂閱這部作品' })
       await within(section).findAllByText('SPY×FAMILY')
       await user.click(within(section).getByRole('button', { name: /ACG\.RIP/ }))
+      await user.click(within(section).getByRole('button', { name: /^下載這些並追之後的/ }))
       expect(within(section).getByText(/按下確認就送出第一批：1 個 torrent/)).toBeInTheDocument()
 
       await user.click(within(section).getByRole('button', { name: /LoliHouse/ }))
@@ -833,7 +833,6 @@ describe('ConfirmCard', () => {
       kind,
       term: kind === 'mikan' ? '' : 'SPY×FAMILY',
       bangumi_id,
-      ...(kind === 'mikan' ? {} : { first_batch: 'later' as const }),
     })
     const page = (
       id: number,
@@ -915,7 +914,7 @@ describe('ConfirmCard', () => {
       expect(section.getByText(/會送出整季：3 個 torrent/)).toBeInTheDocument()
       await user.click(section.getByRole('button', { name: '確認' }))
       expect(decisions).toEqual([
-        { approve: true, selection: null, subgroups: ['mikan:3999:583'], first_batch: ['all'] },
+        { approve: true, selection: null, subgroups: ['mikan:3999:583'], first_batch: [null] },
       ])
     })
 
@@ -962,7 +961,7 @@ describe('ConfirmCard', () => {
       expect(section.getByText(/可能混著舊的一季/)).toBeInTheDocument()
       await user.click(section.getByRole('button', { name: '確認' }))
       expect(decisions).toEqual([
-        { approve: true, selection: null, subgroups: ['acgrip:Mouse'], first_batch: ['later'] },
+        { approve: true, selection: null, subgroups: ['acgrip:Mouse'], first_batch: [null] },
       ])
     })
 
@@ -977,12 +976,60 @@ describe('ConfirmCard', () => {
       ).toBeInTheDocument()
     })
 
-    it('a keyword card confirmed without a round says what the server did', async () => {
+    it('a settled card says what the server did, not what the preview offered', async () => {
+      const cases: [Partial<Proposal>, string | null, string | null][] = [
+        // 伺服器說的為準：決定裡沒記第一輪、預覽列了 1 筆。
+        [
+          {
+            subgroups: ['acgrip:Mouse'],
+            results: [{ ...done, result: { feed: {}, first_batch: 'later', submitted: 0 } }],
+          },
+          '現有的一筆都沒送。',
+          '只追之後的',
+        ],
+        [
+          {
+            subgroups: ['acgrip:Mouse'],
+            results: [{ ...done, result: { feed: {}, first_batch: 'all', submitted: 4 } }],
+          },
+          '送出了 4 個 torrent。',
+          '下載這些並追之後的',
+        ],
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 170 } } }],
+          },
+          '送出了 170 個 torrent。',
+          null,
+        ],
+        // 升級前存下的關鍵字結果只有 Feed：不說送了幾筆，也不說選了哪一個。
+        [{ subgroups: ['acgrip:Mouse'], results: [{ ...done, result: { id: 7 } }] }, null, null],
+      ]
+      for (const [more, sent, round] of cases) {
+        const section = await shown(seasons({ status: 'executed', ...more }))
+        if (sent) expect(section.getByText(sent)).toBeInTheDocument()
+        else expect(section.queryByText('送出')).toBeNull()
+        for (const label of ['只追之後的', '下載這些並追之後的'])
+          expect(section.queryAllByText(label)).toHaveLength(label === round ? 1 : 0)
+        expect(section.queryByText(/按下確認就/)).toBeNull()
+        expect(section.queryByText('會送出 torrent')).toBeNull()
+        expect(section.queryByText('[Mouse] SPY×FAMILY - 02')).toBeNull()
+        cleanup()
+      }
+    })
+
+    it('a row that was refused claims nothing was or will be sent', async () => {
+      const refused = { outcome: 'refused' as const, reason: 'feed_unreachable', detail: '' }
       const section = await shown(
-        seasons({ status: 'executed', results: [done], subgroups: ['acgrip:Mouse'] }),
+        seasons({
+          status: 'failed',
+          subgroups: ['mikan:1433:370'],
+          results: [{ ...refused, result: null }],
+        }),
       )
 
-      expect(section.getByText('只追之後的：現有的一筆都不送。')).toBeInTheDocument()
+      expect(section.queryByText('送出')).toBeNull()
     })
 
     it('a card stored before the upgrade still draws, and says why pressing it did nothing', async () => {
@@ -1239,7 +1286,7 @@ describe('ConfirmCard', () => {
       await user.click(within(section).getByRole('button', { name: '確認' }))
 
       expect(decisions).toEqual([
-        { approve: true, selection: null, subgroups: ['黒ネズミたち'], first_batch: ['all'] },
+        { approve: true, selection: null, subgroups: ['黒ネズミたち'], first_batch: [null] },
       ])
     })
 
@@ -1254,6 +1301,7 @@ describe('ConfirmCard', () => {
         'true',
       )
       expect(within(section).getByText('[ANi] Kimi - 01 [1080P]')).toBeInTheDocument()
+      await user.click(within(section).getByRole('button', { name: /^下載這些並追之後的/ }))
       expect(within(section).getByText(/按下確認就送出第一批：2 個 torrent/)).toBeInTheDocument()
 
       await user.click(within(section).getByRole('button', { name: /黒ネズミたち/ }))
@@ -1272,8 +1320,8 @@ describe('ConfirmCard', () => {
       renderPanel()
 
       const section = await screen.findByRole('region', { name: '訂閱關鍵字搜尋' })
-      // 預設是「下載這些並追之後的」。
-      expect(within(section).getByRole('button', { name: /^下載這些並追之後的/ })).toHaveAttribute(
+      // 預設就是「只追之後的」，沒動過也照它顯示。
+      expect(within(section).getByRole('button', { name: /^只追之後的/ })).toHaveAttribute(
         'aria-pressed',
         'true',
       )

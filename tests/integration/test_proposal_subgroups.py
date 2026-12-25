@@ -315,7 +315,7 @@ class TestTheFirstRound:
         assert isinstance(rows, list)
         assert rows[0]["first_batch_chosen_on_card"] == "later"
 
-    async def test_by_default_the_first_batch_is_downloaded(
+    async def test_without_a_choice_only_what_comes_next_is_followed(
         self, session: AsyncSession, roots: dict[str, Path]
     ) -> None:
         media, anime, _ = await harbour(session, roots)
@@ -328,7 +328,7 @@ class TestTheFirstRound:
 
         assert view.status is ProposalStatus.EXECUTED, view.results
         items = list(await session.scalars(select(RssItem)))
-        assert items and FeedItemStatus.PASSED not in {item.status for item in items}
+        assert items and {item.status for item in items} == {FeedItemStatus.PASSED}
 
     async def test_a_command_with_no_first_round_takes_none(
         self, session: AsyncSession, roots: dict[str, Path]

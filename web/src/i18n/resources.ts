@@ -4239,6 +4239,10 @@ const zhHant = {
       seasonPick: '選了是哪一季與字幕組，這裡寫會送出幾個。',
       seasonMissing_one: '還有 {{count}} 列沒選是哪一季。',
       seasonMissing_other: '還有 {{count}} 列沒選是哪一季。',
+      // 做完之後照伺服器回的數字說；沒有這項資料的舊結果不說。
+      sent_one: '送出了 {{count}} 個 torrent。',
+      sent_other: '送出了 {{count}} 個 torrent。',
+      sentNone: '現有的一筆都沒送。',
       seasonMixed: '關鍵字搜尋分不出季，第一批可能混著舊的一季，所以預設只追之後的。',
       subgroupNone: '還沒選',
       subgroupMissing_one: '還有 {{count}} 列沒選字幕組。',
@@ -8764,6 +8768,9 @@ const en: Translations<typeof zhHant> = {
       seasonPick: 'Choose the season and a subgroup to see how many will be sent.',
       seasonMissing_one: 'Choose the season for {{count}} more row.',
       seasonMissing_other: 'Choose the season for {{count}} more rows.',
+      sent_one: '{{count}} torrent was sent.',
+      sent_other: '{{count}} torrents were sent.',
+      sentNone: 'Nothing already out was sent.',
       seasonMixed:
         'A keyword search cannot tell seasons apart, so its first batch may include an older one. That is why only what comes next is preselected.',
       subgroupNone: 'Not chosen yet',

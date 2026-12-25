@@ -92,15 +92,9 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
   )
   // 勾著、而且字幕組要人選的列。
   const choosingGroup = (index: number) => groupAsks[index]?.required === true && ticked.has(index)
-  // 關鍵字訂閱的第一輪（票 26）：預設「下載這些並追之後的」。
+  // 關鍵字訂閱的第一輪：沒動過就是「只追之後的」，伺服器沒收到也是它。
   const roundOffers = proposal.preview.first_batch
   const [rounds, setRounds] = useState<readonly (PrimeMode | null)[]>(() => rows.map(() => null))
-  // 沒動過的是選項自己的預設：分不出季的關鍵字搜尋只追之後的。
-  const roundOf = (index: number, pick: string | null | undefined) =>
-    defaultRound(
-      proposal.command,
-      groupAsks[index]?.options.find((option) => option.key === pick) ?? null,
-    )
   // 要先選是哪一季的列選了哪一頁（`seasonKey`）；選了季、還沒選字幕組時字幕組那一格仍是 `null`。
   const [seasons, setSeasons] = useState<readonly (string | null)[]>(() => rows.map(() => null))
   const unpicked = rows.flatMap((_, index) =>
@@ -185,9 +179,7 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
         ...(approve && roundOffers.some(Boolean)
           ? {
               first_batch: rows.map((_, index) =>
-                roundOffers[index] && ticked.has(index)
-                  ? (rounds[index] ?? roundOf(index, groupPicks[index]))
-                  : null,
+                roundOffers[index] && ticked.has(index) ? rounds[index] : null,
               ),
             }
           : {}),
@@ -319,12 +311,10 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
               existing={proposal.preview.existing[index] ?? []}
               held={proposal.preview.held[index] ?? []}
               heldId={`${heldId}-${index}`}
+              settled={waiting ? null : settledOf(proposal.results?.[index])}
               round={{
                 offered: roundOffers[index] === true,
-                // 按過之後是伺服器記下的那一個；沒記是預設的那一個。
-                pick: waiting
-                  ? (rounds[index] ?? roundOf(index, groupPicks[index]))
-                  : (proposal.first_batch?.[index] ?? roundOf(index, proposal.subgroups?.[index])),
+                pick: rounds[index] ?? 'later',
                 editable: waiting && !decide.isPending,
                 onPick: (mode) =>
                   setRounds((old) => old.map((value, at) => (at === index ? mode : value))),
@@ -438,7 +428,10 @@ function Effects({ proposal }: { proposal: Proposal }) {
   const { t } = useTranslation()
   const effects = [
     ...(proposal.preview.effect === 'irreversible' ? ['irreversible' as const] : []),
-    ...proposal.preview.flags.filter((flag) => flag !== 'internal'),
+    // 「會送出 torrent」是按之前的提醒；按過之後送了幾筆由那一列自己說。
+    ...proposal.preview.flags
+      .filter((flag) => flag !== 'internal')
+      .filter((flag) => flag !== 'downloads' || WAITING.has(proposal.status)),
   ]
   return (
     <div className="grid gap-1">
@@ -519,6 +512,7 @@ function RowBody({
   existing,
   held,
   heldId,
+  settled,
   round,
 }: {
   command: string
@@ -535,6 +529,8 @@ function RowBody({
   held: readonly HeldEpisode[]
   /** 「含已有的…」那一行的 id：勾選框的 `aria-describedby` 指到它（M5.6 票 10 的 audit）。 */
   heldId?: string
+  /** 按過之後這一列做了什麼；還在等人按是 `null`。 */
+  settled: Settled | null
   round: RoundSlot
 }) {
   const { t } = useTranslation()
@@ -581,6 +577,7 @@ function RowBody({
         route={route}
         subgroup={subgroup}
         existing={existing}
+        settled={settled}
         round={round}
       />
     )
@@ -624,6 +621,7 @@ function RowBody({
         route={route}
         subgroup={subgroup}
         existing={existing}
+        settled={settled}
         round={round}
       />
     )
@@ -704,14 +702,27 @@ function seasonKey(option: SubgroupOption): string {
   return option.bangumi_id == null ? KEYWORD_SEASON : String(option.bangumi_id)
 }
 
+/** 按過的一列訂閱實際做了什麼；伺服器沒說的那一格是 `null`，卡片就不提。 */
+interface Settled {
+  round: PrimeMode | null
+  sent: number | null
+}
+
 /**
- * 沒動過第一輪時的預設。以作品訂閱的關鍵字選項由伺服器說；升級前存下的卡沒說，分不出那部作品有沒有
- * 舊季，照收得回來的那一邊（只追之後的）。
+ * 只照伺服器執行的結果說（`rss.KeywordSubscription` 的 `first_batch` 與 `submitted`、Mikan 訂閱的
+ * `series.submitted`），不拿提出時的預覽推測。沒做成的、升級前存下而沒有這項資料的，兩格都是 `null`。
  */
-function defaultRound(command: string, option: SubgroupOption | null): PrimeMode {
-  if (option?.first_batch) return option.first_batch
-  const keyword = option?.kind === 'nyaa' || option?.kind === 'acgrip'
-  return command === 'rss.subscribe' && keyword ? 'later' : 'all'
+function settledOf(result: ProposalRow | undefined): Settled {
+  const said = result?.outcome === 'done' ? record(result.result) : {}
+  const sent = said.submitted ?? record(said.series).submitted
+  return {
+    round: said.first_batch === 'all' || said.first_batch === 'later' ? said.first_batch : null,
+    sent: typeof sent === 'number' ? sent : null,
+  }
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
 }
 
 /** 一列關鍵字訂閱的第一輪（票 26）：`offered` 時卡上選「下載這些並追之後的」或「只追之後的」。 */
@@ -984,6 +995,7 @@ function SubscribeRowBody({
   route,
   subgroup,
   existing,
+  settled,
   round,
 }: {
   /** 這一列怎麼訂：來源那一格的欄位名、標籤與值，搜尋詞，字幕組名，是不是關鍵字那一條。 */
@@ -1006,6 +1018,7 @@ function SubscribeRowBody({
   subgroup: SubgroupSlot
   /** 這部作品提出時已經有的訂閱（票 26）。 */
   existing: readonly SubscriptionRef[]
+  settled: Settled | null
   round: RoundSlot
 }) {
   const { t } = useTranslation()
@@ -1026,7 +1039,7 @@ function SubscribeRowBody({
         ? ask.options
         : ask.options.filter((option) => seasonKey(option) === season)
   // 沒有選項（番組頁或搜尋上沒有字幕組）：照助理給的那一個訂。
-  const sends =
+  const willSend =
     picked === null
       ? ask === null
         ? look.keyword
@@ -1038,6 +1051,14 @@ function SubscribeRowBody({
           ? t('agent.card.firstBatchLater')
           : t('agent.card.firstBatch', { count: picked.titles.length })
         : mikanSends(ask, picked, torrents)
+  const sends =
+    settled === null
+      ? willSend
+      : settled.sent === null
+        ? null
+        : settled.sent === 0
+          ? t('agent.card.sentNone')
+          : t('agent.card.sent', { count: settled.sent })
   return (
     <div className="grid gap-2">
       <Fields
@@ -1082,7 +1103,9 @@ function SubscribeRowBody({
             label: t('agent.card.fields.route'),
             value: <RouteName route={route} fallback={given?.name ?? `#${String(row.route_id)}`} />,
           },
-          { name: 'sends', label: t('agent.card.fields.sends'), value: sends },
+          ...(sends === null
+            ? []
+            : [{ name: 'sends', label: t('agent.card.fields.sends'), value: sends }]),
         ]}
       />
       {choosing && bangumi.length > 0 ? (
@@ -1119,7 +1142,7 @@ function SubscribeRowBody({
           )}
         />
       ) : null}
-      {look.keyword ? (
+      {look.keyword && settled === null ? (
         <FirstBatch
           option={picked}
           missing={ask === null}
@@ -1128,10 +1151,10 @@ function SubscribeRowBody({
           showConsequence={!round.offered}
         />
       ) : null}
-      {look.keyword && round.editable && picked && picked.first_batch !== 'all' && look.showKind ? (
+      {look.keyword && settled === null && picked ? (
         <p className="max-w-prose text-xs text-ink">{t('agent.card.seasonMixed')}</p>
       ) : null}
-      {look.keyword && round.offered ? (
+      {look.keyword && settled === null && round.offered ? (
         round.editable ? (
           <FirstRoundChoice
             label={t('agent.card.roundLabel')}
@@ -1141,6 +1164,9 @@ function SubscribeRowBody({
         ) : (
           <p className="text-xs text-ink">{t(`rss.subscribe.round.${round.pick}`)}</p>
         )
+      ) : null}
+      {settled?.round ? (
+        <p className="text-xs text-ink">{t(`rss.subscribe.round.${settled.round}`)}</p>
       ) : null}
       <Existing found={existing} />
     </div>
