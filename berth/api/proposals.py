@@ -96,6 +96,25 @@ class SubgroupOptionOut(BaseModel):
     kind: FeedKind | None = None
     #: 關鍵字站的搜尋詞；Mikan 是空字串。票 09 之前存的卡是空字串。
     term: str = ""
+    #: 這一組在哪一頁番組上（對 `SubgroupAskOut.bangumi`）；關鍵字站與升級前存的卡是 `null`。
+    bangumi_id: int | None = None
+    #: 選了它時第一輪的預設；只有以作品訂閱的關鍵字選項有，升級前存的卡是 `null`。
+    first_batch: PrimeMode | None = None
+
+
+class BangumiOptionOut(BaseModel):
+    """不知道要哪一季時可選的一頁番組。"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    #: 番組頁的「放送开始」；讀不到是 `null`。
+    premiere: date | None
+    #: 選了這一季之後預選的字幕組（選項的 `key`）；助理建議的不在這一頁上是 `null`。
+    preselected: str | None
+    #: 番組頁打得開；`false` 的列出來但選不了。
+    readable: bool
 
 
 class SubgroupAskOut(BaseModel):
@@ -107,6 +126,8 @@ class SubgroupAskOut(BaseModel):
     options: list[SubgroupOptionOut]
     preselected: str | None
     required: bool
+    #: 不是空的就要先選是哪一季，再從那一頁的字幕組裡選；決定時送的仍是字幕組的 `key`。
+    bangumi: list[BangumiOptionOut] = []
 
 
 class SubscriptionRefOut(BaseModel):

@@ -374,13 +374,11 @@ test('加 Feed：使用者貼的網址出卡，網上找來的網址被擋下', 
   await shot(page, 'feed-refused')
 })
 
-test('以作品訂閱：卡上列出兩條路的字幕組與來源，選 Mikan 那一組送整季、關鍵字那一組送第一批（M5.6 票 08、09）', async ({
+test('以作品訂閱：先選是哪一季才能確認，Mikan 那一季送整季、關鍵字那一條預設只追之後的', async ({
   page,
 }) => {
-  // 假模型說「訂閱 SPY×FAMILY」時：搜作品，再用 `rss_subscribe` 出卡（Route 由伺服器定）。它推薦的
-  // ToonsHub 只有 acg.rip 有，所以伺服器自己退到關鍵字站：卡片列出 Mikan 的三組（Berth-Demo 3 集、
-  // LoliHouse 12 集、北宇治字幕组 6 集）與 acg.rip 的三組（Berth-Demo 3 筆、ToonsHub 2 筆、
-  // 黒ネズミたち 1 筆），各標來源，預選 ToonsHub。
+  // 假模型說「訂閱 SPY×FAMILY」時：搜作品，再用 `rss_subscribe` 出卡（Route 由伺服器定）。Mikan 每季
+  // 一頁（三季，第四季的頁打不開），它推薦的 ToonsHub 只有 acg.rip 有，所以多一格關鍵字搜尋。
   await signIn(page, '/jobs')
   await openBlank(page)
   const panel = page.locator('#agent-panel')
@@ -390,23 +388,33 @@ test('以作品訂閱：卡上列出兩條路的字幕組與來源，選 Mikan �
 
   const card = panel.getByRole('region', { name: '訂閱這部作品' })
   await expect(card).toContainText('要你確認')
-  await expect(card.getByText('MIKAN')).toHaveCount(3)
-  // 三個 acg.rip 的選項，加上「來源」那一格（預選的是 ToonsHub）。
-  await expect(card.getByText('ACG.RIP')).toHaveCount(4)
-  await expect(card.getByRole('button', { name: /^ToonsHub/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-  await expect(card).toContainText('[ToonsHub] SPY×FAMILY - 02 [1080p][CHT]')
-  await expect(card).toContainText('按下確認就送出第一批：2 個 torrent')
   await pickRouteIfAsked(card)
+  const seasons = card.getByRole('list', { name: '選是哪一季' })
+  await expect(seasons.getByRole('button')).toHaveText([
+    /^SPY×FAMILY 第三季.*2025.*2 個字幕組：Berth-Demo.*LoliHouse/,
+    /^SPY×FAMILY 第二季.*2023/,
+    /^SPY×FAMILY.*2022.*3 個字幕組/,
+    /^SPY×FAMILY 第四季.*現在打不開/,
+    /^不分季：用關鍵字搜尋.*ToonsHub/,
+  ])
+  await expect(seasons.getByRole('button').nth(3)).toBeDisabled()
+  // 一個都沒預選：確認鍵不畫，理由說得出來。
+  await expect(seasons.locator('[aria-pressed="true"]')).toHaveCount(0)
+  await expect(card.getByRole('button', { name: '確認' })).toHaveCount(0)
+  await expect(card.getByRole('status')).toHaveText('還有 1 列沒選是哪一季。')
   await expectNoHorizontalScroll(page)
-  await card.getByRole('heading').scrollIntoViewIfNeeded()
+  await seasons.scrollIntoViewIfNeeded()
   await shot(page, 'subscribe-work')
 
-  // 改選 Mikan 的 LoliHouse：整季 12 集，不經第一批確認。
-  await card.getByRole('button', { name: /^LoliHouse/ }).click()
-  await expect(card).toContainText('會送出整季：12 個 torrent')
+  // 鍵盤選第三季，再選 LoliHouse：只有那一頁的字幕組，整季 5 集。
+  await seasons.getByRole('button').first().focus()
+  await page.keyboard.press('Enter')
+  const groups = card.getByRole('list', { name: '選一個字幕組' })
+  await expect(groups.getByRole('button')).toHaveCount(2)
+  await expect(card.getByRole('status')).toHaveText('還有 1 列沒選字幕組。')
+  await groups.getByRole('button', { name: /^LoliHouse/ }).click()
+  await expect(card).toContainText('會送出整季：5 個 torrent')
+  await expectNoHorizontalScroll(page)
   await shot(page, 'subscribe-work-picked')
   await card.getByRole('button', { name: '確認' }).click()
 
@@ -416,18 +424,22 @@ test('以作品訂閱：卡上列出兩條路的字幕組與來源，選 Mikan �
   )
   const first = (await (await page.request.get('/api/rss/feeds')).json()) as { url: string }[]
   expect(first.map((feed) => feed.url)).toContain(
-    'https://mikanani.me/RSS/Bangumi?bangumiId=3310&subgroupid=584',
+    'https://mikanani.me/RSS/Bangumi?bangumiId=3712&subgroupid=584',
   )
   await shot(page, 'subscribe-work-confirmed')
 
-  // 再訂一次：這部作品已經有 Mikan 那一份，卡上說出來；這次選關鍵字那一組，第一批照卡上列出的送。
+  // 再訂一次：這部作品已經有 Mikan 那一份，卡上說出來；這次選關鍵字那一組。搜尋分不出季，所以預設
+  // 只追之後的，要下載列出的那幾筆得自己選。
   await input.fill('再訂閱 SPY×FAMILY')
   await input.press('Enter')
   const again = panel.getByRole('region', { name: '訂閱這部作品' }).last()
   await expect(again).toContainText('這部作品已經有這幾條訂閱')
   await expect(again).toContainText('字幕組 LoliHouse')
   await pickRouteIfAsked(again)
+  await again.getByRole('button', { name: /^不分季：用關鍵字搜尋/ }).click()
   await again.getByRole('button', { name: /^ToonsHub/ }).click()
+  await expect(again).toContainText('只追之後的：現有的一筆都不送。')
+  await again.getByRole('button', { name: /^下載這些並追之後的/ }).click()
   await expect(again).toContainText('按下確認就送出第一批：2 個 torrent')
   await again.getByRole('button', { name: '確認' }).click()
 

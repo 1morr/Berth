@@ -4,7 +4,8 @@
 Berth 代搜而不是讓人貼網址（2026-09-26 使用者拍板）：Mikan 的搜尋頁用英文、羅馬字、日文、繁中都
 搜得到（brief §20.12），所以搜尋框預填這部作品的標題就夠。兩支 `search_bangumi` / `read_bangumi`
 只讀，畫面用；選好之後的訂閱是 `rss.subscribe_mikan`。`match_bangumi` 是給 `rss.subscribe` 的那一條
-（模型只給作品）：用作品的名字搜、用開播日挑（`parser.bangumi`）。讀不到 Mikan 與 RSS 同一個理由
+（模型只給作品）：用作品的名字搜；可能不只一季時把每一頁都交出去讓人選，不然用開播日確認那一頁
+（`parser.bangumi`）。讀不到 Mikan 與 RSS 同一個理由
 （`feed_unreachable`）。
 """
 
@@ -51,6 +52,26 @@ class BangumiView:
     subgroups: tuple[SubgroupView, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class BangumiPage:
+    """名字對得上作品的一頁番組：人靠番組名與開播日認出是哪一季。"""
+
+    view: BangumiView
+    #: 番組頁的「放送开始」。讀不到是 `None`。
+    premiere: date | None
+    #: 搜尋頁列著、番組頁卻打不開（站上真的有這種 404）：名字取搜尋頁的，沒有字幕組可選。
+    readable: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class BangumiMatch:
+    """作品在 Mikan 上的番組。`ask` 是真時不知道要哪一季，`pages` 是每一個候選（開播晚的在前），
+    要人選；是假時 `pages` 剛好一頁，就是它。"""
+
+    pages: tuple[BangumiPage, ...]
+    ask: bool
+
+
 def subgroup_named(view: BangumiView, wanted: str) -> SubgroupView | None:
     """番組頁上名字相等的那一組（`normalize_title`）：卡片的預選與 `rss.subscribe` 共用。"""
     key = normalize_title(wanted)
@@ -93,49 +114,62 @@ async def read_bangumi(
 @command(Effect.READ, flags={Flag.INTERNAL})
 async def match_bangumi(
     session: AsyncSession, factory: ServiceClientFactory, media_id: str
-) -> BangumiView:
-    """作品 → 它在 Mikan 上的番組（M5.6 票 08）：用作品的名字搜、用開播日挑（`parser.bangumi`）。
+) -> BangumiMatch:
+    """作品 → 它在 Mikan 上的番組：用作品的名字搜，留下標題對得上的那幾頁。
+
+    **要不要問人**：TMDB 有不只一季、或對得上的不只一頁時一律問。TMDB 一部作品一個條目、Mikan 多半
+    每季一頁，作品的首播日只對得到第一季；TMDB 把後面幾季併成一季時（《葬送的芙莉蓮》）只有頁數看得
+    出來。有一次搜尋讀不到時也問：沒搜到的那一次可能藏著另一頁。其餘的一季一頁照開播日確認
+    （`parser.bangumi.choose`）。
 
     每個名字真的打一次 Mikan 的搜尋頁（最多 `MAX_SEARCH_TERMS` 個），只用標題對得上的番組去讀
     番組頁——`same_work` 先篩，同名的番組不必每次都多抓一頁。一次搜尋讀不到就跳過它，全部讀不到
-    才是 `feed_unreachable`；搜得到而挑不出來是 `bangumi_not_found`，番組頁沒有字幕組是
-    `bangumi_without_subgroups`。
+    才是 `feed_unreachable`；番組頁打不開的照樣列出來（`readable` 是假），少列一頁會讓剩下的看起來像
+    唯一的答案；每一頁都打不開也是 `feed_unreachable`。搜不到、或唯一的那一頁開播日
+    對不上是 `bangumi_not_found`，它沒有字幕組是 `bangumi_without_subgroups`
+    （要問的那幾頁沒有字幕組照樣交出去）。
     """
     media = await session.get(Media, media_id)
     if media is None:
         raise RssRejectedError(RssRefusal.MEDIA_MISSING, media_id)
     snapshot = media.snapshot()
     fetcher = factory.rss()
+    pages: list[BangumiPage] = []
     try:
         search = await _search(fetcher, snapshot)
         if not search.answered and search.failure is not None:
             raise search.failure
-        candidates: list[BangumiCandidate] = []
-        pages: dict[int, str] = {}
         for bangumi_id, title in search.found.items():
             try:
                 page = await _page(fetcher, mikan.bangumi_url(bangumi_id))
             except RssRejectedError as exc:
                 search = replace(search, failure=search.failure or exc)
+                gone = BangumiView(id=bangumi_id, title=title, subgroups=())
+                pages.append(BangumiPage(view=gone, premiere=None, readable=False))
                 continue
             about = mikan.bangumi_page(page)
-            pages[bangumi_id] = page
-            candidates.append(
-                BangumiCandidate(id=bangumi_id, title=about.title or title, premiere=about.premiere)
+            about = replace(about, title=about.title or title)
+            pages.append(
+                BangumiPage(
+                    view=await _view(session, bangumi_id, page, about), premiere=about.premiere
+                )
             )
     finally:
         await fetcher.aclose()
-    chosen = bangumi.choose(snapshot, candidates)
-    if chosen is None:
-        # 找到番組、番組頁卻一頁都讀不到時說的是讀不到，不是「Mikan 上沒有」：模型會照理由換做法。
-        if search.found and search.failure is not None and not candidates:
-            raise search.failure
+    if not pages:
         raise RssRejectedError(RssRefusal.BANGUMI_NOT_FOUND, snapshot.title)
-    page = pages[chosen.id]
-    about = mikan.bangumi_page(page)
-    if not mikan.subgroups(page):
-        raise RssRejectedError(RssRefusal.BANGUMI_WITHOUT_SUBGROUPS, about.title or chosen.title)
-    return await _view(session, chosen.id, page, about)
+    if search.failure is not None and not any(page.readable for page in pages):
+        raise search.failure
+    ask = bangumi.several_seasons(snapshot) or len(pages) > 1 or search.failure is not None
+    if not ask:
+        [only] = pages
+        candidate = BangumiCandidate(id=only.view.id, title=only.view.title, premiere=only.premiere)
+        if bangumi.choose(snapshot, [candidate]) is None:
+            raise RssRejectedError(RssRefusal.BANGUMI_NOT_FOUND, snapshot.title)
+        if not only.view.subgroups:
+            raise RssRejectedError(RssRefusal.BANGUMI_WITHOUT_SUBGROUPS, only.view.title)
+    pages.sort(key=lambda page: page.premiere or date.min, reverse=True)
+    return BangumiMatch(pages=tuple(pages), ask=ask)
 
 
 @dataclass(frozen=True, slots=True)

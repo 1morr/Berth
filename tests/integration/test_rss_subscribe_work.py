@@ -1,6 +1,7 @@
-"""以作品訂閱 Mikan（M5.6 票 08）：伺服器自己找番組、用開播日挑。
+"""以作品訂閱 Mikan（M5.6 票 08）：伺服器自己找番組。
 
-模型只給作品與推薦的字幕組；「用哪些名字搜、挑哪一個番組」從 skill 搬進程式（brief §15
+分不出是哪一季時問人（`test_subscribe_season.py`）。模型只給作品與推薦的字幕組；
+「用哪些名字搜、是不是這部作品」從 skill 搬進程式（brief §15
 〈從 Media 頁訂閱〉）。這一層讀真的錄下來的搜尋頁（`home-search.frieren.html`），番組頁只留
 `parse` 用得到的幾個選擇器（`page()`）：這裡測的是挑選與命令，不是 HTML 抓取。
 """
@@ -122,9 +123,11 @@ class TestMatchingTheBangumi:
 
         found = await match_bangumi(session, factory, media.id)
 
-        assert found.id == 4009
-        assert found.title == "与你相恋到生命尽头"
-        assert found.subgroups
+        # 有一次搜尋讀不到，沒搜到的可能藏著另一季：交給人認。
+        assert found.ask
+        [only] = found.pages
+        assert (only.view.id, only.view.title) == (4009, "与你相恋到生命尽头")
+        assert only.view.subgroups
 
     async def test_at_most_four_names_are_searched(
         self, session: AsyncSession, roots: dict[str, Path]
@@ -148,14 +151,15 @@ class TestMatchingTheBangumi:
         assert len(searched) == MAX_SEARCH_TERMS
         assert searched == [mikan.search_url(term) for term in names(many)[:MAX_SEARCH_TERMS]]
 
-    async def test_several_bangumi_are_picked_by_the_premiere_date(
+    async def test_several_bangumi_are_all_handed_over(
         self, session: AsyncSession, roots: dict[str, Path]
     ) -> None:
-        """真的搜尋頁回兩個番組：本季與第二季，作品的首播日挑第一季那一個。"""
+        """真的搜尋頁回兩個番組：本季與第二季。作品的首播日只對得到第一季，所以不拿它挑。"""
         _, _, factory = await with_snapshot(session, roots, frieren())
-        factory.rss_.pages[mikan.search_url("葬送的芙莉莲")] = (
-            MIKAN / "home-search.frieren.html"
-        ).read_bytes()
+        for term in names(frieren()):
+            factory.rss_.pages[mikan.search_url(term)] = (
+                MIKAN / "home-search.frieren.html"
+            ).read_bytes()
         factory.rss_.pages[mikan.bangumi_url(3141)] = page(
             "葬送的芙莉莲", "9/29/2023", ((370, "LoliHouse"), (583, "ANi"))
         )
@@ -165,8 +169,8 @@ class TestMatchingTheBangumi:
 
         found = await match_bangumi(session, factory, KIMI_ID)
 
-        assert found.id == 3141
-        assert [group.name for group in found.subgroups] == ["LoliHouse", "ANi"]
+        assert found.ask
+        assert [page.view.id for page in found.pages] == [3821, 3141]
 
     async def test_no_bangumi_is_a_refusal(
         self, session: AsyncSession, roots: dict[str, Path]

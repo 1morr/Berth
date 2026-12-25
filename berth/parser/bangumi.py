@@ -78,6 +78,11 @@ def same_work(snapshot: MediaSnapshot, title: str) -> bool:
     return bool(wanted) and any(wanted == normalize_title(name) for name in names(snapshot))
 
 
+def several_seasons(snapshot: MediaSnapshot) -> bool:
+    """TMDB 上不只一季；特別篇（Season 0）不算。"""
+    return sum(season.season_number > 0 for season in snapshot.seasons) > 1
+
+
 def choose(
     snapshot: MediaSnapshot, candidates: Sequence[BangumiCandidate]
 ) -> BangumiCandidate | None:

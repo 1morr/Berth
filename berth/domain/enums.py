@@ -1743,6 +1743,9 @@ class RssRefusal(StrEnum):
     #: 模型推薦的字幕組不在這個番組頁上（M5.6 票 08）。卡片上會讓人改選，所以只有卡片之外的
     #: 路徑走得到（人提出的、MCP）。`detail` 是給的字幕組名。
     SUBGROUP_NOT_FOUND = "subgroup_not_found"
+    #: 這部作品在 Mikan 上可能不只一季的番組，沒說是哪一個：訂錯季會把舊集送進下載，所以不猜。
+    #: 卡片上由人選；沒帶番組的呼叫（卡片之外的路徑、升級前存下的卡）收到它。`detail` 是作品 id。
+    BANGUMI_REQUIRED = "bangumi_required"
     #: Mikan 與兩個關鍵字站都問過了，一個字幕組都沒有（M5.6 票 09）。`detail` 是作品在 Berth
     #: 手上的名字。與 `feed_unreachable` 分開：那是讀不到，這是讀得到而沒有人發這部作品。
     SUBGROUPS_NOT_FOUND = "subgroups_not_found"

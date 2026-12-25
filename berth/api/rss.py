@@ -114,6 +114,7 @@ _STATUS: dict[RssRefusal, int] = {
     RssRefusal.SUBGROUP_NOT_FOUND: status.HTTP_422_UNPROCESSABLE_CONTENT,
     #: Mikan 與兩個關鍵字站都沒有這部作品的字幕組（M5.6 票 09）：換一個來源，不是重試。
     RssRefusal.SUBGROUPS_NOT_FOUND: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    RssRefusal.BANGUMI_REQUIRED: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 

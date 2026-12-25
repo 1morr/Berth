@@ -470,10 +470,20 @@ class TestNewSeasonPicks:
         [row] = proposal["arguments"]
         assert (row["media_id"], row["subgroup"]) == (EDGERUNNERS_ID, "LoliHouse")
         assert row["route_id"] == route_of(client, "tv")
-        # 預覽：字幕組由人在卡上選（票 26），模型挑的 LoliHouse 只是預選；番組頁上最多的一組 12 集，
+        # TMDB 有兩季、Mikan 只搜到第一季那一頁：要的是第二季，所以不能替人選，什麼都不預選；認了
+        # 那一頁之後才預選模型挑的 LoliHouse。番組頁上最多的一組 12 集，
         # 所以按下去最多送 12 個。卡上沒有哪一格自由文字出自外部內容。
         [ask] = proposal["preview"]["subgroups"]
-        assert (ask["preselected"], ask["required"]) == ("mikan:370", True)
+        assert (ask["preselected"], ask["required"]) == (None, True)
+        assert ask["bangumi"] == [
+            {
+                "id": 4009,
+                "title": "Cyberpunk: Edgerunners",
+                "premiere": "2022-01-01",
+                "preselected": "mikan:4009:370",
+                "readable": True,
+            }
+        ]
         assert [(option["kind"], option["name"]) for option in ask["options"]] == [
             ("mikan", "LoliHouse"),
             ("mikan", "ANi"),

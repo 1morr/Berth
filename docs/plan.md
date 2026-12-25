@@ -1235,7 +1235,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
   - **工具**是 `TOOLS`（`services/agent_tools.py`，與 skills 共用）裡的登錄表命令，看得到哪幾個照命令的 `audience`，呼叫一律經執行器、actor 是 `ai:<user id>`，每次工具呼叫一個 session。
     - 完整清單是 `TOOLS` 與 `ANIME_TOOLS`（`agent_tools.py`）；`web.tavily_search` 只在設了 Tavily key 時給。
     - 讀取類：`discover.search_media`、`discover.read_trending`、`why_not.explain`（說明寫出各結論的意思，M5.6 票 07）、`jobs.list_jobs`、`jobs.read_job_events`、`web.tavily_search`、`skills.load_skill`、`search.search_torrents`、`media.read_media`（`audience=user`；給模型的那一份沒有 `routes` 與 `default_route_id`，M5.6 票 04；整季以上都在 Jellyfin 時帶 `hint`，M5.6 票 07）、`routes.list_routes`、`ANIME_TOOLS`（動漫資料來源，§8.10）、`inventory.find_in_library`（用名字在這個人看得到的每一個媒體庫找，結果帶 `in_ledger`；劇集另有 `episodes`：Jellyfin 自己的季集號，依季收成範圍，不是 TMDB 的）、`rss.list_subscriptions`（不帶作品時列每一條訂閱）。
-    - 寫入類（都出確認卡，見 §7〈確認卡〉與〈守法〉）：`downloading.add_manual_download`（送單）、`rss.subscribe`（以作品訂閱：番組由伺服器找、用開播日挑；Mikan 沒有那個字幕組時伺服器自己退到 nyaa／acg.rip 的關鍵字搜尋，M5.6 票 08、09）、`rss.add_feed`、`rss.delete_feed`。
+    - 寫入類（都出確認卡，見 §7〈確認卡〉與〈守法〉）：`downloading.add_manual_download`（送單）、`rss.subscribe`（以作品訂閱：番組由伺服器找，可能不只一季時由人在卡片上選；Mikan 沒有那個字幕組時伺服器自己退到 nyaa／acg.rip 的關鍵字搜尋，M5.6 票 08、09）、`rss.add_feed`、`rss.delete_feed`。
     - 訂閱只有 `rss.subscribe` 一支工具（M5.6 票 09，22 → 18 支）：`bangumi.search_bangumi`、`bangumi.read_bangumi`、`rss.subscribe_mikan`、`rss.subscribe_search` 的命令留著（RSS 頁與作品頁在用），但不給模型。
     - `routes.check_route(s)` 不給：探測會觸發使用者設的「完成時執行外部程式」。
   - **記帳與防護**是一個 capability（`_Guard`）：`wrap_model_request` 先看次數、做完當場寫 `ai_calls` 與 `ai_runs` 再看 token；`wrap_tool_execute` 管同工具同參數（命令拒絕、參數錯、命令出錯、結果帶 `problem` 的都不計）；`on_run_error` 補記串流時出錯的那次呼叫（串流時 `wrap_model_request` 只收到 `CancelledError`，brief §20.24）。
@@ -1374,8 +1374,10 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 **訂閱的字幕組由人選**
 
-- 提出時逐列算預覽（`agent._PREVIEWS`）：訂閱只有以作品訂閱一條路（`rss.subscribe`，M5.6 票 09）。伺服器先用作品的名字搜 Mikan、用開播日挑番組（`services.bangumi.match_bangumi`，規則在 `parser.bangumi`）；Mikan 沒有番組、或番組上沒有模型給的那個字幕組時，再讀 nyaa 與 acg.rip 的那一次搜尋（`rss.subscription_offers`，兩個站各先用最可能命中的前兩個名字：acg.rip 中文優先、nyaa 原文與英文優先）。**讀不到 Mikan 不退回關鍵字**：分不出「站上沒有」與「暫時讀不到」，理由照 `feed_unreachable` 交給模型。兩個關鍵字站都讀不到才是 `feed_unreachable`；讀得到而一個字幕組都沒有是 `subgroups_not_found`。
+- 提出時逐列算預覽（`agent._PREVIEWS`）：訂閱只有以作品訂閱一條路（`rss.subscribe`，M5.6 票 09）。伺服器先用作品的名字搜 Mikan（`services.bangumi.match_bangumi`，規則在 `parser.bangumi`）；Mikan 沒有番組、或番組上沒有模型給的那個字幕組時，再讀 nyaa 與 acg.rip 的那一次搜尋（`rss.subscription_offers`，兩個站各先用最可能命中的前兩個名字：acg.rip 中文優先、nyaa 原文與英文優先）。**讀不到 Mikan 不退回關鍵字**：分不出「站上沒有」與「暫時讀不到」，理由照 `feed_unreachable` 交給模型。兩個關鍵字站都讀不到才是 `feed_unreachable`；讀得到而一個字幕組都沒有是 `subgroups_not_found`。
 - 兩條路找到的字幕組一起列，各帶來源（Mikan／nyaa／acg.rip）：Mikan 的照番組頁順序在前，再 nyaa、再 acg.rip（各站照筆數多的在前）。同一個字幕組兩條路都有時兩個都列（訂起來是兩條不一樣的 Feed），預選的是卡片順序上的第一個；Mikan 那一頁已經綁在作品上的字幕組不列（訂了也是 `series_bound`）。
+- **可能不只一季時先選番組**（TMDB 不只一季、對得上的不只一頁、或有一次搜尋讀不到）：選項那一格多 `bangumi`（番組 id、名字、開播日、打不打得開、選了之後預選哪一組），`preselected` 是空的、`required` 是真。字幕組選項的 `key` 是 `mikan:<番組>:<字幕組>`，所以選了字幕組就等於選了番組，不必多一欄；選項蓋掉的參數帶 `bangumi_id`，`rss.subscribe` 照它只讀那一頁（`feed_unreachable` 不改訂別的）。沒帶 `bangumi_id` 而該問的呼叫是 `bangumi_required`，升級前存下的卡也走到它。模型的卡片列沒有 `bangumi_id`。卡片結果多 `bangumi_chosen_on_card`。
+- 關鍵字選項帶第一輪的預設 `first_batch`：可能不只一季的是 `later`。命令的 `first_batch` 沒給時同一個規則。
 - 模型給的在選項裡才預選；選項不只一個或模型給的不在裡面時 `required`，卡片那一列是一排字幕組鍵（名字旁標來源）、沒選不畫確認鍵。卡片結果多 `subgroup_chosen_on_card`。
 - `torrents` 照選項裡最多的那一組：Mikan 是整季、關鍵字是第一批（`titles`）。選 Mikan 那一條按下去當場送整季；選關鍵字那一條列第一批、可以選「只追之後的」（`downloads`）。
 - 同一步算這部作品現有的訂閱（`rss.list_subscriptions`；加 Feed 只看得出 Mikan 單一 feed 的番組：`rss.subscriptions_of_feed_url`），存進 `existing`，卡片說出來、結果多 `existing_subscriptions`。

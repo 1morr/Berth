@@ -2051,21 +2051,23 @@ def agent_scenario() -> Scenario:
         *AGENT_SEASON_RELEASES,
         *AGENT_FRIEREN_RELEASES,
     )
-    # 兩種訂閱卡讀的頁（票 26）：番組頁、三個字幕組的單一 feed、acg.rip 的搜尋。
+    # 訂閱卡讀的頁：三季的番組頁、各字幕組的單一 feed、acg.rip 的搜尋。
     scenario.feed_pages = {
-        # `match_bangumi` 用作品的名字搜 Mikan（M5.6 票 08）：兩個名字都回同一個番組。
+        # `match_bangumi` 用作品的名字搜 Mikan：兩個名字都回同樣三頁番組，每季一頁。
         mikan_search_url("SPY×FAMILY"): SPY_SEARCH_PAGE,
         mikan_search_url("SPY x FAMILY"): SPY_SEARCH_PAGE,
         # 退回關鍵字站時 acg.rip 試的前兩個名字（`rss.keyword_terms` 的 CJK 優先順序）。
         acgrip.search_url("SPY×FAMILY 間諜家家酒"): SPY_ACGRIP,
         acgrip.search_url("SPY×FAMILY"): SPY_ACGRIP,
         acgrip.search_url("SPY x FAMILY"): SPY_ACGRIP,
-        bangumi_url(SPY_BANGUMI): SPY_BANGUMI_PAGE,
+        **{bangumi_url(bangumi): _spy_bangumi_page(bangumi) for bangumi in SPY_BANGUMI},
         **{
-            bangumi_feed_url(SPY_BANGUMI, group): _spy_feed(
-                [_spy_release(name, episode) for episode in range(releases, 0, -1)], mikan=True
+            bangumi_feed_url(bangumi, group): _spy_feed(
+                [_spy_release(name, episode, bangumi) for episode in range(releases, 0, -1)],
+                mikan=True,
             )
-            for group, (name, releases) in SPY_SUBGROUPS.items()
+            for bangumi, (_, _, groups) in SPY_BANGUMI.items()
+            for group, (name, releases) in groups.items()
         },
         acgrip.search_url("SPY×FAMILY"): SPY_ACGRIP,
     }
@@ -2331,17 +2333,22 @@ AGENT_FRIEREN_RELEASES: dict[str, tuple[tuple[str, int], ...]] = {
 }
 DEMO_PACKS.update(AGENT_FRIEREN_RELEASES)
 
-#: `agent` 情境兩種訂閱卡的 SPY×FAMILY（票 26）：Mikan 番組 3310 上的三個字幕組（id → 名字、集數）。
-SPY_BANGUMI = 3310
-SPY_SUBGROUPS: dict[int, tuple[str, int]] = {
-    583: ("Berth-Demo", 3),
-    584: ("LoliHouse", 12),
-    611: ("北宇治字幕组", 6),
+#: `agent` 情境訂閱卡的 SPY×FAMILY：Mikan 每一季一頁（番組 id → 番組名、放送开始、字幕組 id → 名字與
+#: 集數），TMDB 只有一個條目、三季。卡片要先問是哪一季。
+SPY_BANGUMI: dict[int, tuple[str, str, dict[int, tuple[str, int]]]] = {
+    3310: (
+        "SPY×FAMILY",
+        "4/9/2022",
+        {583: ("Berth-Demo", 3), 584: ("LoliHouse", 12), 611: ("北宇治字幕组", 6)},
+    ),
+    3420: ("SPY×FAMILY 第二季", "10/7/2023", {584: ("LoliHouse", 12), 611: ("北宇治字幕组", 12)}),
+    3712: ("SPY×FAMILY 第三季", "10/4/2025", {583: ("Berth-Demo", 4), 584: ("LoliHouse", 5)}),
 }
 
 
-def _spy_release(group: str, episode: int) -> str:
-    return f"[{group}] SPY×FAMILY - {episode:02d} [1080p][CHT]"
+def _spy_release(group: str, episode: int, bangumi: int = 3310) -> str:
+    season = {3310: "", 3420: " S2", 3712: " S3"}[bangumi]
+    return f"[{group}] SPY×FAMILY{season} - {episode:02d} [1080p][CHT]"
 
 
 def _spy_feed(titles: list[str], *, mikan: bool) -> bytes:
@@ -2372,32 +2379,44 @@ def _spy_feed(titles: list[str], *, mikan: bool) -> bytes:
     return f"{head}{''.join(items)}</channel></rss>".encode()
 
 
-#: Mikan 搜尋頁上的一個番組（`mikan.search_page` 讀的結果格子）：標題是作品的某個名字
+#: Mikan 搜尋頁上的番組（`mikan.search_page` 讀的結果格子）：標題拆掉季名是作品的某個名字
 #: （`parser.bangumi.same_work` 比的就是它）。
 SPY_SEARCH_PAGE = (
-    '<ul class="an-ul"><a href="/Home/Bangumi/3310">'
-    '<div class="an-text" title="SPY×FAMILY"></div></a></ul>'
+    '<ul class="an-ul">'
+    + "".join(
+        f'<a href="/Home/Bangumi/{bangumi}"><div class="an-text" title="{title}"></div></a>'
+        for bangumi, title in (
+            *((bangumi, title) for bangumi, (title, _, _) in SPY_BANGUMI.items()),
+            # 搜尋列著、番組頁打不開的一季（真的 Mikan 有）：卡片照樣列出來，選不了。
+            (3999, "SPY×FAMILY 第四季"),
+        )
+    )
+    + "</ul>"
 ).encode()
 
-#: SPY×FAMILY 的番組頁：番組名（要對得上作品的名字）、左欄字幕組名與最近更新，右邊每一組一張發佈表
-#: （`mikan.subgroups` 讀的形狀）。沒有「放送开始」：只有這一個候選時 `choose` 照樣給它。
-SPY_BANGUMI_PAGE = (
-    '<p class="bangumi-title">SPY×FAMILY</p>'
-    + "".join(
-        f'<a class="subgroup-name subgroup-{group}">{escape(name)}</a>'
-        '<span class="date">10/25/2026 12:00</span>'
-        for group, (name, _) in SPY_SUBGROUPS.items()
-    )
-    + "".join(
-        f'<div class="subgroup-text" id="{group}">'
+
+def _spy_bangumi_page(bangumi: int) -> bytes:
+    """SPY×FAMILY 一季的番組頁：番組名、放送开始、左欄字幕組名與最近更新，右邊每一組一張發佈表
+    （`mikan.subgroups` 讀的形狀）。"""
+    title, premiere, groups = SPY_BANGUMI[bangumi]
+    return (
+        f'<p class="bangumi-title">{title}</p>放送开始：{premiere}'
         + "".join(
-            f'<a class="magnet-link-wrap">{escape(_spy_release(name, episode))}</a>'
-            for episode in range(releases, 0, -1)
+            f'<a class="subgroup-name subgroup-{group}">{escape(name)}</a>'
+            '<span class="date">10/25/2026 12:00</span>'
+            for group, (name, _) in groups.items()
         )
-        + "</div>"
-        for group, (name, releases) in SPY_SUBGROUPS.items()
-    )
-).encode()
+        + "".join(
+            f'<div class="subgroup-text" id="{group}">'
+            + "".join(
+                f'<a class="magnet-link-wrap">{escape(_spy_release(name, episode, bangumi))}</a>'
+                for episode in range(releases, 0, -1)
+            )
+            + "</div>"
+            for group, (name, releases) in groups.items()
+        )
+    ).encode()
+
 
 #: acg.rip 搜「SPY×FAMILY」：三個字幕組，新的在前。
 SPY_ACGRIP = _spy_feed(

@@ -751,6 +751,7 @@ describe('ConfirmCard', () => {
       titles,
       kind,
       term,
+      ...(kind === 'mikan' ? {} : { first_batch: 'all' as const }),
     })
     const LoliHouse = option('mikan', 'LoliHouse', [], 12)
     const Nyaa = option('nyaa', 'ANi', ['[ANi] SPY×FAMILY - 02 [1080P]'], 2, 'SPY x FAMILY')
@@ -812,6 +813,166 @@ describe('ConfirmCard', () => {
       await user.click(within(section).getByRole('button', { name: /LoliHouse/ }))
       expect(within(section).getByText(/會送出整季：12 個 torrent/)).toBeInTheDocument()
       expect(within(section).queryByText('第一批')).toBeNull()
+    })
+  })
+
+  describe('a work that may have more than one season asks which one', () => {
+    const option = (
+      kind: 'mikan' | 'acgrip',
+      key: string,
+      name: string,
+      bangumi_id: number | null,
+      releases: number,
+    ) => ({
+      key,
+      name,
+      releases,
+      updated: '2026-10-20',
+      latest: `[${name}] SPY×FAMILY - ${String(releases)}`,
+      titles: kind === 'mikan' ? [] : [`[${name}] SPY×FAMILY - 02`],
+      kind,
+      term: kind === 'mikan' ? '' : 'SPY×FAMILY',
+      bangumi_id,
+      ...(kind === 'mikan' ? {} : { first_batch: 'later' as const }),
+    })
+    const page = (
+      id: number,
+      title: string,
+      premiere: string | null,
+      preselected: string | null,
+      readable = true,
+    ) => ({ id, title, premiere, preselected, readable })
+    const seasons = (more: Partial<Proposal> = {}) =>
+      card({
+        command: 'rss.subscribe',
+        arguments: [{ subgroup: 'ANi', media_id: 'tv:120089', route_id: 3 }],
+        preview: {
+          effect: 'reversible',
+          flags: ['downloads'],
+          checked: [true],
+          external_fields: [[]],
+          held_back: 0,
+          torrents: [100],
+          routes: [],
+          single_routes: [],
+          subgroups: [
+            {
+              options: [
+                option('mikan', 'mikan:3999:583', 'ANi', 3999, 3),
+                option('mikan', 'mikan:3999:370', 'LoliHouse', 3999, 2),
+                option('mikan', 'mikan:1433:370', 'LoliHouse', 1433, 100),
+                option('acgrip', 'acgrip:Mouse', 'Mouse', null, 1),
+              ],
+              preselected: null,
+              required: true,
+              bangumi: [
+                page(3999, '第二季那一頁', '2026-10-04', 'mikan:3999:583'),
+                page(1433, '第一季那一頁', '2017-10-03', null),
+                page(1200, '打不開那一頁', null, null, false),
+              ],
+            },
+          ],
+          existing: [],
+          first_batch: [true],
+          held: [],
+        },
+        ...more,
+      })
+    const shown = async (proposal: Proposal) => {
+      serve(proposal, stored('approval-requested', 'rss_subscribe'), () => proposal)
+      renderPanel()
+      return within(await screen.findByRole('region', { name: '訂閱這部作品' }))
+    }
+
+    it('preselects nothing, names every season and draws no confirm button', async () => {
+      const section = await shown(seasons())
+
+      const list = within(section.getByRole('list', { name: '選是哪一季' }))
+      const buttons = list.getAllByRole('button')
+      expect(buttons.map((one) => one.getAttribute('aria-pressed'))).toEqual(
+        buttons.map(() => 'false'),
+      )
+      expect(
+        list.getByRole('button', { name: /第二季那一頁.*2026.*開播.*2 個字幕組：ANi.*LoliHouse/ }),
+      ).toBeEnabled()
+      expect(list.getByRole('button', { name: /第一季那一頁.*2017.*開播/ })).toBeEnabled()
+      expect(list.getByRole('button', { name: /打不開那一頁.*現在打不開/ })).toBeDisabled()
+      expect(section.queryByRole('list', { name: '選一個字幕組' })).toBeNull()
+      expect(section.queryByRole('button', { name: '確認' })).toBeNull()
+      expect(section.getByRole('status')).toHaveTextContent('還有 1 列沒選是哪一季。')
+    })
+
+    it('picks a season by keyboard, preselects the suggested subgroup there and sends its key', async () => {
+      const section = await shown(seasons())
+      const user = userEvent.setup()
+
+      section.getByRole('button', { name: /第二季那一頁/ }).focus()
+      await user.keyboard('{Enter}')
+
+      const groups = within(section.getByRole('list', { name: '選一個字幕組' }))
+      expect(groups.getAllByRole('button')).toHaveLength(2)
+      expect(groups.getByRole('button', { name: /^ANi/ })).toHaveAttribute('aria-pressed', 'true')
+      expect(section.getByText(/會送出整季：3 個 torrent/)).toBeInTheDocument()
+      await user.click(section.getByRole('button', { name: '確認' }))
+      expect(decisions).toEqual([
+        { approve: true, selection: null, subgroups: ['mikan:3999:583'], first_batch: ['all'] },
+      ])
+    })
+
+    it('changing to a season without the suggested subgroup waits for a subgroup', async () => {
+      const section = await shown(seasons())
+      const user = userEvent.setup()
+
+      await user.click(section.getByRole('button', { name: /第二季那一頁/ }))
+      await user.click(section.getByRole('button', { name: /第一季那一頁/ }))
+
+      expect(section.queryByRole('button', { name: '確認' })).toBeNull()
+      expect(section.getByRole('status')).toHaveTextContent('還有 1 列沒選字幕組。')
+    })
+
+    it('keyword results, which cannot tell seasons apart, start on what comes next', async () => {
+      const section = await shown(seasons())
+      const user = userEvent.setup()
+
+      await user.click(section.getByRole('button', { name: /用關鍵字搜尋/ }))
+      await user.click(section.getByRole('button', { name: /^Mouse/ }))
+
+      expect(section.getByRole('button', { name: /^只追之後的/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      expect(section.getByText(/可能混著舊的一季/)).toBeInTheDocument()
+      await user.click(section.getByRole('button', { name: '確認' }))
+      expect(decisions).toEqual([
+        { approve: true, selection: null, subgroups: ['acgrip:Mouse'], first_batch: ['later'] },
+      ])
+    })
+
+    it('a card stored before the upgrade still draws, and says why pressing it did nothing', async () => {
+      const old = seasons({
+        status: 'failed',
+        results: [
+          { outcome: 'refused', reason: 'bangumi_required', detail: 'tv:120089', result: null },
+        ],
+      })
+      const [ask] = old.preview.subgroups
+      old.preview.subgroups = [
+        {
+          options: ask!.options.map(({ key, name, releases, updated, latest, titles }) => ({
+            key,
+            name,
+            releases,
+            updated,
+            latest,
+            titles,
+          })),
+          preselected: ask!.options[0]!.key,
+          required: true,
+        },
+      ]
+      const section = await shown(old)
+
+      expect(section.getByText(/沒有選是哪一季，所以什麼都沒訂/)).toBeInTheDocument()
     })
   })
 

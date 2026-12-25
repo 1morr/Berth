@@ -7,6 +7,7 @@ import { mediaQueryOptions } from '../api/media'
 import { routesQueryOptions } from '../api/routes'
 import { feedsQueryOptions, isRssRefusal, type PrimeMode } from '../api/rss'
 import {
+  type BangumiOption,
   decideProposal,
   proposalRefusalOf,
   proposalsKey,
@@ -49,6 +50,7 @@ import { useCardActions } from './cards'
  *
  * **訂閱的字幕組由人選**（票 26）：選項是伺服器提出時讀番組頁或那一次搜尋存的（`preview.subgroups`），
  * 預選助理建議的那一個；`required` 的列沒選之前確認鍵同樣不畫。關鍵字訂閱列出選的那一組的第一批。
+ * **可能不只一季的作品先選番組**（`SubgroupAsk.bangumi`）：什麼都不預選，選了一季才列那一頁的字幕組。
  */
 export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; toolCallId: string }) {
   const { t } = useTranslation()
@@ -92,10 +94,22 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
   const choosingGroup = (index: number) => groupAsks[index]?.required === true && ticked.has(index)
   // 關鍵字訂閱的第一輪（票 26）：預設「下載這些並追之後的」。
   const roundOffers = proposal.preview.first_batch
-  const [rounds, setRounds] = useState<readonly PrimeMode[]>(() => rows.map(() => 'all'))
-  const groupsUnpicked = rows.filter(
-    (_, index) => choosingGroup(index) && groupPicks[index] === null,
+  const [rounds, setRounds] = useState<readonly (PrimeMode | null)[]>(() => rows.map(() => null))
+  // 沒動過的是選項自己的預設：分不出季的關鍵字搜尋只追之後的。
+  const roundOf = (index: number, pick: string | null | undefined) =>
+    defaultRound(
+      proposal.command,
+      groupAsks[index]?.options.find((option) => option.key === pick) ?? null,
+    )
+  // 要先選是哪一季的列選了哪一頁（`seasonKey`）；選了季、還沒選字幕組時字幕組那一格仍是 `null`。
+  const [seasons, setSeasons] = useState<readonly (string | null)[]>(() => rows.map(() => null))
+  const unpicked = rows.flatMap((_, index) =>
+    choosingGroup(index) && groupPicks[index] === null ? [index] : [],
+  )
+  const seasonsUnpicked = unpicked.filter(
+    (index) => (groupAsks[index]?.bangumi ?? []).length > 0 && seasons[index] === null,
   ).length
+  const groupsUnpicked = unpicked.length
   // 規模：卡的摘要一行（M5.6 票 10 的 critique P1）。大小只有送單的列有。
   const totalSize = rows.reduce(
     (sum, row) => sum + (isSubmit(proposal.command, row) ? (row.source.size ?? 0) : 0),
@@ -139,9 +153,11 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
       ? t('agent.card.noneTicked')
       : routeUnpicked > 0
         ? t('agent.card.routeMissing', { count: routeUnpicked })
-        : groupsUnpicked > 0
-          ? t('agent.card.subgroupMissing', { count: groupsUnpicked })
-          : ''
+        : seasonsUnpicked > 0
+          ? t('agent.card.seasonMissing', { count: seasonsUnpicked })
+          : groupsUnpicked > 0
+            ? t('agent.card.subgroupMissing', { count: groupsUnpicked })
+            : ''
   // 長卡（13 列那種）：決定那一區貼在面板底端，主要動作不會被埋在好幾個畫面之下。
   const sticky = waiting && rows.length > 4
 
@@ -169,7 +185,9 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
         ...(approve && roundOffers.some(Boolean)
           ? {
               first_batch: rows.map((_, index) =>
-                roundOffers[index] && ticked.has(index) ? (rounds[index] ?? 'all') : null,
+                roundOffers[index] && ticked.has(index)
+                  ? (rounds[index] ?? roundOf(index, groupPicks[index]))
+                  : null,
               ),
             }
           : {}),
@@ -260,7 +278,10 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
           />
         </>
       ) : null}
-      {waiting && groupAsks.some((ask) => ask?.required) ? (
+      {waiting && groupAsks.some((ask) => (ask?.bangumi ?? []).length > 0) ? (
+        <p className="text-xs text-ink">{t('agent.card.seasonLead')}</p>
+      ) : null}
+      {waiting && groupAsks.some((ask) => ask?.required && !ask.bangumi?.length) ? (
         <p className="text-xs text-ink">{t('agent.card.subgroupLead')}</p>
       ) : null}
       {proposal.command === SUBMIT ? <SubmitFolders rows={rows} /> : null}
@@ -291,6 +312,9 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
                 editable: waiting && !decide.isPending,
                 onPick: (key) =>
                   setGroupPicks((old) => old.map((value, at) => (at === index ? key : value))),
+                season: seasons[index] ?? null,
+                onSeason: (key) =>
+                  setSeasons((old) => old.map((value, at) => (at === index ? key : value))),
               }}
               existing={proposal.preview.existing[index] ?? []}
               held={proposal.preview.held[index] ?? []}
@@ -298,7 +322,9 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
               round={{
                 offered: roundOffers[index] === true,
                 // 按過之後是伺服器記下的那一個；沒記是預設的那一個。
-                pick: waiting ? (rounds[index] ?? 'all') : (proposal.first_batch?.[index] ?? 'all'),
+                pick: waiting
+                  ? (rounds[index] ?? roundOf(index, groupPicks[index]))
+                  : (proposal.first_batch?.[index] ?? 'all'),
                 editable: waiting && !decide.isPending,
                 onPick: (mode) =>
                   setRounds((old) => old.map((value, at) => (at === index ? mode : value))),
@@ -543,7 +569,10 @@ function RowBody({
           term: keyword ? (picked?.term ?? '') : '',
           name: text(row.subgroup),
           keyword,
-          pickPrompt: t('agent.card.firstBatchPick'),
+          pickPrompt:
+            (subgroup.ask?.bangumi ?? []).length > 0
+              ? t('agent.card.seasonPick')
+              : t('agent.card.firstBatchPick'),
           showKind: true,
         }}
         row={row}
@@ -661,7 +690,28 @@ interface SubgroupSlot {
   /** 選了哪一個（選項的 `key`）；`null` 是還沒選。 */
   pick: string | null
   editable: boolean
-  onPick: (key: string) => void
+  onPick: (key: string | null) => void
+  /** 要先選是哪一季時選了哪一頁（`seasonKey`）；`null` 是還沒選（或不必選）。 */
+  season: string | null
+  onSeason: (key: string) => void
+}
+
+/** 分不出季的關鍵字結果（nyaa、acg.rip）自己一格：它們不屬於任何一頁番組。 */
+const KEYWORD_SEASON = 'keyword'
+
+/** 字幕組選項屬於哪一格：番組 id，或關鍵字那一格。 */
+function seasonKey(option: SubgroupOption): string {
+  return option.bangumi_id == null ? KEYWORD_SEASON : String(option.bangumi_id)
+}
+
+/**
+ * 沒動過第一輪時的預設。以作品訂閱的關鍵字選項由伺服器說；升級前存下的卡沒說，分不出那部作品有沒有
+ * 舊季，照收得回來的那一邊（只追之後的）。
+ */
+function defaultRound(command: string, option: SubgroupOption | null): PrimeMode {
+  if (option?.first_batch) return option.first_batch
+  const keyword = option?.kind === 'nyaa' || option?.kind === 'acgrip'
+  return command === 'rss.subscribe' && keyword ? 'later' : 'all'
 }
 
 /** 一列關鍵字訂閱的第一輪（票 26）：`offered` 時卡上選「下載這些並追之後的」或「只追之後的」。 */
@@ -965,6 +1015,16 @@ function SubscribeRowBody({
   const { ask } = subgroup
   const picked = ask?.options.find((option) => option.key === subgroup.pick) ?? null
   const choosing = ask !== null && subgroup.editable && (ask.required || ask.options.length > 1)
+  const bangumi = ask?.bangumi ?? []
+  // 按過之後（或重畫時）季由選好的字幕組說。
+  const season = subgroup.season ?? (picked ? seasonKey(picked) : null)
+  const page = bangumi.find((one) => String(one.id) === season)
+  const offered =
+    ask === null
+      ? []
+      : bangumi.length === 0
+        ? ask.options
+        : ask.options.filter((option) => seasonKey(option) === season)
   // 沒有選項（番組頁或搜尋上沒有字幕組）：照助理給的那一個訂。
   const sends =
     picked === null
@@ -983,6 +1043,19 @@ function SubscribeRowBody({
       <Fields
         external={external}
         fields={[
+          ...(bangumi.length > 0
+            ? [
+                {
+                  name: 'bangumi_id',
+                  label: t('agent.card.fields.bangumi'),
+                  value: page
+                    ? `${page.title} · ${premiereOf(page)}`
+                    : season === KEYWORD_SEASON
+                      ? t('agent.card.seasonKeyword')
+                      : t('agent.card.subgroupNone'),
+                },
+              ]
+            : []),
           { name: look.siteField, label: look.siteLabel, value: look.site },
           ...(look.term
             ? [
@@ -1012,10 +1085,21 @@ function SubscribeRowBody({
           { name: 'sends', label: t('agent.card.fields.sends'), value: sends },
         ]}
       />
-      {choosing ? (
+      {choosing && bangumi.length > 0 ? (
+        <SeasonChoice
+          bangumi={bangumi}
+          options={ask.options}
+          season={season}
+          onPick={(key, suggested) => {
+            subgroup.onSeason(key)
+            subgroup.onPick(suggested)
+          }}
+        />
+      ) : null}
+      {choosing && offered.length > 0 ? (
         <Options
           label={t('agent.card.subgroupChoose')}
-          items={ask.options}
+          items={offered}
           keyOf={(option) => option.key}
           picked={picked}
           onPick={(option) => subgroup.onPick(option.key)}
@@ -1036,6 +1120,9 @@ function SubscribeRowBody({
           showConsequence={!round.offered}
         />
       ) : null}
+      {look.keyword && round.editable && picked && picked.first_batch !== 'all' && look.showKind ? (
+        <p className="max-w-prose text-xs text-ink">{t('agent.card.seasonMixed')}</p>
+      ) : null}
       {look.keyword && round.offered ? (
         round.editable ? (
           <FirstRoundChoice
@@ -1049,6 +1136,89 @@ function SubscribeRowBody({
       ) : null}
       <Existing found={existing} />
     </div>
+  )
+}
+
+function premiereOf(page: BangumiOption): string {
+  if (page.premiere === null) return i18n.t('agent.card.seasonPremiereUnknown')
+  const date = new Date(`${page.premiere}T00:00:00`).toLocaleDateString(i18n.language)
+  return i18n.t('agent.card.seasonPremiere', { date })
+}
+
+/**
+ * 是哪一季：每一頁候選番組一顆鍵，寫番組名、開播日與那一頁上的字幕組。Mikan 上沒有助理說的那一組時
+ * 多一顆關鍵字搜尋（分不出季）。選了之後那一頁有助理建議的字幕組就預選它。
+ */
+function SeasonChoice({
+  bangumi,
+  options,
+  season,
+  onPick,
+}: {
+  bangumi: readonly BangumiOption[]
+  options: readonly SubgroupOption[]
+  season: string | null
+  onPick: (key: string, suggested: string | null) => void
+}) {
+  const { t, i18n: i18nInstance } = useTranslation()
+  const namesIn = (key: string) => [
+    ...new Set(options.filter((option) => seasonKey(option) === key).map((option) => option.name)),
+  ]
+  const keyword = namesIn(KEYWORD_SEASON)
+  const items = [
+    ...bangumi.map((page) => ({
+      key: String(page.id),
+      title: page.title,
+      premiere: page.readable ? premiereOf(page) : '',
+      suggested: page.preselected,
+      readable: page.readable,
+      names: namesIn(String(page.id)),
+    })),
+    ...(keyword.length > 0
+      ? [
+          {
+            key: KEYWORD_SEASON,
+            title: t('agent.card.seasonKeyword'),
+            premiere: '',
+            suggested: null,
+            readable: true,
+            names: keyword,
+          },
+        ]
+      : []),
+  ]
+  return (
+    <Options
+      label={t('agent.card.seasonChoose')}
+      items={items}
+      keyOf={(item) => item.key}
+      picked={items.find((item) => item.key === season) ?? null}
+      onPick={(item) => onPick(item.key, item.suggested)}
+      // 沒有字幕組可選的一季照樣列出來（不然看起來像 Mikan 上沒有它），但選了也走不下去。
+      locked={(item) =>
+        !item.readable
+          ? t('agent.card.seasonUnreadable')
+          : item.names.length === 0
+            ? t('agent.card.seasonNoSubgroups')
+            : null
+      }
+      render={(item) => (
+        <span className="grid min-w-0 gap-0.5">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="wrap-anywhere">{item.title}</span>
+            {item.premiere ? <span className="value text-xs">{item.premiere}</span> : null}
+          </span>
+          {item.names.length > 0 ? (
+            <span className="text-xs wrap-anywhere text-ink-dim">
+              {t('agent.card.seasonSubgroups', {
+                count: item.names.length,
+                names: formatList(item.names, i18nInstance.language),
+              })}
+            </span>
+          ) : null}
+        </span>
+      )}
+    />
   )
 }
 

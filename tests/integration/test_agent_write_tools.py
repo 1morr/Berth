@@ -256,6 +256,152 @@ def searching(factory: FakeClientFactory, *hits: tuple[int, str], term: str = "�
     factory.rss_.pages[mikan.search_url(term)] = f'<ul class="an-ul">{cells}</ul>'.encode()
 
 
+def only_season_one(client: TestClient) -> None:
+    """SPY×FAMILY 的快照只留第一季與特別篇：不必問是哪一季。"""
+
+    async def write(session: AsyncSession) -> None:
+        media = await session.get(Media, SPY_ID)
+        assert media is not None
+        snapshot = media.snapshot()
+        media.tmdb_snapshot_json = snapshot.model_copy(
+            update={"seasons": tuple(one for one in snapshot.seasons if one.season_number < 2)}
+        ).model_dump(mode="json")
+        await session.commit()
+
+    in_db(client, write)
+
+
+class TestWhichSeasonOnTheCard:
+    """作品可能不只一季時，卡片先問是哪一頁番組（TMDB 上 SPY×FAMILY 有兩季）。"""
+
+    def propose(
+        self, client: TestClient, script: Script, factory: FakeClientFactory, subgroup: str
+    ) -> dict[str, Any]:
+        seen_work(client)
+        bangumi(factory, {583: 12, 584: 12})
+        bangumi(factory, {583: 3}, bangumi_id=3420, premiere="10/7/2023")
+        searching(factory, (3310, "间谍过家家"), (3420, "间谍过家家 第二季"))
+        for bangumi_id, episodes in ((3310, 12), (3420, 3)):
+            factory.rss_.pages[mikan.bangumi_feed_url(bangumi_id, 583)] = mikan_feed(
+                [synthetic(583, f"ANi {bangumi_id}", f"{n:02d}") for n in range(1, episodes + 1)]
+            )
+        script.steps = [
+            tool("rss_subscribe", "s1", rows=[{"media_id": SPY_ID, "subgroup": subgroup}]),
+            say("Done."),
+        ]
+        chat(client, "Subscribe season 2.")
+        [proposal] = cards(client)
+        return proposal
+
+    def test_nothing_is_preselected_and_it_cannot_be_confirmed_unpicked(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        proposal = self.propose(client, script, factory, "Group 583")
+
+        [ask] = proposal["preview"]["subgroups"]
+        assert (ask["preselected"], ask["required"]) == (None, True)
+        assert [(one["id"], one["premiere"], one["preselected"]) for one in ask["bangumi"]] == [
+            (3420, "2023-10-07", "mikan:3420:583"),
+            (3310, "2022-04-09", "mikan:3310:583"),
+        ]
+        assert [(one["key"], one["bangumi_id"]) for one in ask["options"]] == [
+            ("mikan:3420:583", 3420),
+            ("mikan:3310:583", 3310),
+            ("mikan:3310:584", 3310),
+        ]
+        refused = decide(client, proposal["id"], approve=True, subgroups=[None])
+        assert refused.status_code == 422
+        assert refused.json()["detail"]["reason"] == "subgroup_required"
+        assert feeds(client) == []
+
+    def test_the_picked_page_is_subscribed_even_after_mikan_changed(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        proposal = self.propose(client, script, factory, "Group 583")
+        # 出卡之後站上變了：搜尋只剩第一季，第二季那一頁的開播日也改了。
+        searching(factory, (3310, "间谍过家家"))
+        bangumi(factory, {583: 3}, bangumi_id=3420, premiere="1/1/2030")
+
+        pressed = decide(client, proposal["id"], approve=True, subgroups=["mikan:3420:583"])
+        resume(client, tool_call_id="s1")
+
+        assert pressed.json()["status"] == "executed", pressed.text
+        assert [feed["url"] for feed in feeds(client)] == [mikan.bangumi_feed_url(3420, 583)]
+        [row] = outcome_of_call(script, "s1")["rows"]
+        assert row["bangumi_chosen_on_card"] == {"title": "SPY×FAMILY", "premiere": "2023-10-07"}
+
+    def test_a_picked_page_that_cannot_be_read_subscribes_nothing(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        proposal = self.propose(client, script, factory, "Group 583")
+        factory.rss_.pages.pop(mikan.bangumi_url(3420))
+
+        pressed = decide(client, proposal["id"], approve=True, subgroups=["mikan:3420:583"])
+
+        assert pressed.json()["results"][0]["reason"] == "feed_unreachable"
+        assert feeds(client) == []
+        assert sent(factory) == []
+
+    def test_the_model_cannot_name_the_bangumi(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        seen_work(client)
+        row = {"media_id": SPY_ID, "subgroup": "Group 583", "bangumi_id": 3310}
+        script.steps = [tool("rss_subscribe", rows=[row]), say("The user picks.")]
+
+        chat(client, "Subscribe season 2.")
+
+        assert cards(client) == []
+        assert "bangumi_id" in json.dumps(refusal(script), ensure_ascii=False)
+
+    def test_keyword_results_beside_the_seasons_default_to_what_comes_next(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        serve_keyword_search(factory)
+
+        proposal = self.propose(client, script, factory, "黒ネズミたち")
+
+        [ask] = proposal["preview"]["subgroups"]
+        keyword = [one for one in ask["options"] if one["kind"] == "acgrip"]
+        assert ask["preselected"] is None
+        assert keyword
+        assert {(one["bangumi_id"], one["first_batch"]) for one in keyword} == {(None, "later")}
+        # 不說第一輪的呼叫（別的用戶端）照選項的預設：現有的一筆都不送。
+        pressed = decide(client, proposal["id"], approve=True, subgroups=["acgrip:黒ネズミたち"])
+        assert pressed.json()["status"] == "executed", pressed.text
+        assert sent(factory) == []
+
+    def test_every_subgroup_of_every_season_already_bound_gets_no_card(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        seen_work(client)
+        bangumi(factory, {583: 12})
+        searching(factory, (3310, "间谍过家家"))
+
+        async def bound(session: AsyncSession) -> None:
+            session.add(
+                RssSeries(
+                    key="mikan:3310:583",
+                    title_raw="[Group 583] SPY×FAMILY - 01",
+                    mikan_bangumi_id=3310,
+                    mikan_subgroup_id=583,
+                    media_id=SPY_ID,
+                )
+            )
+            await session.commit()
+
+        in_db(client, bound)
+        script.steps = [
+            tool("rss_subscribe", rows=[{"media_id": SPY_ID, "subgroup": "Group 583"}]),
+            say("Already subscribed."),
+        ]
+
+        chat(client, "Subscribe it.")
+
+        assert cards(client) == []
+        assert refusal(script)["refused"] == "series_bound"
+
+
 class TestWhatACardSends:
     """按卡的人要知道自己要送多少（協調者 2026-10-27）：訂閱 Mikan 按下去就當場送整季。"""
 
@@ -623,8 +769,10 @@ class TestTorrentsOnOneCard:
     ) -> None:
         """番組頁上那一組已經綁在這部作品上：沒有可選的選項，數量要送出時才知道，當成超過。"""
         seen_work(client)
+        only_season_one(client)
         bangumi(factory, {583: 12})
-        searching(factory, (3310, "间谍过家家"))
+        for term in SPY_NAMES:
+            searching(factory, (3310, "间谍过家家"), term=term)
 
         async def bound(session: AsyncSession) -> None:
             session.add(
@@ -680,7 +828,9 @@ class TestTheRouteIsAskedOnACard:
         # 沒選 Route 按不下去（`routes=None`：不讓測試的 `decide` 替人選）。
         assert decide(client, proposal["id"], approve=True, routes=None).status_code == 422
         season(factory, 12)
-        pressed = decide(client, proposal["id"], approve=True, routes=[other])
+        pressed = decide(
+            client, proposal["id"], approve=True, routes=[other], subgroups=["mikan:3310:583"]
+        )
         response = resume(client, tool_call_id="s1")
 
         assert pressed.json()["status"] == "executed", pressed.text
@@ -832,7 +982,7 @@ class TestExistingSubscriptionsAreSaid:
         said = {"feed_id": feed["id"], "name": feed["name"], "kind": "acgrip", "subgroup": "ANi"}
         assert second["preview"]["existing"] == [[said]]
         season(factory, 12)
-        decide(client, second["id"], approve=True)
+        decide(client, second["id"], approve=True, subgroups=["mikan:3310:583"])
         resume(client, tool_call_id="m1")
         [outcome] = outcome_of_call(script, "m1")["rows"]
         # 給模型的那一份另外說是哪一部（票 28），卡片上不畫。

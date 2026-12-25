@@ -3726,6 +3726,8 @@ const zhHant = {
       bangumi_without_subgroups: '找到番組了，但上面一個字幕組都沒有：Mikan 還沒有人發這部作品。',
       subgroup_not_found: '這個字幕組不在番組頁上。從清單裡選一個。',
       subgroups_not_found: 'Mikan 與 nyaa、acg.rip 都沒有這部作品的字幕組：換一個來源或作品再試。',
+      bangumi_required:
+        '這部作品可能不只一季，而這次沒有選是哪一季，所以什麼都沒訂。請助理重新提一次，在新的卡片上選。',
     },
     feeds: {
       title: 'Feed',
@@ -4211,6 +4213,21 @@ const zhHant = {
       subgroupLead:
         '字幕組由你選：助理建議的那一個已經預選，按確認前看一下其他字幕組的筆數、最近更新與最新一筆。',
       subgroupChoose: '選一個字幕組',
+      // 作品可能不只一季：先選番組，再選那一頁的字幕組。助理不能替人選。
+      seasonLead:
+        '這部作品可能不只一季，先選要訂的是哪一季：看番組名與開播日，助理不能替你選。清單上沒有你要的那一季就按拒絕。',
+      seasonChoose: '選是哪一季',
+      seasonPremiere: '{{date}} 開播',
+      seasonPremiereUnknown: '開播日不明',
+      seasonSubgroups_one: '{{count}} 個字幕組：{{names}}',
+      seasonSubgroups_other: '{{count}} 個字幕組：{{names}}',
+      seasonNoSubgroups: '沒有可以訂的字幕組（還沒有人發，或都訂過了）。',
+      seasonUnreadable: 'Mikan 上這一頁現在打不開，選不了。',
+      seasonKeyword: '不分季：用關鍵字搜尋',
+      seasonPick: '選了是哪一季與字幕組，這裡寫會送出幾個。',
+      seasonMissing_one: '還有 {{count}} 列沒選是哪一季。',
+      seasonMissing_other: '還有 {{count}} 列沒選是哪一季。',
+      seasonMixed: '關鍵字搜尋分不出季，第一批可能混著舊的一季，所以預設只追之後的。',
       subgroupNone: '還沒選',
       subgroupMissing_one: '還有 {{count}} 列沒選字幕組。',
       subgroupMissing_other: '還有 {{count}} 列沒選字幕組。',
@@ -8235,6 +8252,8 @@ const en: Translations<typeof zhHant> = {
       subgroup_not_found: 'That subgroup is not on the bangumi page. Pick one from the list.',
       subgroups_not_found:
         'Mikan, nyaa and acg.rip all have no subgroup for this work: try another source or title.',
+      bangumi_required:
+        'This work may have more than one season and none was chosen, so nothing was subscribed. Ask the assistant to propose it again and choose the season on the new card.',
     },
     feeds: {
       title: 'Feeds',
@@ -8709,6 +8728,22 @@ const en: Translations<typeof zhHant> = {
       subgroupLead:
         'You choose the subgroup: the one the assistant suggests is preselected. Before confirming, look at the others’ release counts, last update and latest release.',
       subgroupChoose: 'Choose a subgroup',
+      seasonLead:
+        'This work may have more than one season. Choose the one to subscribe to by its title and premiere date; the assistant cannot choose for you. If the season you want is not listed, reject the card.',
+      seasonChoose: 'Choose the season',
+      seasonPremiere: 'Premiered {{date}}',
+      seasonPremiereUnknown: 'Premiere date unknown',
+      seasonSubgroups_one: '{{count}} subgroup: {{names}}',
+      seasonSubgroups_other: '{{count}} subgroups: {{names}}',
+      seasonNoSubgroups:
+        'No subgroup to subscribe to (nobody releases it yet, or you already follow them all).',
+      seasonUnreadable: 'This page cannot be opened on Mikan right now, so it cannot be chosen.',
+      seasonKeyword: 'Any season: keyword search',
+      seasonPick: 'Choose the season and a subgroup to see how many will be sent.',
+      seasonMissing_one: 'Choose the season for {{count}} more row.',
+      seasonMissing_other: 'Choose the season for {{count}} more rows.',
+      seasonMixed:
+        'A keyword search cannot tell seasons apart, so its first batch may include an older one. That is why only what comes next is preselected.',
       subgroupNone: 'Not chosen yet',
       subgroupMissing_one: 'Choose a subgroup for {{count}} more row.',
       subgroupMissing_other: 'Choose a subgroup for {{count}} more rows.',
