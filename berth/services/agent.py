@@ -623,7 +623,7 @@ async def _subscribe_preview(
     """以作品訂閱的一列（M5.6 票 08、09）：伺服器自己找番組（`match_bangumi`），番組上沒有模型
     推薦的那個字幕組（或根本沒有番組）時再問 nyaa 與 acg.rip（`subscription_offers`）。兩條路找到
     的字幕組都是選項，各帶來源（已經綁在作品上的 Mikan 字幕組除外），模型推薦的名字只當預選。
-    可能不只一季時先選番組，什麼都不預選。
+    確認不了只有一季時先選番組，什麼都不預選。
     都找不到、讀不到就不出卡：理由交給模型。送出的筆數照選項裡最多的那一個（Mikan 是整季、
     關鍵字是第一批，都是 `releases`）。"""
     media_id = str(row["media_id"])
@@ -653,6 +653,7 @@ async def _subscribe_preview(
                 )
                 for page in offers.bangumi
             ),
+            unlisted=offers.unlisted,
         )
         return _RowPreview(
             torrents=max(option.releases for option in options),

@@ -966,6 +966,25 @@ describe('ConfirmCard', () => {
       ])
     })
 
+    it('names the similar bangumi it did not list', async () => {
+      const proposal = seasons()
+      proposal.preview.subgroups[0]!.unlisted = ['甲', '乙']
+
+      const section = await shown(proposal)
+
+      expect(
+        section.getByText(/還有 2 個名字相近的番組沒有列進來：甲.*乙.*到作品頁/),
+      ).toBeInTheDocument()
+    })
+
+    it('a keyword card confirmed without a round says what the server did', async () => {
+      const section = await shown(
+        seasons({ status: 'executed', results: [done], subgroups: ['acgrip:Mouse'] }),
+      )
+
+      expect(section.getByText('只追之後的：現有的一筆都不送。')).toBeInTheDocument()
+    })
+
     it('a card stored before the upgrade still draws, and says why pressing it did nothing', async () => {
       const old = seasons({
         status: 'failed',

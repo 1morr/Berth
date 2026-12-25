@@ -7196,6 +7196,11 @@ export interface components {
              * @default []
              */
             bangumi?: components["schemas"]["BangumiOptionOut"][];
+            /**
+             * Unlisted
+             * @default []
+             */
+            unlisted?: string[];
         };
         /**
          * SubgroupOptionOut

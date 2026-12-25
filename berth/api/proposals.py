@@ -130,6 +130,8 @@ class SubgroupAskOut(BaseModel):
     required: bool
     #: 不是空的就要先選是哪一季，再從那一頁的字幕組裡選；決定時送的仍是字幕組的 `key`。
     bangumi: list[BangumiOptionOut] = []
+    #: 名字像、太多而沒有列出來的番組名。
+    unlisted: list[str] = []
 
 
 class SubscriptionRefOut(BaseModel):

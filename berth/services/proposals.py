@@ -188,6 +188,8 @@ class SubgroupAsk:
     #: 不是空的就要先選是哪一季，選項照 `bangumi_id` 分頁；這時 `preselected` 是 `None`、`required`
     #: 是真，所以沒選就核准不了。選了字幕組就等於選了番組：`key` 帶著它。
     bangumi: tuple[BangumiOption, ...] = ()
+    #: 名字像、太多而沒有列進 `bangumi` 的番組名：卡片說出來。
+    unlisted: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -436,6 +438,10 @@ async def execute(session: AsyncSession, executor: Executor, proposal_id: int) -
     groups = proposal.subgroups_json or [None] * len(rows)
     rounds = proposal.first_batch_json or [None] * len(rows)
     intact = arguments_hash(name, rows) == proposal.arguments_hash
+    spec = commands().get(name)
+    # 命令的第一輪可以不給（`rss.subscribe`）：0.5.1 以前存的卡卻明寫著 `all`。
+    round_field = spec.input.model_fields.get("first_batch") if spec is not None else None
+    unsaid_round = round_field is not None and round_field.default is None
     actor = await _actor(session, proposal)
     results: list[RowResult] = []
     for index, row in enumerate(rows):
@@ -447,6 +453,9 @@ async def execute(session: AsyncSession, executor: Executor, proposal_id: int) -
             route = picked[index]
             given = row if route is None else {**row, "route_id": route}
             ask = asks[index] if index < len(asks) else None
+            if unsaid_round:
+                # 存下的那一格是當時的預設，不是人選的：沒選就交給命令照現在的規則定。
+                given = {**given, "first_batch": None}
             if ask is not None:
                 given = {**given, **_option(ask, groups[index]).arguments}
             if rounds[index] is not None:
@@ -982,4 +991,5 @@ def _subgroup_ask(ask: dict[str, Any] | None) -> SubgroupAsk | None:
             )
             for one in ask.get("bangumi") or ()
         ),
+        unlisted=tuple(ask.get("unlisted") or ()),
     )

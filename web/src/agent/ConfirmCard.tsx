@@ -324,7 +324,7 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
                 // 按過之後是伺服器記下的那一個；沒記是預設的那一個。
                 pick: waiting
                   ? (rounds[index] ?? roundOf(index, groupPicks[index]))
-                  : (proposal.first_batch?.[index] ?? 'all'),
+                  : (proposal.first_batch?.[index] ?? roundOf(index, proposal.subgroups?.[index])),
                 editable: waiting && !decide.isPending,
                 onPick: (mode) =>
                   setRounds((old) => old.map((value, at) => (at === index ? mode : value))),
@@ -1095,6 +1095,14 @@ function SubscribeRowBody({
             subgroup.onPick(suggested)
           }}
         />
+      ) : null}
+      {choosing && ask.unlisted && ask.unlisted.length > 0 ? (
+        <p className="max-w-prose text-xs wrap-anywhere text-ink">
+          {t('agent.card.seasonUnlisted', {
+            count: ask.unlisted.length,
+            names: formatList(ask.unlisted, i18n.language),
+          })}
+        </p>
       ) : null}
       {choosing && offered.length > 0 ? (
         <Options

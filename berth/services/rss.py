@@ -101,7 +101,6 @@ from berth.models import media_id as build_media_id
 from berth.models.types import utcnow
 from berth.parser import series_finished
 from berth.parser.bangumi import names as bangumi_names
-from berth.parser.bangumi import several_seasons
 from berth.parser.binding import (
     SeriesClues,
     could_be,
@@ -2763,9 +2762,11 @@ class SubscriptionOffers:
     offers: tuple[SubscriptionOffer, ...]
     #: 不知道要哪一季時的候選番組，開播晚的在前；空的是不必問（只有一頁，或 Mikan 上沒有）。
     bangumi: tuple[BangumiChoice, ...] = ()
-    #: 選關鍵字那一條時第一輪的預設。搜的是不帶季名的作品名，可能不只一季時第一批混著舊季，
-    #: 所以預設只追之後的。
-    first_batch: PrimeMode = PrimeMode.ALL
+    #: 名字像、太多而沒有讀的番組名：不在 `bangumi` 裡，要說出來。
+    unlisted: tuple[str, ...] = ()
+    #: 選關鍵字那一條時第一輪的預設。搜的是不帶季名的作品名，第一批可能混著舊季，
+    #: 所以確認得了只有一季的才預設全部。
+    first_batch: PrimeMode = PrimeMode.LATER
 
 
 #: 退回關鍵字站時每個站最多試幾個名字：每個名字真的讀一次站上的搜尋頁。
@@ -2796,9 +2797,9 @@ def offer_named(offers: SubscriptionOffers, subgroup: str) -> SubscriptionOffer 
     return next((offer for offer in offers.offers if normalize_title(offer.name) == wanted), None)
 
 
-def _first_batch(unsure: bool) -> PrimeMode:
-    """關鍵字訂閱沒人選第一輪時用的：分不出季就不送現有的（送出的收不回，漏的可以再補）。"""
-    return PrimeMode.LATER if unsure else PrimeMode.ALL
+def _first_batch(one_season: bool) -> PrimeMode:
+    """關鍵字訂閱沒人選第一輪時用的：確認不了只有一季就不送現有的（送出的收不回，漏的可以再補）。"""
+    return PrimeMode.ALL if one_season else PrimeMode.LATER
 
 
 def _mikan_offers(view: BangumiView) -> list[SubscriptionOffer]:
@@ -2864,11 +2865,12 @@ async def subscription_offers(
     """作品 → 訂閱可以選的來源與字幕組（M5.6 票 08、09）。
 
     先用作品的名字找 Mikan 的番組（`services.bangumi.match_bangumi`）：找到而且有 `subgroup`
-    這個字幕組時就只有 Mikan 的選項；可能不只一季時每一頁都列，`bangumi` 是要人選的那幾頁。
-    找不到番組、番組上沒有這個字幕組時，改問 nyaa 與 acg.rip
+    這個字幕組時就只有 Mikan 的選項；確認不了只有一季時每一頁都列，`bangumi` 是要人選的那幾頁。
+    找不到番組、番組上沒有這個字幕組、或第一季那一頁不在清單上時，改問 nyaa 與 acg.rip
     的關鍵字搜尋，兩條路的字幕組一起列出來——Mikan 那一頁的照樣列（人也可能想改訂別組）。
 
-    **讀不到 Mikan 不退回關鍵字**：分不出「站上沒有」與「暫時讀不到」，模型會照 `feed_unreachable`
+    **整個讀不到 Mikan 不退回關鍵字**（只有幾次搜尋讀不到、其餘沒結果時會，第一輪預設
+    只追之後的）：分不出「站上沒有」與「暫時讀不到」，模型會照 `feed_unreachable`
     處理。關鍵字站讀不到的才跳過：至少一個站有回應就是讀得到，一個都沒有才是 `feed_unreachable`；
     讀得到而一個字幕組都沒有是 `subgroups_not_found`。
     """
@@ -2881,7 +2883,9 @@ async def subscription_offers(
     snapshot = media.snapshot()
     offers: list[SubscriptionOffer] = []
     asked: tuple[BangumiChoice, ...] = ()
-    unsure = several_seasons(snapshot)
+    unlisted: tuple[str, ...] = ()
+    one_season = False
+    unread_mikan: RssRejectedError | None = None
     try:
         match = await match_bangumi(session, factory, media_id)
     except RssRejectedError as exc:
@@ -2890,12 +2894,15 @@ async def subscription_offers(
             RssRefusal.BANGUMI_WITHOUT_SUBGROUPS,
         ):
             raise
+        # 確認過只有一季的那一頁沒有字幕組；Mikan 上沒有這部作品時沒有東西確認得了。
+        one_season = exc.reason is RssRefusal.BANGUMI_WITHOUT_SUBGROUPS
     else:
         for page in match.pages:
             offers.extend(_mikan_offers(page.view))
-        unsure = match.ask
-        # 每一頁都沒有字幕組時沒有哪一季可選，只剩關鍵字站。
-        if match.ask and offers:
+        one_season = not match.ask
+        unlisted = match.unlisted
+        unread_mikan = match.failure
+        if match.ask:
             asked = tuple(
                 BangumiChoice(
                     id=page.view.id,
@@ -2905,18 +2912,22 @@ async def subscription_offers(
                 )
                 for page in match.pages
             )
-        if any(subgroup_named(page.view, subgroup) is not None for page in match.pages):
-            return SubscriptionOffers(offers=tuple(offers), bangumi=asked)
+        named = any(subgroup_named(page.view, subgroup) is not None for page in match.pages)
+        if named and match.first_season:
+            return SubscriptionOffers(offers=tuple(offers), bangumi=asked, unlisted=unlisted)
     found, answered, failure = await _keyword_offers(factory, snapshot)
     offers.extend(found)
     if not offers:
+        if unread_mikan is not None:
+            raise unread_mikan
         if answered == 0 and failure is not None:
             raise failure
         raise RssRejectedError(RssRefusal.SUBGROUPS_NOT_FOUND, snapshot.title)
     return SubscriptionOffers(
         offers=tuple(offers),
         bangumi=asked,
-        first_batch=_first_batch(unsure),
+        unlisted=unlisted,
+        first_batch=_first_batch(one_season),
     )
 
 
@@ -2966,7 +2977,8 @@ async def subscribe(
 
     `kind`、`term`、`bangumi_id`、`first_batch` 都不在給模型的卡片列裡
     （`agent.WorkSubscriptionRow`）：來源與搜尋詞由伺服器找，哪一季與第一輪由人在卡上選（第一輪只有
-    關鍵字那條路看得到，Mikan 一律整季）。第一輪沒給時，可能不只一季的作品只追之後的。
+    關鍵字那條路看得到，Mikan 一律整季）。第一輪沒給時，確認得了
+    只有一季的才送現有的（`bangumi.confirmed_one_season`），其餘只追之後的。
     """
     if bangumi_id is not None:
         kind = FeedKind.MIKAN
@@ -2979,11 +2991,18 @@ async def subscribe(
             raise RssRejectedError(RssRefusal.SUBGROUP_NOT_FOUND, subgroup)
         kind, term, bangumi_id = offer.kind, offer.term, offer.bangumi_id
         first_batch = first_batch or offers.first_batch
+    # 本模組與 `services.bangumi` 互相 import（那一邊用 `unread` 與拒絕例外），所以延後到呼叫時。
+    from berth.services.bangumi import (
+        confirmed_one_season,
+        match_bangumi,
+        read_bangumi,
+        subgroup_named,
+    )
+
     moment = now or utcnow()
     if kind is not FeedKind.MIKAN:
         if first_batch is None:
-            media = await session.get(Media, media_id)
-            first_batch = _first_batch(media is not None and several_seasons(media.snapshot()))
+            first_batch = _first_batch(await confirmed_one_season(session, factory, media_id))
         return await subscribe_search(
             session,
             factory,
@@ -2996,11 +3015,10 @@ async def subscribe(
             first_batch=first_batch,
             now=moment,
         )
-    # 本模組與 `services.bangumi` 互相 import（那一邊用 `unread` 與拒絕例外），所以延後到呼叫時。
-    from berth.services.bangumi import match_bangumi, read_bangumi, subgroup_named
-
     if bangumi_id is None:
         match = await match_bangumi(session, factory, media_id)
+        if not match.pages and match.failure is not None:
+            raise match.failure
         if match.ask:
             raise RssRejectedError(RssRefusal.BANGUMI_REQUIRED, media_id)
         view = match.pages[0].view

@@ -16,7 +16,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from berth.adapters.rss import acgrip, mikan, nyaa
-from berth.domain import FeedKind, MediaKind, MediaSnapshot, RssRefusal, label_of
+from berth.domain import (
+    FeedKind,
+    MediaKind,
+    MediaSnapshot,
+    PrimeMode,
+    RssRefusal,
+    SeasonSnapshot,
+    label_of,
+)
 from berth.models import Job, Media, Route, RssSeries
 from berth.parser.bangumi import names
 from berth.services import rss as rss_service
@@ -84,6 +92,7 @@ def frieren() -> MediaSnapshot:
         titles=("葬送的芙莉莲", "Frieren"),
         year=first.year,
         first_air_date=first,
+        seasons=(SeasonSnapshot(season_number=1, name="Season 1", air_date=first),),
     )
 
 
@@ -431,6 +440,8 @@ class TestFallingBackToKeywordSources:
             route_id=route.id,
             user_id=user_id,
             actor=label_of(1),
+            # Mikan 上沒有，確認不了只有一季：第一輪不說就不送現有的。
+            first_batch=PrimeMode.ALL,
             now=NOW,
         )
 
@@ -461,10 +472,11 @@ class TestFallingBackToKeywordSources:
             route_id=route.id,
             user_id=user_id,
             actor=label_of(1),
+            first_batch=PrimeMode.LATER,
             now=NOW,
         )
 
         (feed,) = await feeds(session)
         assert (feed.kind, feed.subgroup) == (FeedKind.ACGRIP, MOUSE)
-        # 選了關鍵字來源就不必再找番組：Mikan 的搜尋頁一次都沒讀。
+        # 選項帶著來源與第一輪，不必再找番組：Mikan 的搜尋頁一次都沒讀。
         assert not any(url.startswith(mikan.search_url("")) for url in factory.rss_.requested)

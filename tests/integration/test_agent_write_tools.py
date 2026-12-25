@@ -34,7 +34,7 @@ from berth.adapters.rss import acgrip, mikan, nyaa
 from berth.adapters.websearch import WebPage
 from berth.config import Config
 from berth.domain import CollectionType
-from berth.models import DiskSettings, Media, Route, RssSeries
+from berth.models import DiskSettings, Media, Proposal, Route, RssSeries
 from berth.services.jobs import JobSource
 from berth.services.settings import write_settings
 from berth.services.sources import SourceCache
@@ -271,6 +271,18 @@ def only_season_one(client: TestClient) -> None:
     in_db(client, write)
 
 
+def stored_arguments(client: TestClient, kind: str) -> list[dict[str, Any]]:
+    """最新一張卡存著的、這一站每個選項蓋掉的參數（不出 API）。"""
+
+    async def read(session: AsyncSession) -> list[dict[str, Any]]:
+        card = await session.scalar(select(Proposal).order_by(Proposal.id.desc()))
+        assert card is not None
+        [ask] = card.preview_json["subgroups"]
+        return [one["arguments"] for one in ask["options"] if one["kind"] == kind]
+
+    return in_db(client, read)
+
+
 class TestWhichSeasonOnTheCard:
     """作品可能不只一季時，卡片先問是哪一頁番組（TMDB 上 SPY×FAMILY 有兩季）。"""
 
@@ -366,6 +378,8 @@ class TestWhichSeasonOnTheCard:
         assert ask["preselected"] is None
         assert keyword
         assert {(one["bangumi_id"], one["first_batch"]) for one in keyword} == {(None, "later")}
+        # 核准時蓋過存下參數的那一份也帶著它，不只是畫面上的預設。
+        assert {one["first_batch"] for one in stored_arguments(client, "acgrip")} == {"later"}
         # 不說第一輪的呼叫（別的用戶端）照選項的預設：現有的一筆都不送。
         pressed = decide(client, proposal["id"], approve=True, subgroups=["acgrip:黒ネズミたち"])
         assert pressed.json()["status"] == "executed", pressed.text

@@ -4230,6 +4230,11 @@ const zhHant = {
       seasonSubgroups_other: '{{count}} 個字幕組：{{names}}',
       seasonNoSubgroups: '沒有可以訂的字幕組（還沒有人發，或都訂過了）。',
       seasonUnreadable: 'Mikan 上這一頁現在打不開，選不了。',
+      // 名字像的太多時只讀最像的幾頁，其餘說出名字。
+      seasonUnlisted_one:
+        '還有 {{count}} 個名字相近的番組沒有列進來：{{names}}。要的是它，就按拒絕，到作品頁用番組名搜尋訂閱。',
+      seasonUnlisted_other:
+        '還有 {{count}} 個名字相近的番組沒有列進來：{{names}}。要的是其中一個，就按拒絕，到作品頁用番組名搜尋訂閱。',
       seasonKeyword: '不分季：用關鍵字搜尋',
       seasonPick: '選了是哪一季與字幕組，這裡寫會送出幾個。',
       seasonMissing_one: '還有 {{count}} 列沒選是哪一季。',
@@ -8751,6 +8756,10 @@ const en: Translations<typeof zhHant> = {
       seasonNoSubgroups:
         'No subgroup to subscribe to (nobody releases it yet, or you already follow them all).',
       seasonUnreadable: 'This page cannot be opened on Mikan right now, so it cannot be chosen.',
+      seasonUnlisted_one:
+        '{{count}} more bangumi with a similar name is not listed: {{names}}. If you want it, reject the card and search for it by name on the title page.',
+      seasonUnlisted_other:
+        '{{count}} more bangumi with similar names are not listed: {{names}}. If you want one of them, reject the card and search for it by name on the title page.',
       seasonKeyword: 'Any season: keyword search',
       seasonPick: 'Choose the season and a subgroup to see how many will be sent.',
       seasonMissing_one: 'Choose the season for {{count}} more row.',

@@ -33,6 +33,7 @@ from berth.models import Job, Media, Proposal, Route, RssItem, User
 from berth.parser.bangumi import names
 from berth.services import proposals
 from berth.services import rss as rss_service
+from berth.services.bangumi import MAX_BANGUMI_PAGES
 from berth.services.proposals import ProposalView, SubgroupAsk, SubgroupOption
 from berth.services.rss import RssRejectedError
 from tests.integration.factories import FakeClientFactory
@@ -43,6 +44,7 @@ from tests.integration.test_rss_screen import mikan_feed
 from tests.integration.test_rss_screen import release as synthetic
 from tests.integration.test_rss_subscribe import feeds, skipper
 from tests.integration.test_rss_subscribe_work import (
+    MIKAN,
     frieren,
     keyword_feed,
     page,
@@ -106,6 +108,36 @@ def frieren_pages(factory: FakeClientFactory) -> None:
     searched(factory, frieren(), (3141, "葬送的芙莉莲"), (3821, "葬送的芙莉莲 第二季"))
     factory.rss_.pages[mikan.bangumi_url(3141)] = page("葬送的芙莉莲", "9/29/2023", (ANI, LOLI))
     factory.rss_.pages[mikan.bangumi_url(3821)] = page("葬送的芙莉莲 第二季", "1/16/2026", (LOLI,))
+
+
+def eighty_six() -> MediaSnapshot:
+    """《86－不存在的戰區－》：TMDB 一季 23 集，Mikan 拆成兩頁，後一頁叫「第2部分」。"""
+    first = date(2021, 4, 11)
+    return MediaSnapshot(
+        tmdb_id=100565,
+        kind=MediaKind.TV,
+        title="86－不存在的戰區－",
+        title_en="86 EIGHTY-SIX",
+        title_original="８６―エイティシックス―",
+        title_zh_cn="86-不存在的战区-",
+        titles=("86-不存在的地域-", "86", "Eighty Six"),
+        year=first.year,
+        first_air_date=first,
+        seasons=(SeasonSnapshot(season_number=1, name="Season 1", air_date=first),),
+    )
+
+
+def eighty_six_pages(factory: FakeClientFactory) -> None:
+    """真站錄下來的：簡體名那一次搜尋是空的，繁體名才搜得到兩頁。"""
+    for term in names(eighty_six()):
+        factory.rss_.pages[mikan.search_url(term)] = (MIKAN / "home-search.none.html").read_bytes()
+    factory.rss_.pages[mikan.search_url("86－不存在的戰區－")] = (
+        MIKAN / "home-search.86.html"
+    ).read_bytes()
+    for bangumi_id in (2456, 2586):
+        factory.rss_.pages[mikan.bangumi_url(bangumi_id)] = (
+            MIKAN / f"home-bangumi.{bangumi_id}.html"
+        ).read_bytes()
 
 
 async def order(
@@ -229,6 +261,68 @@ class TestWhichSeasonIsAsked:
 
         assert [one.id for one in offers.bangumi] == [1433]
 
+    async def test_a_page_named_after_the_work_with_more_behind_it_is_asked(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        """「第2部分」不是認得的季名：名字以作品名開頭、後面還有字就當成可能的另一頁。"""
+        media, _, factory = await with_snapshot(session, roots, eighty_six())
+        eighty_six_pages(factory)
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+
+        assert [(one.id, one.title, one.premiere) for one in offers.bangumi] == [
+            (2586, "86 -不存在的战区- 第2部分", date(2021, 10, 2)),
+            (2456, "86 -不存在的战区-", date(2021, 4, 10)),
+        ]
+        assert offers.unlisted == ()
+
+    async def test_a_short_name_reads_a_bounded_number_of_pages_and_names_the_rest(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        """「86」會帶出不相干的番組：先讀名字最像的，讀不完的也說出來。"""
+        media, _, factory = await with_snapshot(session, roots, eighty_six())
+        eighty_six_pages(factory)
+        others = [(9000 + one, f"86 号房 {one}") for one in range(MAX_BANGUMI_PAGES)]
+        factory.rss_.pages[mikan.search_url("86-不存在的战区-")] = search_results(
+            *others, (9999, "860 万年后")
+        )
+        for bangumi_id, title in others:
+            factory.rss_.pages[mikan.bangumi_url(bangumi_id)] = page(title, "1/1/2020", (ANI,))
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+
+        read = [url for url in factory.rss_.requested if url.startswith(mikan.bangumi_url(0)[:-1])]
+        assert len(read) == MAX_BANGUMI_PAGES == len(offers.bangumi)
+        assert {2456, 2586} <= {one.id for one in offers.bangumi}
+        assert offers.unlisted == tuple(title for _, title in others[-2:])
+
+    async def test_only_the_second_season_on_mikan_is_asked_beside_the_keyword_sites(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        """開播日對不上不代表 Mikan 上沒有這部：列出那一頁，沒有第一季可選所以也給關鍵字站。"""
+        media, _, factory = await with_snapshot(session, roots, frieren())
+        frieren_pages(factory)
+        searched(factory, frieren(), (3821, "葬送的芙莉莲 第二季"))
+        frieren_on_nyaa(factory)
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "LoliHouse")
+
+        assert [one.id for one in offers.bangumi] == [3821]
+        assert {one.kind for one in offers.offers} == {FeedKind.MIKAN, FeedKind.NYAA}
+        assert offers.first_batch is PrimeMode.LATER
+
+    async def test_a_premiere_that_cannot_be_checked_is_asked(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        media, _, factory = await with_snapshot(session, roots, one_season(clover()))
+        clover_pages(factory)
+        searched(factory, clover(), (1433, "黑色五叶草"))
+        factory.rss_.pages[mikan.bangumi_url(1433)] = page("黑色五叶草", "", (ANI,))
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+
+        assert [one.id for one in offers.bangumi] == [1433]
+
 
 class TestTheCommandWithoutTheCard:
     @pytest.mark.parametrize("kind", [None, FeedKind.MIKAN])
@@ -289,8 +383,29 @@ def nyaa_only(factory: FakeClientFactory, snapshot: MediaSnapshot) -> None:
     factory.rss_.pages[acgrip.search_url(names(snapshot)[1])] = keyword_feed([])
 
 
+def frieren_on_nyaa(factory: FakeClientFactory) -> None:
+    """nyaa 上新舊集混在一起，acg.rip 沒有。"""
+    for term in names(frieren()):
+        factory.rss_.pages[acgrip.search_url(term)] = keyword_feed([])
+        factory.rss_.pages[nyaa.search_url(term)] = keyword_feed([])
+    factory.rss_.pages[nyaa.search_url(FRIEREN_TERM)] = keyword_feed(
+        [
+            ("[SubsPlease] Frieren S2 - 01 (1080p)", "Fri, 16 Jan 2026 04:00:00"),
+            ("[SubsPlease] Frieren - 28 (1080p)", "Fri, 22 Mar 2024 04:00:00"),
+        ]
+    )
+
+
+FRIEREN_TERM = names(frieren(), latin_first=True)[0]
+DIRECT_NYAA = {"kind": FeedKind.NYAA, "term": FRIEREN_TERM}
+
+
+async def statuses(session: AsyncSession) -> set[FeedItemStatus]:
+    return {item.status for item in await session.scalars(select(RssItem))}
+
+
 class TestTheKeywordRoute:
-    """關鍵字搜的是不帶季名的作品名：第一批會有舊季，所以不預設下載現有的。"""
+    """關鍵字搜的是不帶季名的作品名：第一批會有舊季。確認不了只有一季時不預設下載現有的。"""
 
     @pytest.mark.parametrize("given", [{}, {"kind": FeedKind.NYAA, "term": "Black Clover"}])
     async def test_a_work_with_several_seasons_sends_nothing_already_out(
@@ -301,33 +416,136 @@ class TestTheKeywordRoute:
 
         await order(session, factory, route, user_id=await skipper(session), **given)
 
-        items = list(await session.scalars(select(RssItem)))
-        assert items and {item.status for item in items} == {FeedItemStatus.PASSED}
+        assert await statuses(session) == {FeedItemStatus.PASSED}
         assert await session.scalar(select(Job.hash)) is None
 
-    async def test_a_work_with_one_season_keeps_its_first_batch(
+    async def test_one_tmdb_season_over_two_pages_starts_on_what_comes_next(
         self, session: AsyncSession, roots: dict[str, Path]
     ) -> None:
+        media, _, factory = await with_snapshot(session, roots, frieren())
+        frieren_pages(factory)
+        frieren_on_nyaa(factory)
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
+
+        assert len(offers.bangumi) == 2
+        assert offers.first_batch is PrimeMode.LATER
+
+    @pytest.mark.parametrize("given", [{}, DIRECT_NYAA])
+    async def test_a_search_that_failed_is_not_mikan_having_nothing(
+        self, session: AsyncSession, roots: dict[str, Path], given: dict[str, Any]
+    ) -> None:
+        _, route, factory = await with_snapshot(session, roots, frieren())
+        searched(factory, frieren())
+        factory.rss_.pages.pop(mikan.search_url(names(frieren())[0]))
+        frieren_on_nyaa(factory)
+
+        await order(
+            session,
+            factory,
+            route,
+            subgroup="SubsPlease",
+            user_id=await skipper(session),
+            **given,
+        )
+
+        assert await statuses(session) == {FeedItemStatus.PASSED}
+
+    async def test_a_failed_search_with_nothing_anywhere_says_unreachable(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        media, _, factory = await with_snapshot(session, roots, frieren())
+        searched(factory, frieren())
+        factory.rss_.pages.pop(mikan.search_url(names(frieren())[0]))
+        frieren_on_nyaa(factory)
+        factory.rss_.pages[nyaa.search_url(FRIEREN_TERM)] = keyword_feed([])
+
+        with pytest.raises(RssRejectedError) as refused:
+            await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
+
+        assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
+
+    @pytest.mark.parametrize("mikan_down", [False, True])
+    async def test_naming_the_site_follows_the_same_rule(
+        self, session: AsyncSession, roots: dict[str, Path], mikan_down: bool
+    ) -> None:
+        """直接說 nyaa 與搜尋詞、沒說第一輪：TMDB 一季、Mikan 兩頁（或讀不到）一樣不送舊集。"""
+        _, route, factory = await with_snapshot(session, roots, frieren())
+        if not mikan_down:
+            frieren_pages(factory)
+        frieren_on_nyaa(factory)
+
+        await order(
+            session,
+            factory,
+            route,
+            subgroup="SubsPlease",
+            user_id=await skipper(session),
+            **DIRECT_NYAA,
+        )
+
+        assert await statuses(session) == {FeedItemStatus.PASSED}
+
+    @pytest.mark.parametrize("given", [{}, {"kind": FeedKind.NYAA, "term": "Black Clover"}])
+    async def test_a_work_confirmed_to_have_one_season_keeps_its_first_batch(
+        self, session: AsyncSession, roots: dict[str, Path], given: dict[str, Any]
+    ) -> None:
+        """一季、一頁、開播日對得上，只是那一頁沒有這個字幕組。"""
         single = one_season(clover())
         _, route, factory = await with_snapshot(session, roots, single)
         nyaa_only(factory, single)
+        searched(factory, single, (1433, "黑色五叶草"))
+        factory.rss_.pages[mikan.bangumi_url(1433)] = page("黑色五叶草", "10/3/2017", (LOLI,))
 
-        offers = await rss_service.subscription_offers(session, factory, KIMI_ID, "ANi")
-        await order(session, factory, route, user_id=await skipper(session))
+        await order(session, factory, route, user_id=await skipper(session), **given)
 
-        assert offers.first_batch is PrimeMode.ALL
-        items = list(await session.scalars(select(RssItem)))
-        assert items and FeedItemStatus.PASSED not in {item.status for item in items}
+        assert FeedItemStatus.PASSED not in await statuses(session)
+
+    async def test_saying_all_still_sends_everything(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        _, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+
+        await order(
+            session,
+            factory,
+            route,
+            user_id=await skipper(session),
+            kind=FeedKind.NYAA,
+            term="Black Clover",
+            first_batch=PrimeMode.ALL,
+        )
+
+        assert FeedItemStatus.PASSED not in await statuses(session)
 
 
 # ---------------------------------------------------------------- 卡片
 
 
+OLD_KEYWORD = SubgroupOption(
+    key="nyaa:ANi",
+    name="ANi",
+    releases=2,
+    updated=None,
+    latest="[ANi] Black Clover S2 - 01 [1080P]",
+    titles=("[ANi] Black Clover S2 - 01 [1080P]", "[ANi] Black Clover - 170 [1080P]"),
+    arguments={"kind": "nyaa", "subgroup": "ANi", "term": "Black Clover"},
+    kind=FeedKind.NYAA,
+    term="Black Clover",
+)
+
+
 async def card_from_before(
-    session: AsyncSession, loops: Loops, user: User, media: Media, route: Route
+    session: AsyncSession,
+    loops: Loops,
+    user: User,
+    media: Media,
+    route: Route,
+    old: SubgroupOption | None = None,
 ) -> ProposalView:
     """0.5.1 存下的確認卡：選項只有站與字幕組，沒有番組。"""
-    old = SubgroupOption(
+    old = old or SubgroupOption(
         key="mikan:583",
         name="ANi",
         releases=100,
@@ -343,7 +561,7 @@ async def card_from_before(
         "rss.subscribe",
         [{"media_id": media.id, "subgroup": "ANi", "route_id": route.id}],
         actor=Actor.ai(user.id, user.role),
-        subgroups=[SubgroupAsk(options=(old,), preselected="mikan:583", required=False)],
+        subgroups=[SubgroupAsk(options=(old,), preselected=old.key, required=False)],
     )
     row = await session.get(Proposal, card.id)
     assert row is not None
@@ -351,6 +569,7 @@ async def card_from_before(
     preview: dict[str, Any] = {**row.preview_json}
     [ask] = preview["subgroups"]
     ask.pop("bangumi")
+    ask.pop("unlisted", None)
     for option in ask["options"]:
         option.pop("bangumi_id")
         option.pop("first_batch")
@@ -373,13 +592,18 @@ async def card_from_before(
 
 
 async def press(
-    session: AsyncSession, loops: Loops, card: ProposalView, user: User
+    session: AsyncSession,
+    loops: Loops,
+    card: ProposalView,
+    user: User,
+    first_batch: list[PrimeMode | None] | None = None,
 ) -> ProposalView:
     return await proposals.decide(
         session,
         loops.executor,
         card.id,
         approve=True,
+        first_batch=first_batch,
         user_id=user.id,
         role=user.role,
     )
@@ -424,3 +648,25 @@ class TestACardFromBeforeTheUpgrade:
 
         assert view.status is ProposalStatus.EXECUTED, view.results
         assert [feed.url for feed in await feeds(session)] == [mikan.bangumi_feed_url(1433, 583)]
+
+    @pytest.mark.parametrize(
+        ("said", "sends"), [(None, False), ([None], False), ([PrimeMode.ALL], True)]
+    )
+    async def test_a_keyword_choice_sends_old_seasons_only_when_told_to(
+        self,
+        session: AsyncSession,
+        roots: dict[str, Path],
+        said: list[PrimeMode | None] | None,
+        sends: bool,
+    ) -> None:
+        """那張卡存的參數寫著 `all`，但那是當時的預設，不是人選的：決定裡沒說就照現在的規則。"""
+        media, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        user = await admin(session)
+        loops = Loops(factory)
+        card = await card_from_before(session, loops, user, media, route, OLD_KEYWORD)
+
+        view = await press(session, loops, card, user, said)
+
+        assert view.status is ProposalStatus.EXECUTED, view.results
+        assert (FeedItemStatus.PASSED not in await statuses(session)) is sends

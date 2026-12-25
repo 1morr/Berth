@@ -1376,8 +1376,8 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 - 提出時逐列算預覽（`agent._PREVIEWS`）：訂閱只有以作品訂閱一條路（`rss.subscribe`，M5.6 票 09）。伺服器先用作品的名字搜 Mikan（`services.bangumi.match_bangumi`，規則在 `parser.bangumi`）；Mikan 沒有番組、或番組上沒有模型給的那個字幕組時，再讀 nyaa 與 acg.rip 的那一次搜尋（`rss.subscription_offers`，兩個站各先用最可能命中的前兩個名字：acg.rip 中文優先、nyaa 原文與英文優先）。**讀不到 Mikan 不退回關鍵字**：分不出「站上沒有」與「暫時讀不到」，理由照 `feed_unreachable` 交給模型。兩個關鍵字站都讀不到才是 `feed_unreachable`；讀得到而一個字幕組都沒有是 `subgroups_not_found`。
 - 兩條路找到的字幕組一起列，各帶來源（Mikan／nyaa／acg.rip）：Mikan 的照番組頁順序在前，再 nyaa、再 acg.rip（各站照筆數多的在前）。同一個字幕組兩條路都有時兩個都列（訂起來是兩條不一樣的 Feed），預選的是卡片順序上的第一個；Mikan 那一頁已經綁在作品上的字幕組不列（訂了也是 `series_bound`）。
-- **可能不只一季時先選番組**（TMDB 不只一季、對得上的不只一頁、或有一次搜尋讀不到）：選項那一格多 `bangumi`（番組 id、名字、開播日、打不打得開、選了之後預選哪一組），`preselected` 是空的、`required` 是真。字幕組選項的 `key` 是 `mikan:<番組>:<字幕組>`，所以選了字幕組就等於選了番組，不必多一欄；選項蓋掉的參數帶 `bangumi_id`，`rss.subscribe` 照它只讀那一頁（`feed_unreachable` 不改訂別的）。沒帶 `bangumi_id` 而該問的呼叫是 `bangumi_required`，升級前存下的卡也走到它。模型的卡片列沒有 `bangumi_id`。卡片結果多 `bangumi_chosen_on_card`。
-- 關鍵字選項帶第一輪的預設 `first_batch`：可能不只一季的是 `later`。命令的 `first_batch` 沒給時同一個規則。
+- **可能不只一季時先選番組**（確認得了才不問：TMDB 剛好一季、只搜到一頁、名字相等、開播日對得上、每次搜尋都有回應）。名字以作品名開頭、後面還有字的頁（「第2部分」）也列；最多讀 8 頁，沒讀的記名字在 `unlisted`、卡片說出來。第一季那一頁不在清單上時也列關鍵字站：選項那一格多 `bangumi`（番組 id、名字、開播日、打不打得開、選了之後預選哪一組），`preselected` 是空的、`required` 是真。字幕組選項的 `key` 是 `mikan:<番組>:<字幕組>`，所以選了字幕組就等於選了番組，不必多一欄；選項蓋掉的參數帶 `bangumi_id`，`rss.subscribe` 照它只讀那一頁（`feed_unreachable` 不改訂別的）。沒帶 `bangumi_id` 而該問的呼叫是 `bangumi_required`，升級前存下的卡也走到它。模型的卡片列沒有 `bangumi_id`。卡片結果多 `bangumi_chosen_on_card`。
+- 關鍵字選項帶第一輪的預設 `first_batch`：確認得了只有一季的是 `all`，其餘（含 Mikan 上沒有、有一次搜尋讀不到）是 `later`。命令的 `first_batch` 沒給時同一個規則（`bangumi.confirmed_one_season`）；升級前存下的卡寫著 `all`，決定裡沒說第一輪時 `proposals.execute` 不用它。
 - 模型給的在選項裡才預選；選項不只一個或模型給的不在裡面時 `required`，卡片那一列是一排字幕組鍵（名字旁標來源）、沒選不畫確認鍵。卡片結果多 `subgroup_chosen_on_card`。
 - 番組頁一組最多列 15 筆，列滿的選項帶 `at_least`，卡片寫「至少 15 個」。
 - `torrents` 照選項裡最多的那一組：Mikan 是整季、關鍵字是第一批（`titles`）。選 Mikan 那一條按下去當場送整季；選關鍵字那一條列第一批、可以選「只追之後的」（`downloads`）。
