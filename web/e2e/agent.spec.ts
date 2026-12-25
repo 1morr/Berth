@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { CREW, signIn } from './login.ts'
 import { shot } from './shot.ts'
@@ -20,6 +20,15 @@ async function openBlank(page: Page) {
   await expect(panel.getByRole('textbox', { name: '問助理' })).toBeVisible()
   await panel.getByRole('button', { name: '新對話' }).click()
   await expect(panel.getByText(/問 Berth 裡的事/)).toBeVisible()
+}
+
+/**
+ * 這一輪答完了：「停止」換回「送出」。回覆的字先出現、那一輪才結束，中間按 Enter 會被輸入欄擋下、
+ * 那一則就不見了；要接著送下一則時先等它。
+ */
+async function turnDone(panel: Locator) {
+  await expect(panel.getByRole('button', { name: '停止' })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: '送出' })).toBeVisible()
 }
 
 test('側面板問「為什麼沒入庫」得到結論，重新載入之後對話還在', async ({ page }) => {
@@ -297,9 +306,11 @@ test('斜線指令：打 / 給提示，/usage 看用量，/compact 換成摘要�
   await input.fill('SPY×FAMILY 為什麼沒入庫')
   await input.press('Enter')
   await expect(log).toContainText('awaiting_review')
+  await turnDone(panel)
   await input.fill('給我一張圖片')
   await input.press('Enter')
   await expect(panel.getByText('圖片沒有載入')).toBeVisible()
+  await turnDone(panel)
 
   // 打 `/`：輸入欄上方列出七個指令，上下鍵移動。
   await input.fill('/')
