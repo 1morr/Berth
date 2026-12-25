@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 from pathlib import Path
 
@@ -60,6 +61,14 @@ def test_link_text_or_target_name_changes_are_still_missing() -> None:
     removed = ["見 [指南](guide/a.md)。", "[R](../README.md#x)", "[E](https://e.com/a)"]
     changed = ["見 [說明](../guide/a.md)。\n[R](../../README.md#y)\n[E](https://e.com/../a)"]
     assert moved.missing_lines(removed, changed) == removed
+
+
+@pytest.fixture(autouse=True)
+def _own_git_repo(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 從 worktree commit 時 hook 帶著 GIT_DIR / GIT_INDEX_FILE，暫存 repo 跑的 git 繼承了就會改到
+    # 外面的 repo（共用的 .git/config 與 index）。
+    for name in [n for n in os.environ if n.startswith("GIT_")]:
+        monkeypatch.delenv(name)
 
 
 def test_main_exits_1_on_a_lost_line_and_0_when_all_found(
