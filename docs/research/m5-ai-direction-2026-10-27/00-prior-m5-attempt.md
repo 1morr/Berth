@@ -8,7 +8,7 @@
 | --- | --- |
 | `backup/m5-attempt-1-20261024` | 85 個 commit，`c48c54cb`（重排 M5–M7）到 `8529c527`（merge 票 16）。含 `.scratch/m5/issues/` 的票、brief / plan / progress / CONTEXT / PRODUCT 的改動與全部程式碼 |
 | `backup/main-before-reset-20261025` | 上面之後多兩個 revert：`31024a8b`（撤 M5 程式碼，樹回到 `e615860`）、`64e29c23`（再撤規劃 session，樹回到 `5fc0bbc`，v0.3.0） |
-| `bk` | `a56c3ae2`（2026-10-26，revert 之後）：`docs/research/claw-references.md`、`docs/research/ai-provider-and-tools.md` |
+| `bk` | `a56c3ae2`（2026-10-26，revert 之後）：`docs/research/claw-references.md`、`docs/research/ai-provider-and-tools.md`（2026-12-25 併進 main，檔名加上日期 `-2026-10-26`，分支已刪） |
 
 規模（`git diff --shortstat main backup/m5-attempt-1-20261024`）：整體 312 檔、+32,253 / -846。分項：
 

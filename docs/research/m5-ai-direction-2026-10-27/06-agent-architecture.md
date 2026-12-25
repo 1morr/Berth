@@ -18,8 +18,8 @@
 
 repo 內已有三份相關研究，我只讀 `git show`、沒動分支：
 
-- [P1] `bk:docs/research/claw-references.md`（2026-10-26）：nanoclaw、openclaw、pydantic-ai、Claude Agent SDK 對照。本檔對 nanoclaw / openclaw 的原始碼層結論**沿用**，只做現況驗證與補充。
-- [P2] `bk:docs/research/ai-provider-and-tools.md`（2026-10-26）：SDK 版本、模型價格、搜尋工具、MCP client、Discord 長度限制。**沿用**。
+- [P1] `docs/research/claw-references-2026-10-26.md`（2026-10-26）：nanoclaw、openclaw、pydantic-ai、Claude Agent SDK 對照。本檔對 nanoclaw / openclaw 的原始碼層結論**沿用**，只做現況驗證與補充。
+- [P2] `docs/research/ai-provider-and-tools-2026-10-26.md`（2026-10-26）：SDK 版本、模型價格、搜尋工具、MCP client、Discord 長度限制。**沿用**。
 - [P3] `backup/m5-attempt-1-20261024:docs/research/ai-providers.md` 及 `ai-providers/{anthropic,openai-compatible}.md`（2026-10-24）：Anthropic Messages 與 OpenAI 相容格式、串流事件、錯誤、`usage` 欄位。**沿用**，本檔不重查。
 
 我沒有讀那次已撤銷的 M5 實作嘗試的程式碼與撤銷原因，只讀了它的研究檔。
@@ -406,8 +406,8 @@ Berth 只做 FastMCP 掛載、個人 token 認證、skills 文件，使用者用
 
 **本 repo**
 - [55] `/Users/roxy/orca/projects/Berth/docs/design-brief.md` §14、§16.2、§20.23；`docs/plan.md` §11.6–11.8；`web/package.json`；`pyproject.toml`；`berth/services/commands.py`（2026-10-27 讀）
-- [P1] `git show bk:docs/research/claw-references.md`（2026-10-26）
-- [P2] `git show bk:docs/research/ai-provider-and-tools.md`（2026-10-26）
+- [P1] `docs/research/claw-references-2026-10-26.md`（2026-10-26）
+- [P2] `docs/research/ai-provider-and-tools-2026-10-26.md`（2026-10-26）
 - [P3] `git show backup/m5-attempt-1-20261024:docs/research/ai-providers.md` 與 `ai-providers/anthropic.md`、`ai-providers/openai-compatible.md`（2026-10-24）
 
 **claw 類專案**

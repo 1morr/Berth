@@ -8,8 +8,8 @@
 
 | 沿用的事實或設計 | 出處（repo 內，用 `git show` 讀） | 本次驗證 |
 |---|---|---|
-| 價格表、cache 乘數、最低可快取長度、usage 欄位、total input 公式 | `bk:docs/research/ai-provider-and-tools.md` §1.2、§2.1（2026-10-26）；`backup/m5-attempt-1-20261024:docs/research/ai-providers/anthropic.md` | 已對官方 pricing 頁與 prompt caching 頁重驗，數字一致（見 §3.1） |
-| claw 系的失控與注入防護現況（openclaw 的 identical-error x3、loopDetection、外部內容邊界標記、reader agent；nanoclaw 沒有步數或費用上限，靠容器隔離） | `bk:docs/research/claw-references.md` §1.7、§1.8、§2.7、§2.8 | 重驗 openclaw 迴圈偵測頁（§1.2），細節比舊檔多 |
+| 價格表、cache 乘數、最低可快取長度、usage 欄位、total input 公式 | `docs/research/ai-provider-and-tools-2026-10-26.md` §1.2、§2.1（2026-10-26）；`backup/m5-attempt-1-20261024:docs/research/ai-providers/anthropic.md` | 已對官方 pricing 頁與 prompt caching 頁重驗，數字一致（見 §3.1） |
+| claw 系的失控與注入防護現況（openclaw 的 identical-error x3、loopDetection、外部內容邊界標記、reader agent；nanoclaw 沒有步數或費用上限，靠容器隔離） | `docs/research/claw-references-2026-10-26.md` §1.7、§1.8、§2.7、§2.8 | 重驗 openclaw 迴圈偵測頁（§1.2），細節比舊檔多 |
 | 第一次嘗試的「兩條保險絲」：`MAX_TOOL_ROUNDS = 10`、`MAX_OUTPUT_TOKENS = 4096`、provider 失敗停下並說原因；`ai_calls` 表與用量頁；注入的程式檢查 | `backup/m5-attempt-1-20261024:berth/services/assistant.py`、`berth/models/ai_call.py`、`berth/services/ai_usage.py`、`.scratch/m5/usage-page-shape.md`、`docs/plan.md` §11.6 | 讀了程式碼，評論在 §4 |
 
 **本次新查**：OpenAI Agents SDK、LangGraph、Claude Agent SDK 的上限參數現況；Cline / Roo / Strands 的重複呼叫偵測；Anthropic 官方 injection 文件；OWASP LLM01:2025；Simon Willison 的 dual LLM 與 lethal trifecta；CaMeL；Meta Rule of Two；MCP 安全最佳實務與 tool poisoning；markdown 圖片外洩；OpenTelemetry GenAI 現況；Langfuse / Phoenix / OpenLLMetry 的輕重。
@@ -443,7 +443,7 @@ Berth 沒有 shell、沒有 email、沒有任意檔案寫入、沒有瀏覽器�
 - OpenLLMetry Anthropic instrumentation：https://github.com/traceloop/openllmetry/tree/main/packages/opentelemetry-instrumentation-anthropic
 
 **repo 內（用 `git show` 讀，未切分支）**
-- `bk:docs/research/ai-provider-and-tools.md`、`bk:docs/research/claw-references.md`
+- `docs/research/ai-provider-and-tools-2026-10-26.md`、`docs/research/claw-references-2026-10-26.md`
 - `backup/m5-attempt-1-20261024:docs/research/ai-providers/anthropic.md`
 - `backup/m5-attempt-1-20261024:berth/services/assistant.py`、`berth/models/ai_call.py`、`berth/services/ai_calls.py`、`berth/services/ai_usage.py`、`.scratch/m5/usage-page-shape.md`、`.scratch/m5/issues/08-conversation-core-and-side-panel.md`、`docs/plan.md` §11.6、`docs/design-brief.md` §6.10 與 §19 的 2026-10-24 列
 

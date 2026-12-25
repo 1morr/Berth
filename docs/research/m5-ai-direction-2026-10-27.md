@@ -24,7 +24,7 @@
 
 - `backup/m5-attempt-1-20261024`：85 個 commit、20 張票、驗收票 16 做完。內容是把 M5–M7 重排成「接管開關 + 側面板」，實作了命令標記補齊、`Registry`、Anthropic 與 OpenAI 相容兩種 provider（httpx 直打）、`ai_calls` 用量記帳、對話核心（固定工具清單、10 輪上限）、SSE 側面板、結果卡、Proposal 確認卡、RSS 訂閱與搜尋送單兩種寫入工具、用量頁、AI 活動頁。DeepSeek 真 key 兩種格式實跑過；Anthropic 官方端點沒實測。
 - 2026-10-24 兩個 revert 把 main 退回 v0.3.0（`31024a8b`「undo milestone 5 to redo it from its plan」、`64e29c23` 連規劃也退掉）。**撤銷理由沒有寫在任何地方。**
-- `bk`：2026-10-26 寫的 `claw-references.md` 與 `ai-provider-and-tools.md`，傾向 pydantic-ai（deferred tools 的確認形狀）或 Anthropic SDK 薄 loop，不用 Claude Agent SDK。
+- `bk`（2026-12-25 併進 main，分支已刪）：2026-10-26 寫的 `claw-references-2026-10-26.md` 與 `ai-provider-and-tools-2026-10-26.md`，傾向 pydantic-ai（deferred tools 的確認形狀）或 Anthropic SDK 薄 loop，不用 Claude Agent SDK。
 
 這次的研究把它們當成既有資料讀過、沿用其中查證過的事實，並在結論處標出沿用了什麼。**撤銷的理由會影響這次怎麼做，列在拍板清單第 1 條。**
 
