@@ -15,10 +15,10 @@ from __future__ import annotations
 import json
 import os
 import re
-import time
 from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import closing
+from functools import partial
 
 import httpx
 import pytest
@@ -37,6 +37,7 @@ from tests.e2e.harness import (
     Submitted,
     all_jobs,
     berth_client,
+    choose_bundled,
     corpus,
     docker,
     in_container,
@@ -44,6 +45,7 @@ from tests.e2e.harness import (
     ok,
     qbittorrent_webui,
     release_index,
+    start_held,
     wait,
 )
 from tests.e2e.payload import PACKS, STAGING, info_name
@@ -72,7 +74,6 @@ def _healthy(client: httpx.Client) -> bool | None:
 @pytest.fixture(scope="session")
 def berth() -> Iterator[httpx.Client]:
     with berth_client() as client:
-        # 每秒問一次：冷啟動閘門（`configured`）要在外部服務起來之前就開始精靈。
         wait("Berth", 180, lambda: _healthy(client), every=1)
         yield client
 
@@ -81,10 +82,10 @@ def berth() -> Iterator[httpx.Client]:
 def configured(berth: httpx.Client) -> None:
     """精靈六頁，順序照 `api/setup.py`。
 
-    **三個服務頁都選套件內，是冷啟動閘門**（票 06h）：compose 不加 `--wait`，Berth 一回應就開始
-    精靈，這時 Jellyfin 與 Prowlarr 還在啟動（Jellyfin 會回 503、會回不像它自己的東西，票 06g）。
-    選了之後照常每 2 秒重測到連上，**不按「重新測試」**（`restart` 一律是 false）——使用者也不必按。
-    第一輪就全部連上的話，代表這一輪沒有碰到啟動中的那幾秒，閘門等於沒守，所以那樣也算失敗。
+    **三個服務頁都選套件內，是冷啟動閘門**（票 06h）：Jellyfin 與 Prowlarr 的容器在跑，但服務被擋在
+    啟動之前（`compose.yml` 的 `hold-start`）；各自先測到一次「還在啟動」才放行，之後照常每 2 秒
+    重測，走過真的首次啟動（Jellyfin 會回 503、會回不像它自己的東西，票 06g）到連上。規則在
+    `harness.choose_bundled`：不按「重新測試」，沒碰到「還在啟動」就算失敗。
 
     M4 票 15 起不偵測：來源由使用者選（`POST /setup/services/{kind}`），選了才測。頁 1 是擁有者：以
     `ADMIN` 建立套件內 Jellyfin 的管理員並拿到 Berth 的 session；之後的精靈都帶著那張 cookie。
@@ -92,40 +93,18 @@ def configured(berth: httpx.Client) -> None:
     tmdb_key = os.environ.get("TMDB_API_KEY", "").strip()
     assert tmdb_key, "set TMDB_API_KEY: the TMDB page of the wizard is a gate (ticket 02b)"
 
-    started = time.monotonic()
-    rounds: list[list[Json]] = []
+    def cold(kind: str) -> Json:
+        return choose_bundled(berth, kind, release=partial(start_held, kind))
 
-    def connected(kind: str) -> Callable[[], bool | None]:
-        def probe() -> bool | None:
-            services: list[Json] = ok(
-                berth.post(f"/setup/services/{kind}/test", json={"restart": False})
-            )["services"]
-            rounds.append(services)
-            states = ", ".join(
-                f"{row['kind']}={row['origin']}/{row['state']}/{row['reason']}" for row in services
-            )
-            print(f"test +{time.monotonic() - started:5.1f}s {states}")
-            (row,) = [row for row in services if row["kind"] == kind]
-            assert row["state"] in ("ok", "waiting"), row
-            return True if row["state"] == "ok" else None
-
-        return probe
-
-    def choose_bundled(kind: str) -> None:
-        ok(berth.post(f"/setup/services/{kind}", json={"origin": "bundled"}))
-        wait(f"the bundled {kind} to answer", 300, connected(kind), every=2)
-
-    choose_bundled("jellyfin")
+    seen = cold("jellyfin")
     # 畫面上測過的那一台原樣帶回（M4 票 28）。
-    (seen,) = [row for row in rounds[-1] if row["kind"] == "jellyfin"]
     target = {"base_url": seen["base_url"], "server_id": seen["server_id"]}
     owner = ok(berth.post("/setup/owner", json={**target, "username": ADMIN, "password": PASSWORD}))
     assert (owner["owner"], owner["current_step"]) == (ADMIN, 2), owner
     # 擁有者那一刻拿到的就是 Berth 的 session，而且是管理員（brief §11）。
     assert ok(berth.get("/auth/me")) == {"name": ADMIN, "role": "admin"}
-    choose_bundled("qbittorrent")
-    choose_bundled("prowlarr")
-    assert len(rounds) > 3, ("services were already up: the cold start was not exercised", rounds)
+    choose_bundled(berth, "qbittorrent")
+    cold("prowlarr")
 
     jellyfin = ok(berth.post("/setup/jellyfin/bootstrap", timeout=1200))
     failed = [row for row in jellyfin["steps"] if row["status"] == "failed"]
@@ -134,7 +113,7 @@ def configured(berth: httpx.Client) -> None:
     _secure_qbittorrent(berth)
     _move_the_global_save_path()
     _prowlarr_as_existing(berth)
-    choose_bundled("prowlarr")
+    choose_bundled(berth, "prowlarr")
     # 從既有換回套件內是換了一台：既有那一台的「之後再說」不跟過來（M4 票 39）。
     assert ok(berth.get("/setup/indexers"))["skipped"] is False
     ok(berth.post("/setup/indexers/skip", json={"skipped": True}))
@@ -277,7 +256,7 @@ def _complete_in_page_order(berth: httpx.Client) -> None:
 
 @pytest.fixture(scope="session")
 def submitted(berth: httpx.Client, configured: None) -> tuple[Submitted, ...]:
-    # 送單時 Berth 去 `torrents` 那台抓 `.torrent`。compose 不再等它（冷啟動閘門），這裡等。
+    # 送單時 Berth 去 `torrents` 那台抓 `.torrent`。compose 不等它，這裡等。
     def healthy(container: str) -> Callable[[], bool | None]:
         def probe() -> bool | None:
             health = docker("inspect", "--format", "{{.State.Health.Status}}", container)

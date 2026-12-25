@@ -31,9 +31,16 @@ JELLYFIN = f"http://127.0.0.1:{E2E_ENV['JELLYFIN_PORT']}"
 BERTH_CONTAINER = "berth-e2e"
 JELLYFIN_CONTAINER = "berth-e2e-jellyfin"
 QBITTORRENT_CONTAINER = "berth-e2e-qbittorrent"
+PROWLARR_CONTAINER = "berth-e2e-prowlarr"
 TORRENTS_CONTAINER = "berth-e2e-torrents"
 SITES_CONTAINER = "berth-e2e-sites"
 DISCORD_CONTAINER = "berth-e2e-discord"
+
+#: 冷啟動閘門（M6 票 00）：這兩台的容器一起來就停在服務啟動之前（`compose.yml` 的 `hold-start`），
+#: 等 `START_FILE` 出現。放在容器自己的檔案系統根目錄：`/run`、`/tmp` 會在重啟時清掉，後面的測試
+#: 停掉再起來的 Jellyfin 就會又被擋住。
+HELD_CONTAINERS = {"jellyfin": JELLYFIN_CONTAINER, "prowlarr": PROWLARR_CONTAINER}
+START_FILE = "/berth-e2e-start"
 
 ADMIN = "skipper"
 #: 擁有者的 Jellyfin 密碼（精靈第 1 步）。qBittorrent 的介面登入是另一組（`WEB_UI_LOGIN`）。
@@ -93,6 +100,56 @@ def ok(response: httpx.Response) -> Json:
         f"{response.request.method} {response.url}: {response.status_code} {response.text[:600]}"
     )
     return response.json() if response.content else None
+
+
+def start_held(kind: str) -> None:
+    """放行一台被擋住的服務：從這裡開始才是它真的首次啟動。"""
+    in_container("touch", START_FILE, container=HELD_CONTAINERS[kind])
+
+
+def choose_bundled(
+    berth: httpx.Client,
+    kind: str,
+    *,
+    release: Callable[[], None] | None = None,
+    seconds: float = 300,
+    every: float = 2,
+) -> Json:
+    """精靈的一個服務頁：選套件內，照常重測到連上；回最後那一次測試的結果。
+
+    **不按「重新測試」**（`restart` 一律是 false），中間只准 `ok` 或 `waiting`：
+    使用者也只該看到這兩種。
+    給了 `release` 就是冷啟動閘門：放行之前先測一次，那一次必須是「還在啟動」，否則這一輪等於沒守。
+    先後由這裡決定，不看 runner 的快慢（M6 票 00）。
+    """
+    started = time.monotonic()
+
+    def test() -> Json:
+        services = ok(berth.post(f"/setup/services/{kind}/test", json={"restart": False}))[
+            "services"
+        ]
+        (row,) = [row for row in services if row["kind"] == kind]
+        print(
+            f"test +{time.monotonic() - started:5.1f}s "
+            f"{kind}={row['origin']}/{row['state']}/{row['reason']}"
+        )
+        assert row["state"] in ("ok", "waiting"), row
+        return row
+
+    def connected() -> Json | None:
+        row = test()
+        return row if row["state"] == "ok" else None
+
+    ok(berth.post(f"/setup/services/{kind}", json={"origin": "bundled"}))
+    if release is not None:
+        row = test()
+        assert row["state"] == "waiting", (
+            f"{kind} was already up: the cold start was not exercised",
+            row,
+        )
+        release()
+        print(f"test +{time.monotonic() - started:5.1f}s {kind} released")
+    return wait(f"the bundled {kind} to answer", seconds, connected, every=every)
 
 
 def all_jobs(berth: httpx.Client) -> list[Json]:

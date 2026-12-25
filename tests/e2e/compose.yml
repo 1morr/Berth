@@ -3,8 +3,9 @@
 #
 #   uv run --env-file .env python -m tests.e2e.stack    # 起、測、拆一次走完（docs/development/e2e.md〈e2e〉）
 #
-# **不要加 `--wait`**：fixture 要從服務還在啟動時開始偵測（冷啟動，M3 票 06h），等全部健康才開跑
-# 的話 `conftest.py` 的第一個斷言就紅。`stack.py` 起完立刻跑 pytest。
+# **冷啟動閘門**（M3 票 06h、M6 票 00）：Jellyfin 與 Prowlarr 的容器會起來，但停在服務啟動之前（下面的
+# `hold-start`），等測試看到一次「還在啟動」才放行（`harness.choose_bundled`）。所以**不要加
+# `--wait`**：這兩台在放行之前不會健康，`up` 會一直等到失敗。
 #
 # **相對路徑相對於第一個檔案所在的 deploy/**，不是這個檔案：compose 把多個 -f 合併成同一個專案。
 #
@@ -23,6 +24,18 @@ networks:
       config: !override
         - subnet: 10.231.0.0/16
           ip_range: 10.231.1.0/24
+
+configs:
+  # linuxserver 的映像在服務啟動之前跑 `/custom-cont-init.d` 的腳本，跑完才往下走（產品的
+  # `qbittorrent-preseed` 是同一個機制）。容器要先在：沒起的容器主機名解不到，Berth 說的是「沒有部署」，
+  # 不是「還在啟動」。擋在這裡，放行之後走的就是服務自己完整的首次啟動。檔名同 `harness.START_FILE`；
+  # 放行過就一直在，之後 `docker stop` 再 `start` 不會又被擋住。
+  hold-start:
+    content: |
+      #!/usr/bin/env bash
+      echo "[berth-e2e] holding the service until the wizard has seen it starting"
+      until [[ -e /berth-e2e-start ]]; do sleep 0.2; done
+      echo "[berth-e2e] released"
 
 services:
   berth:
@@ -60,11 +73,16 @@ services:
 
   jellyfin:
     container_name: berth-e2e-jellyfin
+    configs: &hold-start
+      - source: hold-start
+        target: /custom-cont-init.d/99-hold-start.sh
+        mode: 0555
     volumes:
       - jellyfin-config:/config
 
   prowlarr:
     container_name: berth-e2e-prowlarr
+    configs: *hold-start
     volumes:
       - prowlarr-config:/config
 
@@ -87,8 +105,8 @@ services:
     # 不讓 uid 1000 鏈接別人擁有的檔案。
     user: "1000:1000"
     # 不寫 `depends_on: berth: service_healthy`：那會讓 `up -d` 卡到 Berth 的第一次健康檢查
-    # （30 秒）才回來，測試開始時外部服務早就起來了。空的 /data 要先由 Berth 的入口腳本接手
-    # 擁有者，所以 payload.py 自己等 Berth 回應了才開始寫（`wait_for_berth`）。
+    # （30 秒）才回來，白等。空的 /data 要先由 Berth 的入口腳本接手擁有者，所以 payload.py 自己等
+    # Berth 回應了才開始寫（`wait_for_berth`）。
     command: [python, /e2e/payload.py]
     volumes:
       - ${DATA_ROOT}:/data
