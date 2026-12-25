@@ -919,6 +919,24 @@ describe('ConfirmCard', () => {
       ])
     })
 
+    it('says "at least" only for a subgroup whose list on the page is full', async () => {
+      const proposal = seasons()
+      const [ask] = proposal.preview.subgroups
+      ask!.options[1] = { ...ask!.options[1]!, releases: 15, at_least: true }
+      const section = await shown(proposal)
+      const user = userEvent.setup()
+
+      await user.click(section.getByRole('button', { name: /第二季那一頁/ }))
+      expect(section.getByRole('button', { name: /^ANi/ })).toHaveTextContent('3 筆 · 最近')
+      expect(section.getByText(/會送出整季：3 個 torrent/)).toBeInTheDocument()
+
+      await user.click(section.getByRole('button', { name: /^LoliHouse/ }))
+      expect(section.getByRole('button', { name: /^LoliHouse/ })).toHaveTextContent(
+        '至少 15 筆 · 最近',
+      )
+      expect(section.getByText(/會送出整季：至少 15 個 torrent/)).toBeInTheDocument()
+    })
+
     it('changing to a season without the suggested subgroup waits for a subgroup', async () => {
       const section = await shown(seasons())
       const user = userEvent.setup()

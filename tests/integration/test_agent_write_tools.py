@@ -425,6 +425,21 @@ class TestWhatACardSends:
         assert sent(factory) == []
         assert feeds(client) == []
 
+    def test_a_full_bangumi_page_makes_the_count_a_lower_bound(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        """番組頁一組最多列 15 筆，單一 feed 是整季：列滿的那一組卡片要說「至少」。"""
+        bangumi(factory, {583: 14, 584: 15})
+        searching(factory, (3310, "间谍过家家"))
+
+        proposal = self.subscribe(client, script)
+
+        [ask] = proposal["preview"]["subgroups"]
+        assert [(one["releases"], one["at_least"]) for one in ask["options"]] == [
+            (14, False),
+            (15, True),
+        ]
+
     def test_with_more_subgroups_it_counts_the_biggest_one_could_pick(
         self, client: TestClient, script: Script, factory: FakeClientFactory
     ) -> None:

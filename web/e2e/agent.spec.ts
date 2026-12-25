@@ -406,6 +406,15 @@ test('以作品訂閱：先選是哪一季才能確認，Mikan 那一季送整�
   await seasons.scrollIntoViewIfNeeded()
   await shot(page, 'subscribe-work')
 
+  // 第一季的北宇治字幕组有 25 集，番組頁只列 15 筆：卡片說「至少」，不說成確切的數字。
+  await seasons.getByRole('button').nth(2).click()
+  const full = card.getByRole('button', { name: /^北宇治字幕组/ })
+  await expect(full).toContainText('至少 15 筆')
+  await full.click()
+  await expect(card).toContainText('會送出整季：至少 15 個 torrent')
+  await expectNoHorizontalScroll(page)
+  await shot(page, 'subscribe-work-at-least')
+
   // 鍵盤選第三季，再選 LoliHouse：只有那一頁的字幕組，整季 5 集。
   await seasons.getByRole('button').first().focus()
   await page.keyboard.press('Enter')

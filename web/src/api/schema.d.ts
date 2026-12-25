@@ -7223,6 +7223,11 @@ export interface components {
             /** Bangumi Id */
             bangumi_id?: number | null;
             first_batch?: components["schemas"]["PrimeMode"] | null;
+            /**
+             * At Least
+             * @default false
+             */
+            at_least?: boolean;
         };
         /** SubgroupOut */
         SubgroupOut: {

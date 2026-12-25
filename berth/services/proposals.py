@@ -157,6 +157,8 @@ class SubgroupOption:
     bangumi_id: int | None = None
     #: 選了它時第一輪的預設（以作品訂閱的關鍵字選項）；其餘與 0.5.1 以前存的卡是 `None`。
     first_batch: PrimeMode | None = None
+    #: `releases` 只是下限（番組頁列滿了），卡片說「至少」。0.5.1 以前存的卡沒有這一格。
+    at_least: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -959,8 +961,9 @@ def _subgroup_ask(ask: dict[str, Any] | None) -> SubgroupAsk | None:
                 arguments=option["arguments"],
                 kind=FeedKind(option["kind"]) if option.get("kind") else None,
                 term=option.get("term", ""),
-                # 0.5.1 以前存的卡沒有這兩格與下面的 `bangumi`。
+                # 0.5.1 以前存的卡沒有這三格與下面的 `bangumi`。
                 bangumi_id=option.get("bangumi_id"),
+                at_least=option.get("at_least", False),
                 first_batch=(
                     PrimeMode(option["first_batch"]) if option.get("first_batch") else None
                 ),

@@ -286,6 +286,11 @@ class _BangumiHits(HTMLParser):
             self._bangumi = None
 
 
+#: 番組頁上一個字幕組最多列幾筆發佈；單一 feed 才是整季。2026-12-25 對真站量的：番組 1433 的
+#: 字幕組 16 頁上 15 筆、feed 有 100 筆（docs/research/facts-metadata-parsing.md §20.29）。
+PAGE_RELEASE_LIMIT = 15
+
+
 @dataclass(frozen=True, slots=True)
 class Subgroup:
     """番組頁上的一個字幕組：`subgroupid` 與畫面上讓人挑的幾格。"""
@@ -298,6 +303,11 @@ class Subgroup:
     releases: int
     #: 最新的那一筆發佈名：看得出語言、解析度。沒有是空字串。
     latest: str
+
+    @property
+    def at_least(self) -> bool:
+        """頁上列滿了：`releases` 只是下限，feed 上可能更多。"""
+        return self.releases >= PAGE_RELEASE_LIMIT
 
 
 _SUBGROUP_CLASS = re.compile(r"^subgroup-(\d+)$")

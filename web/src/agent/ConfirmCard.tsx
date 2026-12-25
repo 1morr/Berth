@@ -1236,7 +1236,10 @@ function mikanSends(
   picked: SubgroupOption | null,
   torrents: number | null | undefined,
 ): string {
-  if (picked !== null) return i18n.t('agent.card.wholeSeason', { count: picked.releases })
+  if (picked !== null)
+    return i18n.t(picked.at_least ? 'agent.card.wholeSeasonAtLeast' : 'agent.card.wholeSeason', {
+      count: picked.releases,
+    })
   if (ask !== null) return i18n.t('agent.card.wholeSeasonPick')
   return typeof torrents === 'number'
     ? i18n.t('agent.card.wholeSeason', { count: torrents })

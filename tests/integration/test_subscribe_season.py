@@ -354,6 +354,7 @@ async def card_from_before(
     for option in ask["options"]:
         option.pop("bangumi_id")
         option.pop("first_batch")
+        option.pop("at_least")
     row.preview_json = preview
     # 0.5.1 存的參數也沒有番組，第一輪是當時的預設。
     row.arguments_json = [
@@ -397,6 +398,7 @@ class TestACardFromBeforeTheUpgrade:
         [listed] = await proposals.list_proposals(session, user_id=user.id, role=user.role)
         [ask] = listed.preview.subgroups
         assert ask is not None and ask.bangumi == ()
+        assert [one.at_least for one in ask.options] == [False]
 
         view = await press(session, loops, card, user)
 

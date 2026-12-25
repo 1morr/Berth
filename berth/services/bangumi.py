@@ -38,6 +38,8 @@ class SubgroupView:
     name: str
     updated: date | None
     releases: int
+    #: 番組頁列滿了，`releases` 只是下限（`mikan.PAGE_RELEASE_LIMIT`）。
+    at_least: bool
     latest: str
     #: 這一組的 RSS Series 已經綁在哪一部作品上；沒綁（或還沒長出來）是 `None`。
     bound_to: str | None
@@ -225,6 +227,7 @@ async def _view(
                 name=group.name,
                 updated=group.updated,
                 releases=group.releases,
+                at_least=group.at_least,
                 latest=group.latest,
                 bound_to=bound.get(group.id),
                 feed_url=mikan.bangumi_feed_url(bangumi_id, group.id),

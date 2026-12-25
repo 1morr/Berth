@@ -1379,6 +1379,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 - **可能不只一季時先選番組**（TMDB 不只一季、對得上的不只一頁、或有一次搜尋讀不到）：選項那一格多 `bangumi`（番組 id、名字、開播日、打不打得開、選了之後預選哪一組），`preselected` 是空的、`required` 是真。字幕組選項的 `key` 是 `mikan:<番組>:<字幕組>`，所以選了字幕組就等於選了番組，不必多一欄；選項蓋掉的參數帶 `bangumi_id`，`rss.subscribe` 照它只讀那一頁（`feed_unreachable` 不改訂別的）。沒帶 `bangumi_id` 而該問的呼叫是 `bangumi_required`，升級前存下的卡也走到它。模型的卡片列沒有 `bangumi_id`。卡片結果多 `bangumi_chosen_on_card`。
 - 關鍵字選項帶第一輪的預設 `first_batch`：可能不只一季的是 `later`。命令的 `first_batch` 沒給時同一個規則。
 - 模型給的在選項裡才預選；選項不只一個或模型給的不在裡面時 `required`，卡片那一列是一排字幕組鍵（名字旁標來源）、沒選不畫確認鍵。卡片結果多 `subgroup_chosen_on_card`。
+- 番組頁一組最多列 15 筆，列滿的選項帶 `at_least`，卡片寫「至少 15 個」。
 - `torrents` 照選項裡最多的那一組：Mikan 是整季、關鍵字是第一批（`titles`）。選 Mikan 那一條按下去當場送整季；選關鍵字那一條列第一批、可以選「只追之後的」（`downloads`）。
 - 同一步算這部作品現有的訂閱（`rss.list_subscriptions`；加 Feed 只看得出 Mikan 單一 feed 的番組：`rss.subscriptions_of_feed_url`），存進 `existing`，卡片說出來、結果多 `existing_subscriptions`。
 

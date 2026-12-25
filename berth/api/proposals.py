@@ -100,6 +100,8 @@ class SubgroupOptionOut(BaseModel):
     bangumi_id: int | None = None
     #: 選了它時第一輪的預設；只有以作品訂閱的關鍵字選項有，升級前存的卡是 `null`。
     first_batch: PrimeMode | None = None
+    #: `releases` 只是下限：番組頁列滿了，送出的可能更多。升級前存的卡是 `false`。
+    at_least: bool = False
 
 
 class BangumiOptionOut(BaseModel):

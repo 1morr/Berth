@@ -3644,6 +3644,8 @@ const zhHant = {
       subgroup: '字幕組',
       releases_one: '{{count}} 筆 · 最近 {{updated}}',
       releases_other: '{{count}} 筆 · 最近 {{updated}}',
+      releasesAtLeast_one: '至少 {{count}} 筆 · 最近 {{updated}}',
+      releasesAtLeast_other: '至少 {{count}} 筆 · 最近 {{updated}}',
       boundHere: '已經訂閱在這部作品上',
       boundElsewhere: '已經綁在另一部作品上（{{id}}）',
       // 整季一律補（M4 票 78）：補幾集要讀了單一 feed 才知道，鍵上不說總數。
@@ -4206,6 +4208,11 @@ const zhHant = {
       // 訂閱 Mikan：整季一律補，按下去就送（單一 feed 上的筆數是上限，已經有的不再送）。
       wholeSeason_one: '會送出整季：{{count}} 個 torrent，按下確認就送，不經第一批確認。',
       wholeSeason_other: '會送出整季：{{count}} 個 torrent，按下確認就送，不經第一批確認。',
+      // 番組頁一組最多列 15 筆：列滿時只知道下限。
+      wholeSeasonAtLeast_one:
+        '會送出整季：至少 {{count}} 個 torrent（Mikan 番組頁只列到這裡，實際可能多很多），按下確認就送，不經第一批確認。',
+      wholeSeasonAtLeast_other:
+        '會送出整季：至少 {{count}} 個 torrent（Mikan 番組頁只列到這裡，實際可能多很多），按下確認就送，不經第一批確認。',
       wholeSeasonUnknown:
         '會送出整季，按下確認就送、不經第一批確認；現在讀不到 Mikan，數量要送出時才知道。',
       wholeSeasonPick: '會送出整季，按下確認就送、不經第一批確認；選了字幕組就知道幾個。',
@@ -8160,6 +8167,8 @@ const en: Translations<typeof zhHant> = {
       subgroup: 'Fansub group',
       releases_one: '{{count}} release · latest {{updated}}',
       releases_other: '{{count}} releases · latest {{updated}}',
+      releasesAtLeast_one: 'At least {{count}} release · latest {{updated}}',
+      releasesAtLeast_other: 'At least {{count}} releases · latest {{updated}}',
       boundHere: 'Already subscribed for this title',
       boundElsewhere: 'Already bound to another title ({{id}})',
       season:
@@ -8721,6 +8730,10 @@ const en: Translations<typeof zhHant> = {
         'The whole season: {{count}} torrent, sent as soon as you confirm, with no first-batch check.',
       wholeSeason_other:
         'The whole season: {{count}} torrents, sent as soon as you confirm, with no first-batch check.',
+      wholeSeasonAtLeast_one:
+        'The whole season: at least {{count}} torrent (the Mikan page lists no more, so there may be many more), sent as soon as you confirm, with no first-batch check.',
+      wholeSeasonAtLeast_other:
+        'The whole season: at least {{count}} torrents (the Mikan page lists no more, so there may be many more), sent as soon as you confirm, with no first-batch check.',
       wholeSeasonUnknown:
         'The whole season, sent as soon as you confirm, with no first-batch check. Mikan cannot be read right now, so how many is known only when it is sent.',
       wholeSeasonPick:

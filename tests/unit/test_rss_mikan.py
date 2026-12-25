@@ -283,5 +283,18 @@ class TestSubgroups:
         assert found[202].updated == date(2026, 7, 8)
         assert found[202].releases == 3
 
+    @pytest.mark.parametrize(("listed", "at_least"), [(14, False), (15, True)])
+    def test_a_full_table_may_be_hiding_older_releases(self, listed: int, at_least: bool) -> None:
+        """番組頁一組最多列 15 筆：列滿了，筆數就只是下限。"""
+        rows = "".join(f'<a class="magnet-link-wrap">{one}</a>' for one in range(listed))
+        page = (
+            '<a class="subgroup-name subgroup-16">G</a>'
+            f'<div class="subgroup-text" id="16">{rows}</div>'
+        )
+
+        [group] = subgroups(page)
+
+        assert (group.releases, group.at_least) == (listed, at_least)
+
     def test_a_page_without_a_subgroup_list_gives_nothing(self) -> None:
         assert subgroups("<html></html>") == ()

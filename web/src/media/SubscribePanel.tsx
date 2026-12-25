@@ -395,7 +395,10 @@ export function SubgroupLine({
   group,
   source,
 }: {
-  group: Pick<Subgroup, 'name' | 'releases' | 'updated' | 'latest'>
+  group: Pick<Subgroup, 'name' | 'releases' | 'updated' | 'latest'> & {
+    /** 筆數只是下限（番組頁列滿了）；確認卡的選項才帶。 */
+    at_least?: boolean
+  }
   /** 這一個是哪一個站找到的（M5.6 票 09）：以作品訂閱的卡上兩條路都有，卡片照它標。 */
   source?: string
 }) {
@@ -410,7 +413,10 @@ export function SubgroupLine({
         <span className="value wrap-anywhere">{group.name}</span>
         {source ? <span className="label text-ink-dim">{source}</span> : null}
         <span className="text-xs text-ink-dim">
-          {t('rss.subscribe.releases', { count: group.releases, updated })}
+          {t(group.at_least ? 'rss.subscribe.releasesAtLeast' : 'rss.subscribe.releases', {
+            count: group.releases,
+            updated,
+          })}
         </span>
       </span>
       {group.latest && (

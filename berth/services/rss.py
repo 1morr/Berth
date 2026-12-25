@@ -2740,6 +2740,8 @@ class SubscriptionOffer:
     bound_to: str | None = None
     #: 這一組在哪一頁番組上；關鍵字站是 `None`。核准時照它讀那一頁，不再用名字重找。
     bangumi_id: int | None = None
+    #: `releases` 只是下限（番組頁列滿了）；關鍵字站一律是確切的。
+    at_least: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -2812,6 +2814,7 @@ def _mikan_offers(view: BangumiView) -> list[SubscriptionOffer]:
             subgroup_id=group.id,
             bound_to=group.bound_to,
             bangumi_id=view.id,
+            at_least=group.at_least,
         )
         for group in view.subgroups
     ]

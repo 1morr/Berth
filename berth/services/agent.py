@@ -694,6 +694,7 @@ def _offer_option(offer: SubscriptionOffer, first_batch: PrimeMode) -> SubgroupO
         kind=offer.kind,
         term=offer.term,
         bangumi_id=offer.bangumi_id,
+        at_least=offer.at_least,
         first_batch=first_batch if keyword else None,
     )
 

@@ -98,7 +98,7 @@ from berth.adapters.qbittorrent.fake import FakeQbittorrentClient
 from berth.adapters.rss import FeedFetcher, acgrip
 from berth.adapters.rss.client import HttpFeedFetcher
 from berth.adapters.rss.fake import FakeFeedFetcher
-from berth.adapters.rss.mikan import bangumi_feed_url, bangumi_url, parse_feed
+from berth.adapters.rss.mikan import PAGE_RELEASE_LIMIT, bangumi_feed_url, bangumi_url, parse_feed
 from berth.adapters.rss.mikan import bangumi_feed_url as mikan_feed_url
 from berth.adapters.rss.mikan import search_url as mikan_search_url
 from berth.adapters.tmdb import (
@@ -2339,7 +2339,7 @@ SPY_BANGUMI: dict[int, tuple[str, str, dict[int, tuple[str, int]]]] = {
     3310: (
         "SPY×FAMILY",
         "4/9/2022",
-        {583: ("Berth-Demo", 3), 584: ("LoliHouse", 12), 611: ("北宇治字幕组", 6)},
+        {583: ("Berth-Demo", 3), 584: ("LoliHouse", 12), 611: ("北宇治字幕组", 25)},
     ),
     3420: ("SPY×FAMILY 第二季", "10/7/2023", {584: ("LoliHouse", 12), 611: ("北宇治字幕组", 12)}),
     3712: ("SPY×FAMILY 第三季", "10/4/2025", {583: ("Berth-Demo", 4), 584: ("LoliHouse", 5)}),
@@ -2410,7 +2410,8 @@ def _spy_bangumi_page(bangumi: int) -> bytes:
             f'<div class="subgroup-text" id="{group}">'
             + "".join(
                 f'<a class="magnet-link-wrap">{escape(_spy_release(name, episode, bangumi))}</a>'
-                for episode in range(releases, 0, -1)
+                # 真的番組頁一組最多列這麼多筆，整季在單一 feed。
+                for episode in range(releases, max(releases - PAGE_RELEASE_LIMIT, 0), -1)
             )
             + "</div>"
             for group, (name, releases) in groups.items()
