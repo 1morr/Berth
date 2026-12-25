@@ -31,8 +31,8 @@ jobs:
 
       - run: uv sync --locked
 
-      # 與本機同一條指令（docs/development/e2e.md〈e2e〉）：拆掉殘留 → build → `up`（**不加 `--wait`**，冷啟動
-      # 閘門，票 06h）→ pytest → 失敗時印容器狀態與 log → 一定 `down --volumes`（`tests/e2e/stack.py`）。
+      # 與本機同一條指令（docs/development/e2e.md〈e2e〉）：拆掉殘留 → build → `up`（**不加 `--wait`**：Jellyfin
+      # 與 Prowlarr 由測試放行才啟動，冷啟動閘門）→ pytest → 失敗時印容器狀態與 log → 一定 `down --volumes`（`tests/e2e/stack.py`）。
       - run: uv run python -m tests.e2e.stack
         env:
           # 精靈 TMDB 那一頁是閘門（票 02b）：沒有一把驗得過的 key，走不到建 Route。

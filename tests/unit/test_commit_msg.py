@@ -77,7 +77,11 @@ def test_body_and_blank_lines_do_not_matter() -> None:
     assert check.problems(check.subject_of(bad))
 
 
-def test_main_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_exit_codes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 合併途中 pre-commit 也會跑這一條：外面的 repo 有沒有 MERGE_HEAD 不能影響結果。
+    monkeypatch.setattr(check, "merging", lambda: False)
     good = tmp_path / "good"
     good.write_text("fix: ok\n", encoding="utf-8")
     bad = tmp_path / "bad"

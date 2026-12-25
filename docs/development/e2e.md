@@ -54,9 +54,11 @@ uv run --env-file .env python -m tests.e2e.stack -k m3 # 多給的參數原樣�
 - **不 `pull`**：`lscr.io/linuxserver/*` 的 tag 與試跑環境共用，拉新的會讓試跑環境下一次 `up -d` 換 image。
   本機用的是已經有的那一份；要對新版跑，先在試跑環境那邊自己 `docker compose pull`。CI 的 runner 每次都是空的，
   拉到的就是最新的。
-- **不加 `--wait`，`up` 完馬上跑測試**：這是冷啟動閘門（票 06h）。精靈在 Jellyfin 與 Prowlarr 還在啟動時就開始，
-  三個服務頁都選套件內，各自照常每 2 秒重測到連上（頁 1 連上之後成立擁有者），都不按「重新測試」；測一輪就全部連上的話
-  測試會失敗，因為那一輪沒碰到啟動中的那幾秒。所以 `up` 之前先 `build`，不要讓 `up` 之後還有東西要等（缺的 image `up` 會先拉完才啟動任何容器）。
+- **冷啟動閘門**（M3 票 06h、M6 票 00）：精靈要在 Jellyfin 與 Prowlarr 還在啟動時就開始，照常重測到連上，不按「重新測試」。
+  先後由測試決定，不看機器快慢：這兩台的容器跟著 `up` 起來，但 `compose.yml` 的 `hold-start` 腳本把服務擋在啟動之前；
+  `harness.choose_bundled` 選套件內、先測到一次「還在啟動」，才在容器裡寫 `/berth-e2e-start` 放行，之後每 2 秒重測，走過服務真的
+  首次啟動。放行之前就連得上、中間出現 `ok` 與 `waiting` 以外的狀態、等不到，都算失敗。不要給 `up` 加 `--wait`：放行之前這兩台不會健康。
+  手動 `up` 這一套來看的話，要自己 `docker exec berth-e2e-jellyfin touch /berth-e2e-start`（Prowlarr 同）。
 - 精靈那一段也守著 M4 之後的行為：頁 2 先送一組 qBittorrent 不收的密碼（停在頁 2、說得出被拒），qBittorrent
   的全域預設儲存路徑被改到別處之後建 Route 與送單照常（Berth 不寫也不看全域偏好），完成前停掉 qBittorrent
   並收回頁 4 的「之後再說」——完成照頁序先送回頁 2、再送回頁 4。頁 4 先把套件內那一台當成既有接：錯的 key 是

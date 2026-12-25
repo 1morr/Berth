@@ -1,8 +1,8 @@
 """e2e 那一整套 compose 的起停（M4 票 34）：`uv run --env-file .env python -m tests.e2e.stack`。
 
 一條指令走完 docs/development/e2e.md〈e2e〉那一串：先拆掉上一輪留下的 → build →
-`up`（不加 `--wait`，冷啟動閘門）→ `pytest -m e2e tests/e2e` → 失敗時印出容器狀態與 log →
-不論結果都 `down --volumes`。
+`up`（不加 `--wait`：Jellyfin 與 Prowlarr 等測試放行才啟動，冷啟動閘門）→
+`pytest -m e2e tests/e2e` → 失敗時印出容器狀態與 log → 不論結果都 `down --volumes`。
 多給的參數原樣交給 pytest（`-k`、`-x`）。
 
 **與同一台機器上的試跑環境並存**：專案名、容器名、網路與子網在 `compose.yml` 換掉，host port 與
@@ -78,9 +78,10 @@ def main(pytest_args: Sequence[str], caller: Mapping[str, str]) -> int:
     # 精靈走完就不能再走一遍：上一輪中斷時留下的容器與 volume 先拆掉。
     compose("down", "--volumes", "--remove-orphans")
     try:
-        # 先 build，`up` 才是所有容器同時從零啟動（冷啟動閘門，票 06h）；缺的 image `up` 會先
-        # 拉完才啟動任何一個。**不 `pull`**：`lscr.io/linuxserver/*` 的 tag 是試跑環境共用的，
-        # 拉新的會讓它下一次 `up -d` 換 image（票 34 實測，連釘住的 Jellyfin tag 也有重建）。
+        # 不加 `--wait`：Jellyfin 與 Prowlarr 停在服務啟動之前，要測試看到「還在啟動」才放行（冷啟動
+        # 閘門，`harness.choose_bundled`），在那之前不會健康。
+        # **不 `pull`**：`lscr.io/linuxserver/*` 的 tag 是試跑環境共用的，拉新的會讓它
+        # 下一次 `up -d` 換 image（票 34 實測，連釘住的 Jellyfin tag 也有重建）。
         if compose("build") or compose("up", "--detach"):
             explain()
             return 1
