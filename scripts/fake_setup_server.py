@@ -2012,9 +2012,9 @@ def agent_scenario() -> Scenario:
     「加這個 RSS：<網址>」出一張加 Feed 的卡，
     「上網找網址直接加」拿一個不是使用者打的網址去加、被擋下（票 14）。說「provider 壞了」
     （`provider down`）時替身回 HTTP 503，連續 5 次就讓斷路器暫停 15 分鐘（票 22）。
-    「從 Mikan 訂閱 SPY×FAMILY」出一張 Mikan 訂閱卡，番組頁上三個字幕組讓人選；「在 acg.rip 訂閱
-    SPY×FAMILY」出一張關鍵字訂閱卡，列出每個字幕組的第一批（票 26，`SPY_BANGUMI_PAGE`、
-    `SPY_ACGRIP`）。問「評價」（`reviews`）時用伺服器端的 `web_search` 搜一次再答（M5.5 票 03，
+    「訂閱 SPY×FAMILY」出一張以作品訂閱的卡：先選是哪一季的番組，再選字幕組，或改用 acg.rip 的關鍵字
+    搜尋（`SPY_BANGUMI`、`SPY_ACGRIP`）。
+    問「評價」（`reviews`）時用伺服器端的 `web_search` 搜一次再答（M5.5 票 03，
     `WEB_SEARCH_RESULTS`）。說「想一想」（`think it over`）時先回一段多行的推理再答（M5.5 票 16，
     `THOUGHT_ZH`、`THOUGHT_EN`）。說「推理被拒」（`reasoning refused`）時替身回服務拒絕
     `output_config.effort` 的 400（M5.5 票 17）。其餘一律說它只演這幾件事。

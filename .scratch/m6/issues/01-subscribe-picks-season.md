@@ -30,3 +30,53 @@
 - [ ] 全部檢查、pytest、vitest 綠；完整修法的 CHANGELOG 已收成下一版；tag 與 push 已問過使用者
 
 ## Comments
+
+### 第 0 步「先止血」（2026-12-25，在 commit 04cc6664 上驗；之後只改了演練替身的 docstring 與本票）
+
+第 1–5 步的完整修法還沒做，`Status:` 不改；驗收第 1 條還缺發版（tag 與 push 由協調者問），所以先不勾。
+
+**做法**
+
+- `services.bangumi.match_bangumi` 不再替人挑：TMDB 不只一季（特別篇不算）、名字對得上的番組不只一頁、或有一次搜尋讀不到時，把每一頁都交出去。只有一季一頁時流程照舊。
+- 卡片的字幕組選項多了 `bangumi`（番組名、開播日、打不打得開）。先選是哪一季，再列那一頁的字幕組；什麼都不預選，沒選就不畫確認鍵，伺服器也擋（`subgroup_required`）。
+- 選項的 `key` 是 `mikan:<番組>:<字幕組>`，核准時 `rss.subscribe` 收 `bangumi_id`、只讀那一頁。沒有加資料表欄位。
+- 直接叫命令而該問卻沒帶番組是新的拒絕 `bangumi_required`。模型的卡片列（`WorkSubscriptionRow`）沒有這一格，給了連卡都不出。
+- **關鍵字站那條路查過，會送出舊季**：搜尋詞是不帶季名的作品名，第一批又預設全部下載（改之前 `TestTheKeywordRoute` 紅在舊集變成 `downloaded`）。可能不只一季時改成預設「只追之後的」，要下載列出的那幾筆得自己選。
+
+**證據**
+
+- 測試：`tests/integration/test_subscribe_season.py`（兩個情境、讀不到、關鍵字站、舊卡）、`test_agent_write_tools.py::TestWhichSeasonOnTheCard`（卡片、預覽後站上變動、模型不能帶番組）、`ConfirmCard.test.tsx`（鍵盤、選項念得出來）、`web/e2e/agent.spec.ts`「以作品訂閱」（1280 與 390）。
+- 畫面在 [`01-subscribe-picks-season/`](01-subscribe-picks-season/)：`before-*` 是同一份替身資料在舊程式上的樣子（只列 2022 年那一季的字幕組，沒說是哪一季）、`after-unpicked-*` 沒選時沒有確認鍵、`after-picked-*` 選好之後。
+- 真的 Mikan 與 TMDB，只讀跑一次卡片預覽用的 `rss.subscription_offers`（暫時資料庫，沒有設 qBittorrent、沒有按確認；括號是番組頁上列的筆數）：
+
+```text
+tv:73223 黑色五葉草: TMDB seasons S0 2016-11-27, S1 2017-10-03 (170), S2 2026-10-03 (26)
+asks which season: True
+  bangumi 4074 黑色五叶草 第二季 premiere 2026-10-03: Kirara Fantasia(15), 沸班亚马制作组(15), NEO·QSW(13), ANi(12), 生肉/不明字幕(2), Nix-Raws(11)
+  bangumi 1433 黑色五叶草 premiere 2017-10-03: 动漫花园(15), 生肉/不明字幕(6), 八重樱字幕组(15), 追新番字幕组(15), 极影字幕社(15)
+tv:209867 葬送的芙莉蓮: TMDB seasons S0 2023-10-11, S1 2023-09-29 (38)
+asks which season: True
+  bangumi 3821 葬送的芙莉莲 第二季 premiere 2026-01-16: 19 subgroups（LoliHouse(10)、ANi(10)、喵萌奶茶屋(15)……）
+  bangumi 3141 葬送的芙莉莲: 番組頁 404，列出來、選不了
+```
+
+全部檢查：`pre-commit run --all-files` 全過；`pytest -n 5` 6006 passed、1 skipped；`pnpm -C web test` 2465 passed；`pnpm -C web e2e` 102 passed、1 skipped。
+
+e2e 第一輪有兩條紅（`agent`「斜線指令」、`rss-subscribe`「詳情頁訂閱」），單獨跑兩次與整套重跑一次都過。兩條都是 spec 原有的時序洞，當時機器負載約 30：前者在上一輪回覆收尾之前就按 Enter；後者的按鈕名沒加 `exact`，搜尋結果先回來就對到 9 顆。這一輪沒改它們。
+
+**留給下一輪**
+
+- 卡片「會送出整季：N 個」照番組頁數，而番組頁每組最多列 15 筆：1433 的字幕組 16 頁上 15 筆、feed 有 100 筆。數字偏低是 0.5.1 就有的，這一輪沒動；選到舊季時實際送出的會比卡片說的多。
+- 只有一季一頁、但那一頁是《芙莉蓮》這種併季作品的第一季時（Mikan 還沒開第二頁）照舊不問。
+- 名字帶篇章名的頁（拆掉季名後不相等）不算對得上，不會出現在清單上；卡片請人按拒絕。
+
+決定：要不要問用三個條件：TMDB 不只一季、對得上的番組不只一頁、或有一次搜尋讀不到（可能藏著另一頁）（Agent 定）
+決定：搜尋列著但番組頁打不開的一季照樣列出來、選不了，不讓整張卡失敗；每一頁都打不開才是 `feed_unreachable`（Agent 定）
+決定：選番組不另加決定欄位，字幕組選項的 `key` 帶番組 id，所以不改資料表（Agent 定）
+決定：升級前存下的卡按下去時該問的作品一律拒絕（`bangumi_required`），請助理重新提一張；一季一頁的照常訂（Agent 定）
+決定：舊卡上選關鍵字站的，畫面預設改成「只追之後的」：分不出有沒有舊季，照收得回來的那一邊（Agent 定）
+決定：關鍵字站不擋下，只把可能不只一季的作品的第一輪預設改成只追之後的，現有的由人自己選（Agent 定）
+變更：Fixed｜以作品訂閱｜作品不只一季時，確認卡先問要訂哪一季，不再自己挑到第一季而下載整批舊集
+變更：Fixed｜以作品訂閱｜按下確認訂到的就是卡片上選的那一頁番組；那一頁讀不到就說讀不到，不改訂別的
+變更：Changed｜以作品訂閱｜可能不只一季的作品改用 nyaa、acg.rip 訂閱時，預設只追之後的，不先下載搜到的舊集
+Session 紀錄：2026-12-25 做第 0 步止血：訂閱先問是哪一季、核准照番組 id 走，關鍵字站預設只追之後的；完整修法還沒做
