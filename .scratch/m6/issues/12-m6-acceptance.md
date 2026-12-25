@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent
 
-**Blocked by:** 01–11
+**Blocked by:** 00–11
 
 **讀:** spec〈驗收〉〈共同規則〉；各票的 Comments；`docs/progress.md`〈寫法與封存〉；`docs/development.md`〈全部檢查〉〈e2e〉〈前端 e2e〉
 

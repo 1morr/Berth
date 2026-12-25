@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent
 
-**Blocked by:** None (can start immediately)
+**Blocked by:** 00
 
 **讀:** spec〈範圍〉M5.6 遺留第 1 點、〈共同規則〉；brief §20.29、§15〈從 Media 頁訂閱〉；`docs/research/agent-slimming-2026-11-06.md` §8〈已知缺陷〉；M5.6 票 08 的 Comments（`match_bangumi` 的設計）；plan §6〈agent〉
 
