@@ -83,8 +83,8 @@ from berth.services.events import EventHub, ProposalSignal
 from berth.services.executor import CommandRefusal, CommandRefusedError, Executor
 from berth.services.media import RouteOffer, route_offer
 from berth.services.registry import CommandSpec, Verdict, commands, dry_run, public_arguments
-from berth.services.rss import SubscriptionRef
 from berth.services.search import HeldEpisode
+from berth.services.subscriptions import SubscriptionRef
 
 logger = logging.getLogger(__name__)
 

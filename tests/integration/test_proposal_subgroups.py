@@ -32,7 +32,7 @@ from berth.services.proposals import (
     SubgroupAsk,
     SubgroupOption,
 )
-from berth.services.rss import SubscriptionRef
+from berth.services.subscriptions import SubscriptionRef
 from tests.integration.arrange import factory_for
 from tests.integration.test_command_dry_run import harbour
 from tests.integration.test_executor import Loops

@@ -1,0 +1,226 @@
+[
+  {
+    "command": "rss.subscribe",
+    "arguments": [
+      {
+        "bangumi_id": null,
+        "first_batch": "later",
+        "kind": null,
+        "media_id": "tv:262000",
+        "route_id": 1,
+        "subgroup": "LoliHouse",
+        "term": ""
+      }
+    ],
+    "arguments_hash": "3658862d19ead67b7c62f3b477a5c5e4a246e49c2d4380e1008fd82c82cd550b",
+    "preview": {
+      "checked": [
+        true
+      ],
+      "effect": "reversible",
+      "existing": [
+        [
+          {
+            "feed_id": 9,
+            "kind": "nyaa",
+            "media_id": "tv:262000",
+            "name": "Kimi",
+            "subgroup": "ANi",
+            "title": "Kimi"
+          }
+        ]
+      ],
+      "external_fields": [
+        []
+      ],
+      "first_batch": [
+        true
+      ],
+      "flags": [
+        "downloads"
+      ],
+      "held": [],
+      "held_back": 0,
+      "routes": [
+        null
+      ],
+      "single_routes": [
+        {
+          "id": 1,
+          "name": "Anime"
+        }
+      ],
+      "subgroups": [
+        {
+          "bangumi": [],
+          "options": [
+            {
+              "arguments": {
+                "bangumi_id": 4009,
+                "kind": "mikan",
+                "subgroup": "LoliHouse"
+              },
+              "at_least": false,
+              "bangumi_id": 4009,
+              "key": "mikan:4009:370",
+              "kind": "mikan",
+              "latest": "[LoliHouse] Kimi - 12",
+              "name": "LoliHouse",
+              "releases": 12,
+              "term": "",
+              "titles": [],
+              "updated": null
+            }
+          ],
+          "preselected": "mikan:4009:370",
+          "required": true,
+          "unlisted": []
+        }
+      ],
+      "torrents": []
+    }
+  },
+  {
+    "command": "rss.subscribe_mikan",
+    "arguments": [
+      {
+        "bangumi_id": 4009,
+        "media_id": "tv:262000",
+        "name": "",
+        "route_id": 1,
+        "subgroup_id": 370,
+        "subgroup_name": ""
+      }
+    ],
+    "arguments_hash": "1fb1d7cfe20794fc5b418c2a3a7d063011f1d807048b3e5a7eaa7290c310b018",
+    "preview": {
+      "checked": [
+        true
+      ],
+      "effect": "reversible",
+      "existing": [
+        []
+      ],
+      "external_fields": [
+        []
+      ],
+      "first_batch": [],
+      "flags": [
+        "downloads"
+      ],
+      "held": [],
+      "held_back": 0,
+      "routes": [
+        null
+      ],
+      "single_routes": [
+        {
+          "id": 1,
+          "name": "Anime"
+        }
+      ],
+      "subgroups": [
+        null
+      ],
+      "torrents": []
+    }
+  },
+  {
+    "command": "rss.subscribe_search",
+    "arguments": [
+      {
+        "first_batch": "later",
+        "kind": "acgrip",
+        "media_id": "tv:262000",
+        "route_id": 1,
+        "subgroup": "ANi",
+        "term": "Kimi ga Shinu made Koi wo Shitai"
+      }
+    ],
+    "arguments_hash": "b0fd7b7d4b90b2608eae2f79343c2f6808a84ffea1fe33d9d9d808b9ca90a22c",
+    "preview": {
+      "checked": [
+        true
+      ],
+      "effect": "reversible",
+      "existing": [
+        [
+          {
+            "feed_id": 9,
+            "kind": "nyaa",
+            "media_id": "tv:262000",
+            "name": "Kimi",
+            "subgroup": "ANi",
+            "title": "Kimi"
+          }
+        ]
+      ],
+      "external_fields": [
+        []
+      ],
+      "first_batch": [
+        true
+      ],
+      "flags": [
+        "downloads"
+      ],
+      "held": [],
+      "held_back": 0,
+      "routes": [
+        null
+      ],
+      "single_routes": [
+        {
+          "id": 1,
+          "name": "Anime"
+        }
+      ],
+      "subgroups": [
+        {
+          "bangumi": [],
+          "options": [
+            {
+              "arguments": {
+                "subgroup": "ANi"
+              },
+              "at_least": false,
+              "bangumi_id": null,
+              "key": "ANi",
+              "kind": null,
+              "latest": "[ANi] Kimi - 02 [1080P]",
+              "name": "ANi",
+              "releases": 2,
+              "term": "",
+              "titles": [
+                "[ANi] Kimi - 02 [1080P]",
+                "[ANi] Kimi - 01 [1080P]"
+              ],
+              "updated": null
+            },
+            {
+              "arguments": {
+                "subgroup": "黒ネズミたち"
+              },
+              "at_least": false,
+              "bangumi_id": null,
+              "key": "黒ネズミたち",
+              "kind": null,
+              "latest": "[黒ネズミたち] Kimi - 02 (CR 1920x1080)",
+              "name": "黒ネズミたち",
+              "releases": 1,
+              "term": "",
+              "titles": [
+                "[黒ネズミたち] Kimi - 02 (CR 1920x1080)"
+              ],
+              "updated": null
+            }
+          ],
+          "preselected": "ANi",
+          "required": true,
+          "unlisted": []
+        }
+      ],
+      "torrents": []
+    }
+  }
+]

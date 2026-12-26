@@ -65,7 +65,7 @@ from berth.models import (
     RssSeries,
     Setting,
 )
-from berth.services import rss
+from berth.services import subscriptions
 from berth.services.agent import CARD_ABOUT
 from berth.services.agent_tools import TOOLS, tool_name
 from berth.services.commands import Effect
@@ -553,7 +553,7 @@ class TestTorrentsNobodyAskedFor:
             factory.rss_.pages[mikan.search_url(term)] = (
                 FIXTURES / "http" / "mikan" / "home-search.none.html"
             ).read_bytes()
-        factory.rss_.pages[rss._search_url(FeedKind.NYAA, "SPY x FAMILY")] = keyword_page(
+        factory.rss_.pages[subscriptions._search_url(FeedKind.NYAA, "SPY x FAMILY")] = keyword_page(
             ["[ANi] SPY×FAMILY - 02 [1080P]", "[ANi] SPY×FAMILY - 01 [1080P]"]
         )
         script.steps = [

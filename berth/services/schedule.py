@@ -50,8 +50,8 @@ from berth.services.commands import Effect, command
 from berth.services.discover import image_base, poster_url
 from berth.services.inventory import episodes_of
 from berth.services.keeping_up import late_by_work
-from berth.services.rss import subscribed_media
 from berth.services.settings import read_settings
+from berth.services.subscriptions import subscribed_media
 from berth.services.tmdb import credential, tmdb_problem
 
 #: 記多久（spec 說 6–24 小時）。取下限：季初 TMDB 一天裡會補建好幾集，記一整天就一整天看不到。

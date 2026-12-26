@@ -44,8 +44,8 @@ from berth.parser.overdue import LateEpisode, OverdueJob, Watch, watch_overdue
 from berth.services.commands import Effect, Flag, command
 from berth.services.inventory import episodes_of
 from berth.services.issues import covered_jobs
-from berth.services.rss import subscribed_media
 from berth.services.settings import read_settings
+from berth.services.subscriptions import subscribed_media
 from berth.services.why_not import account_missing, claims_by_episode
 
 #: 不會自己好的結論：還沒過門檻也排進「要你動手」（下載停滯另外看 `stalled`）。

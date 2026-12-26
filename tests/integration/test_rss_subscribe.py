@@ -39,19 +39,21 @@ from berth.domain import (
 )
 from berth.models import Media, Route, RssFeed, RssSeries, User
 from berth.parser import release
-from berth.services import rss as rss_service
+from berth.services import subscriptions
 from berth.services.rss import (
-    ExcludedCount,
     FeedView,
     RssRejectedError,
     bind_series,
     list_feeds,
     list_series,
-    list_subscriptions,
     poll_feed,
     preview_feed,
-    search_subgroups,
     set_feed_routes,
+)
+from berth.services.subscriptions import (
+    ExcludedCount,
+    list_subscriptions,
+    search_subgroups,
     subscribe_mikan,
     subscribe_search,
     subscriptions_of_feed_url,
@@ -426,13 +428,13 @@ class TestSearchFeed:
         檢查與寫入之間沒有網路，替身插不進去，所以在中間那一步（算 Feed 的兩格 Route）碰面。
         """
         meeting = Meeting()
-        routes_of = rss_service._subscribed_routes
+        routes_of = subscriptions._subscribed_routes
 
         async def met(*args: Any, **kwargs: Any) -> Any:  # `Any`：原樣轉給被包住的那一支
             await meeting.arrive()
             return await routes_of(*args, **kwargs)
 
-        monkeypatch.setattr(rss_service, "_subscribed_routes", met)
+        monkeypatch.setattr(subscriptions, "_subscribed_routes", met)
         media, route, factory = await harbour(session, roots)
         user_id = await skipper(session)
         factory.rss_.pages[acgrip.search_url(TERM)] = ACGRIP_FEED

@@ -30,7 +30,7 @@ from types import ModuleType
 import pytest
 
 import berth.services
-from berth.services.commands import CommandMark, Effect, Flag, mark_of
+from berth.services.commands import CommandMark, Effect, Flag, group_of, mark_of
 
 _PACKAGE = "berth.services."
 
@@ -40,10 +40,6 @@ def service_modules() -> list[ModuleType]:
         importlib.import_module(_PACKAGE + found.name)
         for found in pkgutil.iter_modules(berth.services.__path__)
     ]
-
-
-def short(module: ModuleType) -> str:
-    return module.__name__.removeprefix(_PACKAGE)
 
 
 def is_async_def(value: object) -> bool:
@@ -68,7 +64,7 @@ def violations(modules: Iterable[ModuleType]) -> list[str]:
     """兩條規則不成立的每一處，一行一處。空的就是守住了。"""
     modules = list(modules)
     marked = {
-        f"{short(module)}.{name}": mark
+        f"{group_of(module)}.{name}": mark
         for module in modules
         for name, function in commands_of(module).items()
         if (mark := mark_of(function)) is not None
@@ -79,10 +75,10 @@ def violations(modules: Iterable[ModuleType]) -> list[str]:
         if mark.inverse is not None and mark.inverse not in marked
     ]
     found += [
-        f"{short(module)}.{name}: public command without a mark"
+        f"{group_of(module)}.{name}: public command without a mark"
         for module in modules
         for name in commands_of(module)
-        if f"{short(module)}.{name}" not in marked
+        if f"{group_of(module)}.{name}" not in marked
     ]
     return found
 
@@ -298,8 +294,12 @@ class TestTheServices:
 
     @pytest.mark.parametrize(("name", "expected"), list(NAMED.items()), ids=list(NAMED))
     def test_a_named_command_is_marked_as_decided(self, name: str, expected: CommandMark) -> None:
-        module, function = name.split(".")
-        found = getattr(importlib.import_module(_PACKAGE + module), function)
+        group, function = name.split(".")
+        [found] = [
+            commands[function]
+            for module in service_modules()
+            if group_of(module) == group and function in (commands := commands_of(module))
+        ]
         assert mark_of(found) == expected
 
 

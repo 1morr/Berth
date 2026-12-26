@@ -27,9 +27,10 @@ from berth.domain import (
 )
 from berth.models import Job, Media, Route, RssSeries
 from berth.parser.bangumi import names
-from berth.services import rss as rss_service
+from berth.services import subscriptions
 from berth.services.bangumi import MAX_SEARCH_TERMS, match_bangumi
-from berth.services.rss import RssRejectedError, Subscription
+from berth.services.rss import RssRejectedError
+from berth.services.subscriptions import Subscription
 from tests.conftest import FIXTURES
 from tests.integration.factories import FakeClientFactory
 from tests.integration.test_rss import KIMI_ID, NOW, harbour, kimi_snapshot
@@ -238,7 +239,7 @@ class TestSubscribing:
         """核准之後建的 Feed、Series 與補到的整季，和 `subscribe_mikan` 建的一樣。"""
         media, route, factory = await kimi_setup(session, roots)
 
-        done = await rss_service.subscribe(
+        done = await subscriptions.subscribe(
             session,
             factory,
             media_id=media.id,
@@ -273,7 +274,7 @@ class TestSubscribing:
         media, route, factory = await kimi_setup(session, roots)
 
         with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscribe(
+            await subscriptions.subscribe(
                 session,
                 factory,
                 media_id=media.id,
@@ -343,7 +344,7 @@ class TestFallingBackToKeywordSources:
         no_bangumi(factory)
         serve_keywords(factory)
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [
             (offer.kind, offer.term, offer.name, offer.releases) for offer in offers.offers
@@ -360,7 +361,7 @@ class TestFallingBackToKeywordSources:
         media, _, factory = await kimi_setup(session, roots)
         serve_keywords(factory)
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "黒ネズミたち")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "黒ネズミたち")
 
         kinds = [offer.kind for offer in offers.offers]
         assert kinds[0] is FeedKind.MIKAN and kinds[-1] is FeedKind.ACGRIP
@@ -373,7 +374,7 @@ class TestFallingBackToKeywordSources:
     ) -> None:
         media, _, factory = await kimi_setup(session, roots)
 
-        await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert not any(
             url.startswith((nyaa.search_url(""), acgrip.search_url("")))
@@ -390,7 +391,7 @@ class TestFallingBackToKeywordSources:
         serve_keywords(factory)
 
         with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscription_offers(session, factory, media.id, "ANi")
+            await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
         assert not any(url.startswith(nyaa.search_url("")) for url in factory.rss_.requested)
@@ -406,7 +407,7 @@ class TestFallingBackToKeywordSources:
             factory.rss_.pages[acgrip.search_url(term)] = keyword_feed([])
 
         with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscription_offers(session, factory, media.id, "ANi")
+            await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert refused.value.reason is RssRefusal.SUBGROUPS_NOT_FOUND
 
@@ -417,7 +418,7 @@ class TestFallingBackToKeywordSources:
         no_bangumi(factory)
 
         with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscription_offers(session, factory, media.id, "ANi")
+            await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
@@ -432,7 +433,7 @@ class TestFallingBackToKeywordSources:
         mouse_torrents(factory)
         user_id = await skipper(session)
 
-        await rss_service.subscribe(
+        await subscriptions.subscribe(
             session,
             factory,
             media_id=media.id,
@@ -461,7 +462,7 @@ class TestFallingBackToKeywordSources:
         mouse_torrents(factory)
         user_id = await skipper(session)
 
-        await rss_service.subscribe(
+        await subscriptions.subscribe(
             session,
             factory,
             media_id=media.id,
