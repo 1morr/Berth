@@ -1,5 +1,5 @@
 ---
-status: todo
+status: review
 phase: 11
 feature: RSS 訂閱
 ---
