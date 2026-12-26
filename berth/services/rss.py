@@ -27,7 +27,7 @@ Job 已經在了、或另一筆已經送過）→ 帳本已有同 Media / 季 / 
 **新 Feed 的第一輪預覽**（brief §15「補舊集」最後一句、票 11）：搜尋類 feed（Nyaa、acg.rip）第一輪就
 帶著幾個月的歷史，所以 `primed_at` 還是 `NULL` 的 Feed 一筆都不送——照樣寫 Item、長 Series、看排除
 條件，停在預覽（`preview_feed`）等使用者選「全部下載」或「只追之後的」（`prime_feed`）。擋在送單
-那一頭（`_submit_waiting` 只看選過的 Feed），所以輪詢、綁定、自動綁定三條送單的路一起擋住。Mikan
+那一頭（`submit_waiting` 只看選過的 Feed），所以輪詢、綁定、自動綁定三條送單的路一起擋住。Mikan
 聚合 feed 只有最近的集數，加的那一刻就寫 `primed_at`。
 
 **補舊集與每日補漏**（brief §15「補舊集」、票 12）：Mikan 的 RSS Series 綁定那一刻讀它的單一 feed
@@ -35,7 +35,11 @@ Job 已經在了、或另一筆已經送過）→ 帳本已有同 Media / 季 / 
 聚合 Feed 時再讀一次（`_backfill_due`），接住停機期間被聚合 feed 捲掉的集數；完結之後再補最後
 一次就停（M4 票 116）。補下來的**寫成那個聚合 Feed 的 Item**：`(feed_id, guid)` 去重（Mikan 的
 guid 是 info hash，聚合 feed 之後帶到同一集認得出見過）、同樣看三層排除條件、同樣由
-`_submit_waiting` 送出——不另開一條送單的路。綁定一律補，沒有不補的選項（brief §15、M4 票 78）。
+`submit_waiting` 送出——不另開一條送單的路。綁定一律補，沒有不補的選項（brief §15、M4 票 78）。
+
+**訂閱在 `services.subscriptions`**（票 347）：它匯入本模組，本模組不匯入它。`bind_in_round`、
+`prime_after_read`、`backfill`、`submit_waiting` 這幾支標 `INTERNAL` 的公開函式是給它用的，收 ORM 列
+或呼叫端那一輪，不進登錄表。
 """
 
 from __future__ import annotations
@@ -165,7 +169,8 @@ _rounds: dict[int, asyncio.Future[PollOutcome | None]] = {}
 
 #: 正在訂閱、選了「只追之後的」的 Feed（`_subscribe_search`）：第一輪綁上別的 Feed 先長出的
 #: RSS Series 時，它等著的舊集略過、不送。放在這裡而不當參數傳，背景 poller 剛好先輪到它也成立。
-_only_later: set[int] = set()
+#: **暫時的**：票 324 換成資料庫欄位。除了 `services.subscriptions`，別的模組不准用。
+only_later: set[int] = set()
 
 #: 綁好的 Mikan RSS Series 多久讀一次單一 feed 補漏（plan §3.2）。實際的間隔再加上聚合 Feed 的
 #: 輪詢間隔：補漏是輪到那個 Feed 時順手做的。
@@ -500,7 +505,7 @@ async def add_feed(
     assert kind is not None  # `_can_add_feed` 擋過認不得的網址
     rules = _normalized_rules(exclusions)
     row = RssFeed(
-        name=name.strip() or _default_name(url),
+        name=name.strip() or default_name(url),
         url=url,
         kind=kind,
         interval_sec=interval_sec,
@@ -533,7 +538,7 @@ async def set_feed_interval(session: AsyncSession, feed_id: int, interval_sec: i
     _check_interval(interval_sec)
     row.interval_sec = interval_sec
     await session.commit()
-    return await _feed_view_of(session, feed_id)
+    return await feed_view_of(session, feed_id)
 
 
 @command(Effect.REVERSIBLE, flags={Flag.SETTINGS, Flag.DOWNLOADS})
@@ -570,7 +575,7 @@ async def set_feed_routes(
         movie=movie_route_id if MediaKind.MOVIE in kinds else None,
     )
     await _check_routes(session, chosen, kinds)
-    _set_routes(row, chosen)
+    set_routes(row, chosen)
     await session.commit()
     bound = submitted = 0
     moment = now or utcnow()
@@ -586,7 +591,7 @@ async def set_feed_routes(
                 bound += 1
                 submitted += sent
     return FeedRoutesOutcome(
-        feed=await _feed_view_of(session, feed_id), bound=bound, submitted=submitted
+        feed=await feed_view_of(session, feed_id), bound=bound, submitted=submitted
     )
 
 
@@ -600,7 +605,7 @@ async def _check_routes(
     for kind in kinds:
         route_id = routes.of(kind)
         if route_id is None:
-            if await _routes_for(session, kind):
+            if await routes_for(session, kind):
                 raise RssRejectedError(RssRefusal.ROUTE_REQUIRED, kind.value)
             continue
         route = await session.get(Route, route_id)
@@ -698,7 +703,7 @@ async def _bind_to_feed_route(
     kept = tuple(one for one in before if one.code is not BindReasonCode.ROUTE_AMBIGUOUS)
     await _note(session, series_id, (*kept, ground), candidates)
     try:
-        bound = await _bind(
+        bound = await bind_in_round(
             session,
             factory,
             series_id,
@@ -749,7 +754,7 @@ async def delete_feed(session: AsyncSession, feed_id: int) -> int:
     return int(items or 0)
 
 
-def _default_name(url: str) -> str:
+def default_name(url: str) -> str:
     host = urlsplit(url).hostname
     return host.removeprefix("www.") if host else url
 
@@ -864,10 +869,11 @@ async def prime_feed(
         polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
         if polled.failed:
             raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
-    return await _prime(session, factory, feed_id, mode=mode, user_id=user_id, now=now)
+    return await prime_after_read(session, factory, feed_id, mode=mode, user_id=user_id, now=now)
 
 
-async def _prime(
+@command(Effect.IRREVERSIBLE, flags={Flag.INTERNAL, Flag.DOWNLOADS})
+async def prime_after_read(
     session: AsyncSession,
     factory: ServiceClientFactory,
     feed_id: int,
@@ -876,7 +882,11 @@ async def _prime(
     user_id: int | None,
     now: datetime | None,
 ) -> PrimeOutcome:
-    """`prime_feed` 讀完之後的那一半：寫下 `primed_at`，現有的送出或略過。"""
+    """只給本模組與 `services.subscriptions` 叫：呼叫端剛讀過這個 Feed，這裡不再讀；人在 RSS 頁選
+    第一輪用 `prime_feed`。
+
+    `prime_feed` 讀完之後的那一半：寫下 `primed_at`，現有的送出或略過。
+    """
     won = await session.execute(
         update(RssFeed)
         .where(RssFeed.id == feed_id, RssFeed.primed_at.is_(None))
@@ -899,7 +909,7 @@ async def _prime(
     submitted = unsent = 0
     if mode is PrimeMode.ALL:
         async with download_round(session, presser=user_id, now=now or utcnow()) as batch:
-            submitted = await _submit_waiting(session, factory, RssItem.feed_id == feed_id, batch)
+            submitted = await submit_waiting(session, factory, RssItem.feed_id == feed_id, batch)
             unsent = batch.unsent
     excluded = await session.scalar(
         select(func.count())
@@ -907,7 +917,7 @@ async def _prime(
         .where(RssItem.feed_id == feed_id, RssItem.status == FeedItemStatus.EXCLUDED)
     )
     return PrimeOutcome(
-        feed=await _feed_view_of(session, feed_id),
+        feed=await feed_view_of(session, feed_id),
         submitted=submitted,
         passed=passed,
         excluded=int(excluded or 0),
@@ -1077,7 +1087,7 @@ async def _poll_round(
     finally:
         await fetcher.aclose()
     await _backfill_due(session, factory, feed_id, moment)
-    submitted += await _submit_waiting(session, factory, RssItem.feed_id == feed_id, batch)
+    submitted += await submit_waiting(session, factory, RssItem.feed_id == feed_id, batch)
     return PollOutcome(
         items=items, series=len(grown), bound=bound, submitted=submitted, unsent=batch.unsent
     )
@@ -1254,7 +1264,8 @@ async def _series(session: AsyncSession, key: str, item: FeedItem) -> tuple[RssS
 # --- 補舊集 -------------------------------------------------------------
 
 
-async def _home_feed(session: AsyncSession, series: RssSeries) -> RssFeed | None:
+@command(Effect.READ, flags={Flag.INTERNAL})
+async def home_feed(session: AsyncSession, series: RssSeries) -> RssFeed | None:
     """補下來的 Item 寫在哪一個 Feed 底下：最早帶到這個 RSS Series、還在的那一個 Mikan Feed。
 
     綁定與每日補漏認同一個，所以一集只在一個 Feed 底下補一次。不是 Mikan 的 RSS Series（沒有單一
@@ -1275,7 +1286,7 @@ async def _home_feed(session: AsyncSession, series: RssSeries) -> RssFeed | None
 async def _read_season(factory: ServiceClientFactory, series: RssSeries) -> mikan.SingleFeed | str:
     """讀這個 Mikan RSS Series 的單一 feed（整季）。讀不到回原文（英文）。
 
-    **只打網路、不寫**（plan §3.3）：呼叫的一方在改任何東西之前讀它，讀完再交給 `_backfill` 寫。
+    **只打網路、不寫**（plan §3.3）：呼叫的一方在改任何東西之前讀它，讀完再交給 `backfill` 寫。
     """
     assert series.mikan_bangumi_id is not None and series.mikan_subgroup_id is not None
     url = mikan.bangumi_feed_url(series.mikan_bangumi_id, series.mikan_subgroup_id)
@@ -1292,7 +1303,8 @@ async def _read_season(factory: ServiceClientFactory, series: RssSeries) -> mika
         await fetcher.aclose()
 
 
-async def _backfill(
+@command(Effect.REVERSIBLE, flags={Flag.INTERNAL})
+async def backfill(
     session: AsyncSession,
     home: RssFeed,
     series: RssSeries,
@@ -1321,7 +1333,7 @@ async def _backfill_due(
 
     讀不到的那一個記在這個 Feed 的 `backfill_error`、`backfilled_at` 不動，下一輪再試；一個讀不到
     不拖累其他的。該補的都讀到了（或沒有該補的）就清掉那一欄：讀不到的那一個每一輪都還在該補的
-    清單上。補下來的由 `poll_feed` 最後那一次 `_submit_waiting` 送出。
+    清單上。補下來的由 `poll_feed` 最後那一次 `submit_waiting` 送出。
     """
     feed = await session.get(RssFeed, feed_id)
     assert feed is not None
@@ -1341,20 +1353,21 @@ async def _backfill_due(
     )
     failures: list[str] = []
     for series in list(due):
-        home = await _home_feed(session, series)
+        home = await home_feed(session, series)
         if home is None or home.id != feed_id or await _backfill_settled(session, series, moment):
             continue
         season = await _read_season(factory, series)
         if isinstance(season, str):
             failures.append(f"backfill {series.key}: {season}")
             continue
-        await _backfill(session, feed, series, season, moment)
+        await backfill(session, feed, series, season, moment)
         await session.commit()
     _note_backfill(feed, "; ".join(failures), moment)
     await session.commit()
 
 
-async def _submit_waiting(
+@command(Effect.REVERSIBLE, flags={Flag.INTERNAL, Flag.DOWNLOADS})
+async def submit_waiting(
     session: AsyncSession,
     factory: ServiceClientFactory,
     scope: ColumnElement[bool],
@@ -1397,7 +1410,7 @@ async def release_item(
     逐筆、人按的例外，不違反「只往前看」：那一條防的是改規則時批次放回。照 Sonarr 互動搜尋的
     「照樣下載」：理由看得到，仍可以逐筆送。
 
-    走 `_submit_waiting` 同一支 `_submit`（`trigger = rss`、帶 RSS Series id），送單時的去重照常：
+    走 `submit_waiting` 同一支 `_submit`（`trigger = rss`、帶 RSS Series id），送單時的去重照常：
     同一個 torrent 已送過、帳本已有就成 `duplicate`。**送不出就留在 `excluded`**，帶著送單那一頭的
     原文（`error`）；不放回 `matched` 等下一輪——下次改規則時 `_rescreen` 不看已排除的，也不另記
     「人放行過」。
@@ -1685,7 +1698,7 @@ async def set_series_overdue_days(
         raise RssRejectedError(RssRefusal.SERIES_MISSING, str(series_id))
     row.overdue_days = days
     await session.commit()
-    return await _series_view(session, row)
+    return await series_view(session, row)
 
 
 # --- 排除條件 -----------------------------------------------------------
@@ -1732,7 +1745,7 @@ async def set_feed_exclusions(
     row.exclude_json = list(_normalized_rules(rules))
     await session.commit()
     await _rescreen(session, RssItem.feed_id == feed_id)
-    return await _feed_view_of(session, feed_id)
+    return await feed_view_of(session, feed_id)
 
 
 @command(Effect.REVERSIBLE, flags={Flag.SETTINGS})
@@ -1746,7 +1759,7 @@ async def set_series_exclusions(
     row.exclude_json = list(_normalized_rules(rules))
     await session.commit()
     await _rescreen(session, RssItem.series_id == series_id)
-    return await _series_view(session, row)
+    return await series_view(session, row)
 
 
 def _normalized_rules(rules: Sequence[str]) -> tuple[str, ...]:
@@ -1792,7 +1805,7 @@ def _dump(skip: SkipReason | None) -> dict[str, Any] | None:
     return skip.model_dump(mode="json") if skip is not None else None
 
 
-def _skip_of(row: RssItem) -> SkipReason | None:
+def skip_of(row: RssItem) -> SkipReason | None:
     return SkipReason.model_validate(row.skip_json) if row.skip_json is not None else None
 
 
@@ -1819,7 +1832,7 @@ async def _prebind(
     if route_id is None:
         return None
     try:
-        bound = await _bind(
+        bound = await bind_in_round(
             session,
             factory,
             series_id,
@@ -1828,7 +1841,7 @@ async def _prebind(
             bound_by=label_of(feed.user_id),
             moment=moment,
             batch=batch,
-            skip_held=feed_id in _only_later,
+            skip_held=feed_id in only_later,
         )
     except RssRejectedError as refusal:
         logger.info(
@@ -1942,7 +1955,7 @@ async def _auto_bind(
         clues, subgroup = await _clues(pages, series)
         # 番組頁已經抓了：名字順手記下（RSS 頁的來源那一格，M4 票 13）。先寫完再去問 TMDB——
         # 握著寫交易打網路會鎖住整個資料庫（M4 票 01）。
-        await _remember_names(session, series_id, clues.title, subgroup)
+        await remember_names(session, series_id, clues.title, subgroup)
         shots, missed = await _candidates(session, factory, clues)
     except _LookupError as failed:
         logger.info("rss series lookup failed", extra={"series": series_id, "error": str(failed)})
@@ -1964,7 +1977,7 @@ async def _auto_bind(
     if verdict.media is None:
         await _note(session, series_id, verdict.reasons, ids)
         return None
-    routes = await _routes_for(session, verdict.media.kind)
+    routes = await routes_for(session, verdict.media.kind)
     kind = verdict.media.kind
     feed_route = KindRoutes.of_feed(feed).of(kind) if kind in _route_kinds(feed) else None
     chosen = _chosen_route(routes, feed_route)
@@ -1975,7 +1988,7 @@ async def _auto_bind(
     await _note(session, series_id, (*verdict.reasons, ground), ids)
     try:
         # 自動綁定照預設補舊集（brief §15）。
-        bound = await _bind(
+        bound = await bind_in_round(
             session,
             factory,
             series_id,
@@ -2056,7 +2069,8 @@ async def _clues(pages: _ShowPages, series: RssSeries) -> tuple[SeriesClues, str
     return clues, subgroup
 
 
-async def _remember_names(
+@command(Effect.REVERSIBLE, flags={Flag.INTERNAL})
+async def remember_names(
     session: AsyncSession, series_id: int, bangumi: str, subgroup: str
 ) -> None:
     """記下 Mikan 的番組名與字幕組名（M4 票 13）。讀不到的那一格不蓋掉已經有的。"""
@@ -2112,7 +2126,8 @@ def _tmdb_miss(detail: str, problem: TmdbProblem | None) -> _LookupError:
     return _LookupError(detail, site=_TMDB_SITE, transient=transient)
 
 
-async def _routes_for(session: AsyncSession, kind: MediaKind) -> list[Route]:
+@command(Effect.READ, flags={Flag.INTERNAL})
+async def routes_for(session: AsyncSession, kind: MediaKind) -> list[Route]:
     """收得下這種作品的啟用中 Route，照名稱排（理由的參數照這個順序列）。"""
     rows = await session.scalars(
         select(Route)
@@ -2177,7 +2192,7 @@ async def list_series(
     # 第一批在問什麼一次問完（`first_batch.asks` 收一串 id），不逐列各問一次。
     asked = await first_batch_asks(session, [row.id for row in rows if not row.confirmed])
     moment = now or utcnow()
-    return tuple([await _series_view(session, row, asked=asked, now=moment) for row in rows])
+    return tuple([await series_view(session, row, asked=asked, now=moment) for row in rows])
 
 
 @command(Effect.READ)
@@ -2217,7 +2232,7 @@ async def bind_series(
     """
     moment = now or utcnow()
     async with download_round(session, presser=user_id, now=moment) as batch:
-        return await _bind(
+        return await bind_in_round(
             session,
             factory,
             series_id,
@@ -2229,7 +2244,8 @@ async def bind_series(
         )
 
 
-async def _bind(
+@command(Effect.REVERSIBLE, flags={Flag.INTERNAL, Flag.DOWNLOADS})
+async def bind_in_round(
     session: AsyncSession,
     factory: ServiceClientFactory,
     series_id: int,
@@ -2241,7 +2257,10 @@ async def _bind(
     batch: DownloadRound,
     skip_held: bool = False,
 ) -> SeriesView:
-    """`bind_series` 的本體，送出的記在呼叫端那一輪（輪詢裡的自動綁定、訂閱）。`bound_by` 是
+    """只給本模組與 `services.subscriptions` 叫：呼叫端已經開了一輪 `download_round`；單獨綁一個用
+    `bind_series`。
+
+    `bind_series` 的本體，送出的記在呼叫端那一輪（輪詢裡的自動綁定、訂閱）。`bound_by` 是
     `events.actor` 的寫法（`domain/actor.py`）。
 
     `skip_held`：已經在等的不送，標成略過（訂閱時選了「只追之後的」）。第一輪還沒選的 Feed 的那幾筆
@@ -2252,9 +2271,9 @@ async def _bind(
         raise RssRejectedError(RssRefusal.SERIES_MISSING, str(series_id))
     if series.media_id is not None:
         raise RssRejectedError(RssRefusal.SERIES_BOUND, series.media_id)
-    media, route = await _target(session, media_id, route_id)
+    media, route = await target(session, media_id, route_id)
 
-    home = await _home_feed(session, series)
+    home = await home_feed(session, series)
     # 補舊集的單一 feed 在改任何東西之前讀（plan §3.3）：下面第一個查詢就會把綁定的改動 flush
     # 出去，之後才讀的話 Mikan 那幾秒（逾時 30 秒）都握著寫鎖。
     season = await _read_season(factory, series) if home is not None else None
@@ -2275,18 +2294,19 @@ async def _bind(
     for item in waiting:
         item.status = FeedItemStatus.PASSED if item.feed_id in primed else FeedItemStatus.MATCHED
     if home is not None and isinstance(season, mikan.SingleFeed):
-        await _backfill(session, home, series, season, moment)
+        await backfill(session, home, series, season, moment)
     await session.commit()
     await _rescreen(session, RssItem.series_id == series_id)
     logger.info("rss series bound", extra={"series": series_id, "media": media_id})
 
-    submitted = await _submit_waiting(session, factory, RssItem.series_id == series_id, batch)
+    submitted = await submit_waiting(session, factory, RssItem.series_id == series_id, batch)
     row = await session.get(RssSeries, series_id)
     assert row is not None
-    return replace(await _series_view(session, row), submitted=submitted)
+    return replace(await series_view(session, row), submitted=submitted)
 
 
-async def _target(session: AsyncSession, media_id: str, route_id: int) -> tuple[Media, Route]:
+@command(Effect.READ, flags={Flag.INTERNAL})
+async def target(session: AsyncSession, media_id: str, route_id: int) -> tuple[Media, Route]:
     """綁定的目的地。停用與收錯種類是「綁錯了」，當場拒絕。"""
     media = await session.get(Media, media_id)
     if media is None:
@@ -2329,15 +2349,16 @@ async def unbind_series(session: AsyncSession, series_id: int) -> SeriesView:
             RssItem.series_id == series.id, RssItem.status == FeedItemStatus.DUPLICATE
         )
     ):
-        skip = _skip_of(item)
+        skip = skip_of(item)
         if skip is not None and skip.code is SkipCode.IN_LIBRARY:
             item.status = FeedItemStatus.UNBOUND
             item.skip_json = None
     await session.commit()
-    return await _series_view(session, series)
+    return await series_view(session, series)
 
 
-async def _series_view(
+@command(Effect.READ, flags={Flag.INTERNAL})
+async def series_view(
     session: AsyncSession,
     row: RssSeries,
     *,
@@ -2571,13 +2592,13 @@ async def _can_subscribe_mikan(
     session: AsyncSession, *, bangumi_id: int, subgroup_id: int, media_id: str, route_id: int
 ) -> None:
     """`subscribe_mikan` 的乾跑：讀單一 feed 之前的檢查（讀不讀得到要真的去讀才知道）。"""
-    await _target(session, media_id, route_id)
+    await target(session, media_id, route_id)
     series = await session.scalar(
         select(RssSeries).where(RssSeries.key == _mikan_key(bangumi_id, subgroup_id))
     )
     if series is not None and series.media_id is not None:
         raise RssRejectedError(RssRefusal.SERIES_BOUND, series.media_id)
-    if series is not None and await _home_feed(session, series) is not None:
+    if series is not None and await home_feed(session, series) is not None:
         return
     url = mikan.bangumi_feed_url(bangumi_id, subgroup_id)
     if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is not None:
@@ -2616,7 +2637,7 @@ async def subscribe_mikan(
     """從 Media 頁訂閱一個 Mikan 番組 × 字幕組（brief §15「從 Media 頁訂閱」、票 19）。
 
     `subgroup_name` 是畫面讓人挑的時候從番組頁讀過的名字（M4 票 13），記在 RSS Series 上；
-    番組名由單一 feed 的 channel 標題來（`_backfill`）。
+    番組名由單一 feed 的 channel 標題來（`backfill`）。
 
     建它的單一 feed（`/RSS/Bangumi?bangumiId=&subgroupid=`）、當場長出那一個 RSS Series 並走
     `bind_series` 綁上，讀到的整季寫成這個 Feed 的 Item 送出。**鍵從網址就知道**：單一 feed 只有一個
@@ -2670,9 +2691,9 @@ async def _subscribe(
     )
     key = _mikan_key(bangumi_id, subgroup_id)
     series = await session.scalar(select(RssSeries).where(RssSeries.key == key))
-    home = await _home_feed(session, series) if series is not None else None
+    home = await home_feed(session, series) if series is not None else None
     if series is not None and home is not None:
-        bound = await _bind(
+        bound = await bind_in_round(
             session,
             factory,
             series.id,
@@ -2682,13 +2703,13 @@ async def _subscribe(
             moment=moment,
             batch=batch,
         )
-        await _remember_names(session, series.id, "", subgroup_name)
+        await remember_names(session, series.id, "", subgroup_name)
         named = await session.get(RssSeries, series.id, populate_existing=True)
         assert named is not None
         return Subscription(
-            feed=await _feed_view_of(session, home.id),
+            feed=await feed_view_of(session, home.id),
             series=replace(
-                await _series_view(session, named), submitted=bound.submitted - batch.unsent
+                await series_view(session, named), submitted=bound.submitted - batch.unsent
             ),
             excluded=await _excluded_counts(session, series.id),
             unsent=batch.unsent,
@@ -2702,13 +2723,13 @@ async def _subscribe(
         except ServiceError as exc:
             raise unread(exc) from exc
         feed = RssFeed(
-            name=name.strip() or _default_name(url),
+            name=name.strip() or default_name(url),
             url=url,
             kind=FeedKind.MIKAN,
             primed_at=moment,
             last_polled_at=moment,
         )
-        _set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=True))
+        set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=True))
         session.add(feed)
         if series is None:
             series = RssSeries(
@@ -2720,7 +2741,7 @@ async def _subscribe(
             session.add(series)
         await session.flush()
         try:
-            bound = await _bind(
+            bound = await bind_in_round(
                 session,
                 factory,
                 series.id,
@@ -2735,18 +2756,18 @@ async def _subscribe(
             await session.rollback()
             raise
         # 單一 feed 就是整季：讀到的每一筆照補舊集的規矩寫下（`known`），這一次也算補過。
-        await _backfill(session, feed, series, season, moment)
+        await backfill(session, feed, series, season, moment)
         await session.commit()
     finally:
         await fetcher.aclose()
-    submitted = await _submit_waiting(session, factory, RssItem.feed_id == feed.id, batch)
-    await _remember_names(session, series.id, "", subgroup_name)
+    submitted = await submit_waiting(session, factory, RssItem.feed_id == feed.id, batch)
+    await remember_names(session, series.id, "", subgroup_name)
     row = await session.get(RssSeries, series.id)
     assert row is not None
     return Subscription(
-        feed=await _feed_view_of(session, feed.id),
+        feed=await feed_view_of(session, feed.id),
         series=replace(
-            await _series_view(session, row),
+            await series_view(session, row),
             submitted=bound.submitted + submitted - batch.unsent,
         ),
         excluded=await _excluded_counts(session, series.id),
@@ -2756,7 +2777,7 @@ async def _subscribe(
 
 async def _can_subscribe(session: AsyncSession, *, media_id: str, route_id: int) -> None:
     """`subscribe` 的乾跑：作品與 Route 的檢查。番組要找過 Mikan 才知道，留給執行時說。"""
-    await _target(session, media_id, route_id)
+    await target(session, media_id, route_id)
 
 
 # --- 以作品訂閱：Mikan 找不到就退到關鍵字站（M5.6 票 08、09） ---
@@ -3078,7 +3099,7 @@ async def _excluded_counts(session: AsyncSession, series_id: int) -> tuple[Exclu
             RssItem.series_id == series_id, RssItem.status == FeedItemStatus.EXCLUDED
         )
     )
-    counts = Counter(skip.code for row in rows if (skip := _skip_of(row)) is not None)
+    counts = Counter(skip.code for row in rows if (skip := skip_of(row)) is not None)
     return tuple(ExcludedCount(code=code, count=counts[code]) for code in SkipCode if counts[code])
 
 
@@ -3103,7 +3124,7 @@ async def _can_subscribe_search(
 ) -> None:
     """`subscribe_search` 的乾跑：建 Feed 之前的檢查。字幕組只驗不是空的（輸入模型）：沒搜到的
     字幕組也訂得了（還沒出第一集的），讓人挑的選項是這一次搜到的（`search_subgroups`）。"""
-    await _target(session, media_id, route_id)
+    await target(session, media_id, route_id)
     url = _search_url(kind, term)
     if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is not None:
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url)
@@ -3144,8 +3165,8 @@ async def subscribe_search(
     Series 直接綁上（`_prebind`）。**當場讀一輪，第一輪也當場選**：第一批（作品頁或卡片上列出的
     發佈名）人看過了，`first_batch` 是他在那裡選的——「下載這些並追之後的」（`all`）或「只追
     之後的」（`later`，沒說就是它），
-    做的事同 RSS 頁第一輪（`_prime`），不必再到 RSS 頁按。這一組的 RSS Series 別的 Feed 先長出、還在
-    待綁定時一起綁上，它等著的舊集也照這個選擇送或略過。選 `all` 時這一輪
+    做的事同 RSS 頁第一輪（`prime_after_read`），不必再到 RSS 頁按。這一組的 RSS Series 別的 Feed
+    先長出、還在待綁定時一起綁上，它等著的舊集也照這個選擇送或略過。選 `all` 時這一輪
     綁上的 Series 記成第一批已確認（`confirmed`）：人看過的就是要入庫的那幾集；選 `later` 的入庫
     的是之後的集數，照一般規則走第一批。送出的是按下去那一刻 feed 上的，列出的那一份不是上限：
     之間新出的也送，已經有 Job 的、被排除條件擋下的不送。
@@ -3199,7 +3220,7 @@ async def _subscribe_search(
     chosen = subgroup.strip()
     url = _search_url(kind, term)
     feed = RssFeed(
-        name=f"{_default_name(url)} · {term.strip()} · {chosen}",
+        name=f"{default_name(url)} · {term.strip()} · {chosen}",
         url=url,
         kind=kind,
         media_id=media_id,
@@ -3207,7 +3228,7 @@ async def _subscribe_search(
         subgroup=chosen,
     )
     # 它只用得到作品那一種（`_route_kinds`）：另一格留空。
-    _set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=False))
+    set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=False))
     session.add(feed)
     try:
         await session.commit()
@@ -3220,16 +3241,18 @@ async def _subscribe_search(
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url) from exc
     feed_id = feed.id
     if first_batch is PrimeMode.LATER:
-        _only_later.add(feed_id)
+        only_later.add(feed_id)
     try:
         polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
     finally:
-        _only_later.discard(feed_id)
+        only_later.discard(feed_id)
     if polled.failed:
         await delete_feed(session, feed.id)
         raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
     # 選哪一個在讀之前就知道了：剛讀的那一輪就是「之前」，不必像 `prime_feed` 再讀一次。
-    primed = await _prime(session, factory, feed.id, mode=first_batch, user_id=user_id, now=now)
+    primed = await prime_after_read(
+        session, factory, feed.id, mode=first_batch, user_id=user_id, now=now
+    )
     if first_batch is PrimeMode.ALL:
         await session.execute(
             update(RssSeries)
@@ -3241,7 +3264,7 @@ async def _subscribe_search(
         )
         await session.commit()
     return KeywordSubscription(
-        feed=await _feed_view_of(session, feed.id),
+        feed=await feed_view_of(session, feed.id),
         first_batch=first_batch,
         submitted=polled.submitted + primed.submitted - polled.unsent - primed.unsent,
         unsent=polled.unsent + primed.unsent,
@@ -3448,23 +3471,24 @@ async def _subscribed_routes(
     """從 Media 頁訂閱建的 Feed 的兩格（M4 票 105）：選的那一條寫在作品那一種的那一欄。`others` 時
     另一種只有一條啟用中的 Route 就填它（同 migration 的「能推就推」），否則留 `None`——Mikan 的單一
     feed 不預先綁定作品，兩種都用得到；搜尋 feed 只用得到作品那一種，另一格一律空著。"""
-    # 作品 id 讀得出來才走到這裡：`_target` 已經讀到了那一列 Media。
+    # 作品 id 讀得出來才走到這裡：`target` 已經讀到了那一列 Media。
     parsed = parse_media_id(media_id)
     assert parsed is not None
     kind = parsed[0]
     other = MediaKind.MOVIE if kind is MediaKind.TV else MediaKind.TV
-    candidates = await _routes_for(session, other) if others else []
+    candidates = await routes_for(session, other) if others else []
     rest = candidates[0].id if len(candidates) == 1 else None
     if kind is MediaKind.TV:
         return KindRoutes(tv=route_id, movie=rest)
     return KindRoutes(tv=rest, movie=route_id)
 
 
-def _set_routes(feed: RssFeed, routes: KindRoutes) -> None:
+def set_routes(feed: RssFeed, routes: KindRoutes) -> None:
     feed.tv_route_id, feed.movie_route_id = routes.tv, routes.movie
 
 
-async def _feed_view_of(session: AsyncSession, feed_id: int) -> FeedView:
+@command(Effect.READ, flags={Flag.INTERNAL})
+async def feed_view_of(session: AsyncSession, feed_id: int) -> FeedView:
     row = await session.get(RssFeed, feed_id, populate_existing=True)
     assert row is not None
     awaiting = (await _awaiting_counts(session)).get(feed_id, KindCounts())
@@ -3509,7 +3533,7 @@ async def _item_view(session: AsyncSession, row: RssItem) -> ItemView:
         status=row.status,
         job_hash=row.job_hash,
         error=row.error,
-        skip=_skip_of(row),
+        skip=skip_of(row),
         size=row.size,
         episode=parse_release(row.title).episode,
         release_blocked=blocked.reason if (blocked := await _release_block(session, row)) else None,
