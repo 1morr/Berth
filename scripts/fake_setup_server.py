@@ -2415,14 +2415,15 @@ def _spy_bangumi_page(bangumi: int) -> bytes:
             f'<div class="subgroup-text" id="{group}">'
             + "".join(
                 f'<a class="magnet-link-wrap">{escape(_spy_release(name, episode, bangumi))}</a>'
+                # 第二季播完了：頁上要有季末那一集的發佈日，核對才認它（票 324）。演練的 TMDB 快照
+                # 第二季只留了第 1 集，所以季末就是它。
+                + ("<td>2023/10/08 12:00</td>" if (bangumi, episode) == (3420, 1) else "")
                 # 真的番組頁一組最多列這麼多筆，整季在單一 feed。
                 for episode in range(releases, max(releases - PAGE_RELEASE_LIMIT, 0), -1)
             )
             + "</div>"
             for group, (name, releases) in groups.items()
         )
-        # 第二季播完了：頁上要有季末的發佈，核對才認它（票 324）。
-        + ("<td>2023/12/23 12:00</td>" if bangumi == 3420 else "")
     ).encode()
 
 

@@ -100,7 +100,7 @@ async def test_a_season_tmdb_folded_into_the_first(
     frieren_pages(factory)
     factory.rss_.pages.pop(mikan.bangumi_url(3141))
     factory.rss_.pages[mikan.bangumi_url(3821)] = page(
-        "葬送的芙莉莲 第二季", "1/16/2026", (LOLI,), released=(date(2026, 3, 21),)
+        "葬送的芙莉莲 第二季", "1/16/2026", (LOLI,), releases=10, released=(date(2026, 3, 21),)
     )
 
     offers = await offered(session, factory, "LoliHouse", 2)

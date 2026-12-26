@@ -67,8 +67,8 @@ class BangumiPage:
     premiere: date | None
     #: 搜尋頁列著、番組頁卻打不開（站上真的有這種 404）：名字取搜尋頁的，沒有字幕組可選。
     readable: bool = True
-    #: 頁上每一筆發佈的日子。
-    released: tuple[date, ...] = ()
+    #: 頁上每一筆發佈的名字與日子。
+    released: tuple[tuple[str, date], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

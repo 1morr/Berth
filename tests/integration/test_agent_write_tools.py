@@ -247,7 +247,11 @@ def bangumi(
         for group, releases in groups.items()
     )
     page = f'<p class="bangumi-title">{title}</p>放送开始：{premiere}{names}{tables}'
-    page += f"<td>{released} 12:00</td>" if released else ""
+    if released:
+        # 最後一集的那一列寫上日子。
+        page = page.replace("</a>", f"</a><td>{released} 12:00</td>").replace(
+            f"</a><td>{released} 12:00</td><span", "</a><span"
+        )
     factory.rss_.pages[mikan.bangumi_url(bangumi_id)] = page.encode()
 
 

@@ -167,13 +167,17 @@ class MikanBangumi:
     title: str
     #: 「放送开始」。讀不到是 `None`。
     premiere: date | None
-    #: 發佈表上每一筆的日子（每個字幕組最多列 `PAGE_RELEASE_LIMIT` 筆）。以作品訂閱靠它認這一頁
-    #: 有沒有播到季末、有沒有接著放下一季（票 324）。
-    released: tuple[date, ...] = ()
+    #: 發佈表上每一筆的名字與日子（每個字幕組最多列 `PAGE_RELEASE_LIMIT` 筆）。以作品訂閱靠它認這
+    #: 一頁有沒有播到季末、有沒有接著放下一季（票 324）。
+    released: tuple[tuple[str, date], ...] = ()
 
 
-#: 發佈表的時間那一格：「2026/07/24 17:43」。
-_RELEASED = re.compile(r"<td>\s*(\d{4})/(\d{2})/(\d{2})(?: \d{2}:\d{2})?\s*</td>")
+#: 發佈表的一列：名字，與同一列後面時間那一格「2026/07/24 17:43」。
+_RELEASED = re.compile(
+    r"magnet-link-wrap[^>]*>([^<]*)</a>(?:(?!magnet-link-wrap).)*?"
+    r"<td>\s*(\d{4})/(\d{2})/(\d{2})(?: \d{2}:\d{2})?\s*</td>",
+    re.DOTALL,
+)
 
 #: 「放送开始：7/7/2026」。**M/D/YYYY**：番組頁同時寫的星期只對得上這種讀法（研究檔 §2.7）。
 _PREMIERE = re.compile(r"放送开始：\s*(\d{1,2})/(\d{1,2})/(\d{4})")
@@ -205,11 +209,12 @@ def bangumi_page(page: str) -> MikanBangumi:
     )
 
 
-def _released(page: str) -> Iterator[date]:
+def _released(page: str) -> Iterator[tuple[str, date]]:
     for found in _RELEASED.finditer(page):
-        year, month, day = (int(part) for part in found.groups())
+        title, *parts = found.groups()
+        year, month, day = (int(part) for part in parts)
         try:
-            yield date(year, month, day)
+            yield " ".join(unescape(title).split()), date(year, month, day)
         except ValueError:
             continue
 

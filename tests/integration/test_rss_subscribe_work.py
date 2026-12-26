@@ -65,8 +65,12 @@ def page(
     releases: int = 12,
     released: tuple[date, ...] = (),
 ) -> bytes:
-    """番組頁的三個選擇器：中文名、放送开始、左欄的字幕組與它的發佈表；`released` 是發佈表的
-    日子。"""
+    """番組頁的三個選擇器：中文名、放送开始、左欄的字幕組與它的發佈表。`released` 是最後幾集各
+    哪天發佈的。"""
+    days = {
+        releases - back: f"<td>{day:%Y/%m/%d} 12:00</td>"
+        for back, day in enumerate(reversed(released))
+    }
     links = "".join(
         f'<a class="subgroup-name subgroup-{group}">{name}</a>'
         f'<span class="date">09/24/2026 12:00</span>'
@@ -76,14 +80,14 @@ def page(
         f'<div class="subgroup-text" id="{group}">'
         + "".join(
             f'<a class="magnet-link-wrap">[{name}] {title} - {episode:02d}</a>'
+            + days.get(episode, "")
             for episode in range(1, releases + 1)
         )
         + "</div>"
         for group, name in groups
     )
-    days = "".join(f"<td>{day:%Y/%m/%d} 12:00</td>" for day in released)
     head = f'<p class="bangumi-title">{title}</p>放送开始：{premiere}'
-    return f"{head}{links}{tables}{days}".encode()
+    return f"{head}{links}{tables}".encode()
 
 
 def frieren() -> MediaSnapshot:

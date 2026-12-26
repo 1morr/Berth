@@ -32,3 +32,24 @@ export function excludedText(
 export function sentences(parts: readonly string[], language: string): string {
   return parts.filter(Boolean).join(language.startsWith('zh') ? '' : ' ')
 }
+
+const WAITING_WHY = [
+  'low_disk_space',
+  'route_disabled',
+  'route_unhealthy',
+  'source_unavailable',
+] as const
+
+/** 訂閱做完時還在等的那幾筆，一種理由一句（票 324）：說得出為什麼，才不會看起來像現有的都不送。 */
+export function waitingTexts(
+  t: TFunction,
+  waiting: readonly { reason: string; count: number }[],
+): string[] {
+  return waiting.map(({ reason, count }) => {
+    const known = WAITING_WHY.find((one) => one === reason)
+    const why = known
+      ? t(`rss.subscribe.waitingWhy.${known}`)
+      : t('rss.subscribe.waitingWhy.other', { reason })
+    return t('rss.subscribe.waiting', { count, why })
+  })
+}

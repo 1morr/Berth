@@ -2514,7 +2514,13 @@ describe('詳情頁的 RSS 訂閱（M3 票 19）', () => {
       'GET /api/rss/mikan/bangumi/1234': { body: BANGUMI },
       'POST /api/rss/subscriptions/mikan': {
         status: 201,
-        body: { feed: {}, series: boundSeries({ submitted: 12 }), unsent: 3, excluded: [] },
+        body: {
+          feed: {},
+          series: boundSeries({ submitted: 12 }),
+          unsent: 3,
+          waiting: [],
+          excluded: [],
+        },
       },
     })
     renderApp('/media/tv:120089')
@@ -2803,6 +2809,7 @@ describe('作品頁：Mikan「只下載現有的」（M4 票 112）', () => {
               feed: {},
               series: boundSeries({ submitted: 0 }),
               unsent: 0,
+              waiting: [],
               excluded: [{ code: 'not_single', count: 1 }],
             },
           },
@@ -2842,7 +2849,13 @@ describe('作品頁：Mikan「只下載現有的」（M4 票 112）', () => {
         ...MIKAN,
         'POST /api/rss/subscriptions/mikan': {
           status: 201,
-          body: { feed: {}, series: boundSeries({ submitted: 12 }), unsent: 0, excluded: [] },
+          body: {
+            feed: {},
+            series: boundSeries({ submitted: 12 }),
+            unsent: 0,
+            waiting: [],
+            excluded: [],
+          },
         },
       })
       renderApp('/media/tv:120089')
@@ -2874,6 +2887,7 @@ describe('作品頁：Mikan「只下載現有的」（M4 票 112）', () => {
           feed: {},
           series: boundSeries({ submitted: 3 }),
           unsent: 0,
+          waiting: [],
           excluded: [
             { code: 'not_single', count: 2 },
             { code: 'global_rule', count: 1 },

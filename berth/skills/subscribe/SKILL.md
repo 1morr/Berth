@@ -16,5 +16,6 @@ tools: [discover.search_media, media.read_media, rss.list_subscriptions, rss.del
    subscription, say so and ask whether to delete it (`rss_delete_feed`).
 4. `rss_subscribe` with the work's media_id, the subgroup you recommend, and `season` when the
    user named one or accepted your recommendation of one. The user confirms the season, subgroup
-   and source on the card; if they named no season, leave it out and say the card asks.
+   and source on the card. No season named by either of you: leave `season` out, even when you
+   think you know, and say the card asks.
 5. A site that cannot be reached: say which; do not switch sources on your own.

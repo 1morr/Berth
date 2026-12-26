@@ -215,21 +215,25 @@ def clue(
     title: str,
     premiere: date | None,
     *released: date,
+    episode: str = "10",
     readable: bool = True,
     subgroups: bool = True,
 ) -> PageClue:
+    """`episode` 是每一筆發佈寫的集號。"""
     return PageClue(
         id=page_id,
         title=title,
         premiere=premiere,
-        released=released,
+        released=tuple((f"[ANi] Show - {episode} [1080P]", day) for day in released),
         readable=readable,
         subgroups=subgroups,
     )
 
 
 CLOVER = show("黑色五叶草", weekly(date(2017, 10, 3), 170), weekly(date(2026, 10, 3), 26))
-CLOVER_1 = clue(1433, "黑色五叶草", date(2017, 10, 3), date(2017, 10, 4), date(2021, 1, 5))
+CLOVER_1 = clue(
+    1433, "黑色五叶草", date(2017, 10, 3), date(2017, 10, 4), date(2021, 1, 5), episode="170"
+)
 CLOVER_2 = clue(4074, "黑色五叶草 第二季", date(2026, 10, 3), date(2026, 12, 24))
 CLOVER_OAD = clue(1321, "黑色五叶草 OAD", date(2017, 5, 2), date(2017, 5, 17))
 
@@ -277,7 +281,14 @@ class TestWhichPageIsTheSeason:
 
     def test_late_releases_do_not_matter_when_the_next_season_has_its_own_page(self) -> None:
         """第一季的 BD 在第二季開播之後才發。"""
-        late = clue(1433, "黑色五叶草", date(2017, 10, 3), date(2021, 1, 5), date(2026, 11, 1))
+        late = clue(
+            1433,
+            "黑色五叶草",
+            date(2017, 10, 3),
+            date(2021, 1, 5),
+            date(2026, 11, 1),
+            episode="170",
+        )
 
         assert page_of_season(CLOVER, 1, (late, CLOVER_2), TODAY) == 1433
         assert page_of_season(CLOVER, 1, (late,), TODAY) is None
@@ -318,6 +329,63 @@ class TestWhichPageIsTheSeason:
 
         assert page_of_season(CLOVER, 2, (CLOVER_1, bare), TODAY) is None
 
+    def test_a_page_that_holds_both_runs_of_a_tmdb_season(self) -> None:
+        """TMDB 把兩輪併成一季、Mikan 也只有一頁裝著兩輪：說第一季時整頁訂下去會連第二輪一起送。"""
+        both = clue(3141, "葬送的芙莉莲", date(2023, 9, 29), date(2024, 4, 5), date(2026, 3, 21))
+        first = clue(3141, "葬送的芙莉莲", date(2023, 9, 29), date(2024, 4, 5), episode="28")
+
+        assert page_of_season(FRIEREN, 1, (both,), TODAY) is None
+        assert page_of_season(FRIEREN, 1, (first,), TODAY) == 3141
+
+    @pytest.mark.parametrize("season", [1, 2])
+    def test_a_season_whose_halves_are_more_than_half_a_year_apart(self, season: int) -> None:
+        """《無職轉生》：前兩季各拆成兩頁，中間停播超過 180 天，後半那一頁叫「第2部分」。"""
+        jobless = show(
+            "无职转生",
+            weekly(date(2021, 1, 11), 11) + weekly(date(2021, 10, 4), 12, first=12),
+            weekly(date(2023, 7, 10), 12) + weekly(date(2024, 4, 8), 12, first=13),
+        )
+        pages = (
+            clue(2353, "无职转生", date(2021, 1, 10), date(2021, 3, 22), episode="11"),
+            clue(2549, "无职转生 第2部分", date(2021, 10, 3), date(2021, 12, 20), episode="12"),
+            clue(3060, "无职转生 第二季", date(2023, 7, 2), date(2023, 9, 25), episode="12"),
+            clue(3344, "无职转生 第二季 第2部分", date(2024, 4, 7), date(2024, 6, 24)),
+        )
+
+        assert page_of_season(jobless, season, pages, TODAY) is None
+
+    def test_a_spin_off_that_starts_with_the_works_name(self) -> None:
+        spin_off = clue(9, "黑色五叶草 外传 第二季", date(2026, 10, 3), date(2026, 12, 24))
+
+        assert page_of_season(CLOVER, 2, (CLOVER_1, spin_off), TODAY) is None
+
+    @pytest.mark.parametrize("episode", ["01v2", "05"])
+    def test_an_early_episode_posted_again_at_the_end_is_not_the_end(self, episode: str) -> None:
+        again = clue(
+            3821, "葬送的芙莉莲 第二季", date(2026, 1, 16), date(2026, 3, 21), episode=episode
+        )
+
+        assert page_of_season(FRIEREN, 2, (FRIEREN_GONE, again), TODAY) is None
+
+    @pytest.mark.parametrize("episode", ["10", "38", "01-10"])
+    def test_the_last_episode_counts_however_it_is_numbered(self, episode: str) -> None:
+        end = clue(
+            3821, "葬送的芙莉莲 第二季", date(2026, 1, 16), date(2026, 3, 21), episode=episode
+        )
+
+        assert page_of_season(FRIEREN, 2, (FRIEREN_GONE, end), TODAY) == 3821
+
+    def test_absolute_numbers_count_too(self) -> None:
+        """《黑色五葉草》第二季有的字幕組從 171 數起。"""
+        done = clue(4074, "黑色五叶草 第二季", date(2026, 10, 3), date(2027, 3, 27), episode="196")
+
+        assert page_of_season(CLOVER, 2, (CLOVER_1, done), date(2027, 6, 1)) == 4074
+
+    def test_a_page_without_a_premiere_that_may_be_the_season(self) -> None:
+        part = clue(9, "黑色五叶草 第2部分", None)
+
+        assert page_of_season(CLOVER, 2, (CLOVER_1, CLOVER_2, part), TODAY) is None
+
 
 def test_a_season_that_stopped_for_half_a_year_is_not_one_season() -> None:
     """Mikan 還沒開第二頁時，《葬送的芙莉蓮》看起來也是一季一頁。"""
@@ -330,4 +398,7 @@ def test_a_season_names_its_tmdb_episodes() -> None:
 
     assert span is not None
     assert (span.season, span.first, span.last) == (1, 29, 38)
+    first = season_span(FRIEREN, 1)
+    assert first is not None
+    assert (first.season, first.first, first.last) == (1, 1, 28)
     assert season_span(CLOVER, 3) is None

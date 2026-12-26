@@ -40,7 +40,7 @@ import { groupName } from '../rss/seriesByWork'
 import { preselect } from '../rss/preselect'
 import { ReleaseTitles } from '../rss/ReleaseTitles'
 import { ExistingDownload, type ExistingTarget } from './ExistingDownload'
-import { excludedText, sentences } from './excludedText'
+import { excludedText, sentences, waitingTexts } from './excludedText'
 import { RssRefusalNotice } from '../rss/RssRefusalNotice'
 import { RoutePicker } from './RoutePicker'
 
@@ -269,6 +269,7 @@ function MikanPicker({
           [
             t('rss.subscribe.subscribed', { count: done.series.submitted }),
             done.unsent > 0 ? t('rss.subscribe.unsent', { count: done.unsent }) : '',
+            ...waitingTexts(t, done.waiting),
             excluded,
           ],
           i18n.language,

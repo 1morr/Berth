@@ -858,6 +858,14 @@ class ExcludedCountOut(BaseModel):
     count: int
 
 
+class WaitingCountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    #: `JobRefusal` 的值；認不得的照原文。
+    reason: str
+    count: int
+
+
 class SubscriptionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -866,6 +874,8 @@ class SubscriptionOut(BaseModel):
     series: SeriesOut
     #: qBittorrent 沒收下的幾筆，不算在 `submitted` 裡；暫時的失敗之後自動再送。
     unsent: int
+    #: 還沒送、之後的輪詢會再送的幾筆，照理由分（票 324）；沒有是空的。
+    waiting: list[WaitingCountOut]
     #: 這個 RSS Series 被排除條件擋下、沒有自動下載的，照理由分（M4 票 112）；沒有是空的。
     #: 畫面說出幾筆、為什麼，指向「只下載現有的」（`POST /rss/oneshot`）。
     excluded: list[ExcludedCountOut]

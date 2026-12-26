@@ -185,7 +185,10 @@ class TestBangumiPage:
 
         about = bangumi_page(page)
         assert (about.title, about.premiere) == ("与你相恋到生命尽头", date(2026, 7, 7))
-        assert (min(about.released), max(about.released)) == (date(2026, 7, 7), date(2026, 9, 24))
+        days = [day for _, day in about.released]
+        assert (min(days), max(days)) == (date(2026, 7, 7), date(2026, 9, 24))
+        title, _ = about.released[0]
+        assert "与你相恋到生命尽头" in title
 
     def test_the_premiere_is_month_first(self) -> None:
         """`7/6/2026` 是 7 月 6 日：番組頁寫的星期對得上 M/D，對不上 D/M（研究檔 §2.7）。"""

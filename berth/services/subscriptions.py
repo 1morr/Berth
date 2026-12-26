@@ -14,10 +14,10 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import Field
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +32,7 @@ from berth.domain import (
     RssRefusal,
     SkipCode,
 )
-from berth.models import Media, RssFeed, RssItem, RssSeries, parse_media_id
+from berth.models import Media, Route, RssFeed, RssItem, RssSeries, parse_media_id
 from berth.models.types import utcnow
 from berth.parser.bangumi import names as bangumi_names
 from berth.parser.release import parse_release
@@ -50,7 +50,6 @@ from berth.services.rss import (
     bind_in_round,
     default_name,
     delete_feed,
-    ever_read,
     feed_view_of,
     home_feed,
     kind_of,
@@ -62,6 +61,7 @@ from berth.services.rss import (
     set_routes,
     skip_of,
     submit_waiting,
+    subscribing,
     target,
     unread,
 )
@@ -82,6 +82,22 @@ class ExcludedCount:
 
 
 @dataclass(frozen=True, slots=True)
+class SentRoute:
+    """一條 Route 的 id 與名字：訂閱的集數實際送去哪裡（票 324）。"""
+
+    id: int
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class WaitingCount:
+    """訂閱做完時還沒送、之後的輪詢會再送的幾筆，與送不出去的理由（`JobRefusal` 的值）。"""
+
+    reason: str
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
 class Subscription:
     """訂閱 Mikan 番組 × 字幕組的結果：它所在的 Feed 與綁好的 RSS Series（`submitted` 含整季）。"""
 
@@ -95,6 +111,9 @@ class Subscription:
     unsent: int = 0
     #: 以作品訂閱時照使用者說的第幾季核對出來的那一季；人改選別頁、或從作品頁訂的是 `None`。
     season: int | None = None
+    waiting: tuple[WaitingCount, ...] = ()
+    #: 實際送去的 Route。
+    routes: tuple[SentRoute, ...] = ()
 
 
 async def _can_subscribe_mikan(
@@ -222,6 +241,8 @@ async def _subscribe(
             ),
             excluded=await _excluded_counts(session, series.id),
             unsent=batch.unsent,
+            waiting=await _still_waiting(session, home.id),
+            routes=await _sent_routes(session, home.id, media_id, route_id, series_id=series.id),
         )
 
     url = mikan.bangumi_feed_url(bangumi_id, subgroup_id)
@@ -238,6 +259,7 @@ async def _subscribe(
             primed_at=moment,
             first_round=PrimeMode.ALL,
             last_polled_at=moment,
+            first_listed_at=moment,
         )
         set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=True))
         session.add(feed)
@@ -282,7 +304,73 @@ async def _subscribe(
         ),
         excluded=await _excluded_counts(session, series.id),
         unsent=batch.unsent,
+        waiting=await _still_waiting(session, feed.id),
+        routes=await _sent_routes(session, feed.id, media_id, route_id, series_id=series.id),
     )
+
+
+async def _still_waiting(session: AsyncSession, feed_id: int) -> tuple[WaitingCount, ...]:
+    """這個 Feed 與它帶到的 RSS Series 裡，該送而還沒送成的（`matched`）：磁碟不夠、Route 紅燈這類
+    「現在送不了」。沒有它，做完的卡會像是現有的都不送。還沒選第一輪的 Feed 不算：那是等人選。"""
+    carried = select(RssItem.series_id).where(RssItem.feed_id == feed_id)
+    rows = await session.scalars(
+        select(RssItem.error)
+        .join(RssFeed, RssFeed.id == RssItem.feed_id)
+        .where(
+            RssItem.status == FeedItemStatus.MATCHED,
+            RssFeed.first_round.is_not(None),
+            or_(RssItem.feed_id == feed_id, RssItem.series_id.in_(carried)),
+        )
+    )
+    counts = Counter(error.split(":", 1)[0] for error in rows)
+    return tuple(WaitingCount(reason=reason, count=counts[reason]) for reason in sorted(counts))
+
+
+async def _sent_routes(
+    session: AsyncSession,
+    feed_id: int,
+    media_id: str,
+    route_id: int,
+    *,
+    series_id: int | None = None,
+) -> tuple[SentRoute, ...]:
+    """這條訂閱的集數實際送去哪裡：綁在這部作品上的 RSS Series 各自的 Route。早就綁好的照它原本的，
+    不看這次選的；一個都還沒長出來時才是這次選的那一條。"""
+    carried = select(RssItem.series_id).where(RssItem.feed_id == feed_id)
+    mine = RssSeries.id == series_id if series_id is not None else RssSeries.id.in_(carried)
+    rows = (
+        await session.execute(
+            select(Route.id, Route.name)
+            .join(RssSeries, RssSeries.route_id == Route.id)
+            .where(RssSeries.media_id == media_id, mine)
+            .distinct()
+            .order_by(Route.id)
+        )
+    ).tuples()
+    found = tuple(SentRoute(id=route, name=name) for route, name in rows)
+    if found:
+        return found
+    chosen = await session.get(Route, route_id)
+    return (SentRoute(id=chosen.id, name=chosen.name),) if chosen is not None else ()
+
+
+# 只讀：確認卡的預覽與測試用；一張卡按下去之前就要說出 Route 不會照選的走。
+@command(Effect.READ, flags={Flag.INTERNAL})
+async def bound_groups(session: AsyncSession, media_id: str) -> dict[str, SentRoute]:
+    """這部作品在關鍵字站上已經綁好的字幕組（正規化後的名字）→ 它的 Route。再訂同一組時，集數照樣
+    送去那裡。Mikan 的不算：番組 × 字幕組綁過的本來就不列在卡片上。"""
+    rows = (
+        await session.execute(
+            select(RssSeries, Route)
+            .join(Route, Route.id == RssSeries.route_id)
+            .where(RssSeries.media_id == media_id, RssSeries.mikan_bangumi_id.is_(None))
+            .order_by(RssSeries.id)
+        )
+    ).tuples()
+    return {
+        normalize_title(_subgroup_of(series)): SentRoute(id=route.id, name=route.name)
+        for series, route in rows
+    }
 
 
 async def _can_subscribe(session: AsyncSession, *, media_id: str, route_id: int) -> None:
@@ -317,6 +405,8 @@ class SubscriptionOffer:
     bangumi_id: int | None = None
     #: `releases` 只是下限（番組頁列滿了）；關鍵字站一律是確切的。
     at_least: bool = False
+    #: 這一組（關鍵字站）已經綁在這部作品上：集數照樣送去這一條 Route，不看卡片上選的（票 324）。
+    bound_route: SentRoute | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -528,7 +618,10 @@ async def subscription_offers(
                 offers=tuple(offers), bangumi=asked, unlisted=unlisted, picked=picked
             )
     found, answered, failure = await _keyword_offers(factory, snapshot)
-    offers.extend(found)
+    bound = await bound_groups(session, media_id)
+    offers.extend(
+        replace(offer, bound_route=bound.get(normalize_title(offer.name))) for offer in found
+    )
     if not offers:
         if unread_mikan is not None:
             raise unread_mikan
@@ -548,15 +641,17 @@ async def subscription_offers(
     flags={Flag.DOWNLOADS},
     about=(
         "Subscribe a work: give the work's id, the subgroup you recommend, and the season when "
-        "the user named one or accepted a recommendation that did. Berth finds the bangumi on "
-        "Mikan by the work's titles and checks the season against air dates; when it cannot be "
-        "sure, or no season was named, the card asks the user which one, so never guess it. "
-        "When Mikan has no bangumi for the work, or none of its subgroups is the one you named,"
-        " Berth also searches nyaa and acg.rip by keyword. The card lists every subgroup it "
-        "found with its source (Mikan, nyaa, acgrip) and the user picks one. From Mikan it "
-        "downloads the whole season that is out and then new episodes. From a keyword search it"
-        " only follows what comes next, unless the user chooses on the card to download what is"
-        " already out. When no source has a subgroup it refuses and says why."
+        "the user named one or accepted a recommendation that did; never fill it in from your "
+        "own guess, because Berth can check the air dates but not what the user meant. Berth "
+        "finds the bangumi on Mikan by the work's titles and checks the season against air "
+        "dates; when it cannot be sure, or no season was named, the card asks the user which "
+        "one, so never guess it. When Mikan has no bangumi for the work, or none of its "
+        "subgroups is the one you named, Berth also searches nyaa and acg.rip by keyword. The "
+        "card lists every subgroup it found with its source (Mikan, nyaa, acgrip) and the user "
+        "picks one. From Mikan it downloads the whole season that is out and then new episodes."
+        " From a keyword search it only follows what comes next, unless the user chooses on the"
+        " card to download what is already out. When no source has a subgroup it refuses and "
+        "says why."
     ),
     refusals=(RssRefusal,),
     validate=_can_subscribe,
@@ -684,7 +779,7 @@ async def _can_subscribe_search(
     url = _search_url(kind, term)
     if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is None:
         return
-    if await _unfinished(session, url, media_id) is None:
+    if await _unfinished(session, url, media_id, subgroup) is None:
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url)
 
 
@@ -759,24 +854,39 @@ class KeywordSubscription:
     unsent: int
     #: `submitted` 裡有幾筆是別的 Feed 剛抓到、不在這次清單上的新一集（票 324）。
     elsewhere: int = 0
+    waiting: tuple[WaitingCount, ...] = ()
+    #: 實際送去的 Route：早就綁好的字幕組照它原本的，不是這次選的。
+    routes: tuple[SentRoute, ...] = ()
 
 
-#: 這個行程正在訂閱的 Feed：列已經寫下、第一次讀站還沒回來。重啟就空了，所以資料庫裡有、這裡沒有的
-#: 就是中斷過的（`_unfinished`）。
-_subscribing: set[int] = set()
+async def _unfinished(
+    session: AsyncSession, url: str, media_id: str, subgroup: str
+) -> RssFeed | None:
+    """同一個搜尋、同一部作品、同一個字幕組，上一次訂到一半就中斷的那一列；沒有是 `None`。
 
-
-async def _unfinished(session: AsyncSession, url: str, media_id: str) -> RssFeed | None:
-    """同一個搜尋、同一部作品，上一次訂到一半就中斷的那一列；沒有是 `None`。
-
-    中斷的樣子：還沒讀到過站上，或還沒選過第一輪（0.5.2 以前先讀才選）。
+    中斷的樣子：還沒讀到過站上，或還沒選過第一輪（0.5.2 以前先讀才選），而這個行程沒有正在訂它。
+    別的字幕組訂到一半的不接手：那一列裡等著的是舊組的，人這次沒有選它。
     """
     feed: RssFeed | None = await session.scalar(select(RssFeed).where(RssFeed.url == url))
-    if feed is None or feed.media_id != media_id or feed.id in _subscribing:
+    if feed is None or feed.media_id != media_id or feed.id in subscribing:
         return None
-    if feed.first_round is not None and await ever_read(session, feed):
+    if normalize_title(feed.subgroup) != normalize_title(subgroup):
+        return None
+    if feed.first_round is not None and feed.first_listed_at is not None:
         return None
     return feed
+
+
+#: 接手訂到一半的那一列時會改的幾格：讀不到站上就寫回原本的。
+_CHOSEN = (
+    "name",
+    "user_id",
+    "subgroup",
+    "first_round",
+    "primed_at",
+    "tv_route_id",
+    "movie_route_id",
+)
 
 
 async def _subscribe_search(
@@ -797,7 +907,11 @@ async def _subscribe_search(
     )
     chosen = subgroup.strip()
     url = _search_url(kind, term)
-    feed = await _unfinished(session, url, media_id)
+    feed = await _unfinished(session, url, media_id, chosen)
+    # `Any`：這幾格的型別各不相同，原樣寫回同一格。
+    before: dict[str, Any] | None = (
+        {name: getattr(feed, name) for name in _CHOSEN} if feed is not None else None
+    )
     if feed is None:
         feed = RssFeed(url=url, kind=kind, media_id=media_id)
     feed.name = f"{default_name(url)} · {term.strip()} · {chosen}"
@@ -810,6 +924,10 @@ async def _subscribe_search(
     set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=False))
     session.add(feed)
     try:
+        await session.flush()
+        feed_id = feed.id
+        # commit 之前就標：背景 poller 一看得到這一列就可能去讀它。
+        subscribing.add(feed_id)
         await session.commit()
     except IntegrityError as exc:
         # 檢查之後、commit 之前別人建了同一條（M5 票 24：同一步並行的兩個工具呼叫）：
@@ -818,14 +936,16 @@ async def _subscribe_search(
         if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is None:
             raise
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url) from exc
-    feed_id = feed.id
-    _subscribing.add(feed_id)
     try:
         polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
     finally:
-        _subscribing.discard(feed_id)
+        subscribing.discard(feed_id)
     if polled.failed:
-        await delete_feed(session, feed.id)
+        if before is None:
+            await delete_feed(session, feed_id)
+        else:
+            await session.execute(update(RssFeed).where(RssFeed.id == feed_id).values(before))
+            await session.commit()
         raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
     if first_batch is PrimeMode.ALL:
         await session.execute(
@@ -843,6 +963,8 @@ async def _subscribe_search(
         submitted=polled.submitted - polled.unsent,
         unsent=polled.unsent,
         elsewhere=polled.elsewhere,
+        waiting=await _still_waiting(session, feed_id),
+        routes=await _sent_routes(session, feed_id, media_id, route_id),
     )
 
 

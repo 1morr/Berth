@@ -227,7 +227,7 @@ async def _page(
         )
         if dates:
             print(f"      feed of {most.name}: {len(dates)} releases {dates[0]}..{dates[-1]}")
-    newest = max(about.released, default=None)
+    newest = max((day for _, day in about.released), default=None)
     print(f"      newest release on the page: {newest}")
     return bangumi.PageClue(
         id=bangumi_id,

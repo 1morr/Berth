@@ -29,7 +29,7 @@ import { Timestamp } from '../components/Timestamp'
 import i18n from '../i18n'
 import { formatList } from '../i18n/list'
 import { formatSize } from '../media/searchResult'
-import { sentences } from '../media/excludedText'
+import { sentences, waitingTexts } from '../media/excludedText'
 import { FirstRoundChoice, Options, SubgroupLine } from '../media/SubscribePanel'
 import { ReleaseTitles } from '../rss/ReleaseTitles'
 import { useCardActions } from './cards'
@@ -280,9 +280,6 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
       {waiting && groupAsks.some((ask) => (ask?.bangumi ?? []).length > 0 && !ask?.season) ? (
         <p className="text-xs text-ink">{t('agent.card.seasonLead')}</p>
       ) : null}
-      {waiting && groupAsks.some((ask) => ask?.season) ? (
-        <p className="text-xs text-ink">{t('agent.card.seasonChecked')}</p>
-      ) : null}
       {waiting && groupAsks.some((ask) => ask?.required && !ask.bangumi?.length) ? (
         <p className="text-xs text-ink">{t('agent.card.subgroupLead')}</p>
       ) : null}
@@ -314,7 +311,8 @@ export function ConfirmCard({ proposal, toolCallId }: { proposal: Proposal; tool
                 editable: waiting && !decide.isPending,
                 onPick: (key) =>
                   setGroupPicks((old) => old.map((value, at) => (at === index ? key : value))),
-                season: seasons[index] ?? null,
+                // 按過之後只看存下的選擇：先選好的那一季可能被改選過。
+                season: waiting ? (seasons[index] ?? null) : null,
                 onSeason: (key) =>
                   setSeasons((old) => old.map((value, at) => (at === index ? key : value))),
               }}
@@ -720,6 +718,10 @@ interface Settled {
   unsent: number
   /** `sent` 裡有幾筆是別的 Feed 剛抓到、這次清單上沒有的。 */
   elsewhere: number
+  /** 還沒送、之後的輪詢會再送的，照理由分。 */
+  waiting: readonly { reason: string; count: number }[]
+  /** 實際送去的 Route；升級前存下的結果沒有。 */
+  routes: readonly string[]
 }
 
 /**
@@ -735,7 +737,15 @@ function settledOf(result: ProposalRow | undefined): Settled {
     sent: typeof sent === 'number' && typeof said.unsent === 'number' ? sent : null,
     unsent: typeof said.unsent === 'number' ? said.unsent : 0,
     elsewhere: typeof said.elsewhere === 'number' ? said.elsewhere : 0,
+    waiting: list(said.waiting).flatMap(({ reason, count }) =>
+      typeof reason === 'string' && typeof count === 'number' ? [{ reason, count }] : [],
+    ),
+    routes: list(said.routes).flatMap(({ name }) => (typeof name === 'string' ? [name] : [])),
   }
+}
+
+function list(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.map(record) : []
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -1079,13 +1089,14 @@ function SubscribeRowBody({
             [
               settled.sent > 0
                 ? t('agent.card.sent', { count: settled.sent })
-                : settled.unsent > 0
+                : settled.unsent > 0 || settled.waiting.length > 0
                   ? ''
                   : t('agent.card.sentNone'),
               settled.elsewhere > 0
                 ? t('agent.card.sentElsewhere', { count: settled.elsewhere })
                 : '',
               settled.unsent > 0 ? t('rss.subscribe.unsent', { count: settled.unsent }) : '',
+              ...waitingTexts(t, settled.waiting),
             ],
             i18n.language,
           )
@@ -1143,13 +1154,23 @@ function SubscribeRowBody({
           {
             name: 'route_id',
             label: t('agent.card.fields.route'),
-            value: <RouteName route={route} fallback={given?.name ?? `#${String(row.route_id)}`} />,
+            value:
+              settled && settled.routes.length > 0 ? (
+                formatList(settled.routes, i18n.language)
+              ) : (
+                <RouteName route={route} fallback={given?.name ?? `#${String(row.route_id)}`} />
+              ),
           },
           ...(sends === null
             ? []
             : [{ name: 'sends', label: t('agent.card.fields.sends'), value: sends }]),
         ]}
       />
+      {choosing && ask.season ? (
+        <p className="max-w-prose text-xs text-ink">
+          {t('agent.card.seasonChecked', { season: ask.season.season })}
+        </p>
+      ) : null}
       {choosing && bangumi.length > 0 ? (
         <SeasonChoice
           bangumi={bangumi}
@@ -1183,6 +1204,11 @@ function SubscribeRowBody({
             />
           )}
         />
+      ) : null}
+      {picked?.bound_route && settled === null ? (
+        <p className="max-w-prose text-xs text-ink">
+          {t('agent.card.boundRoute', { route: picked.bound_route.name })}
+        </p>
       ) : null}
       {look.keyword && settled === null ? (
         <FirstBatch

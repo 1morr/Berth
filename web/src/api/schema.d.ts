@@ -1967,7 +1967,7 @@ export interface paths {
         /**
          * Post Search Subscription
          * @description 建只收一個字幕組的搜尋 feed、當場讀一輪並送出那一組的第一批（M5 票 26：人在作品頁看過了，
-         *     不再到 RSS 頁選第一輪）。讀不到仍是 201，原文在 `poll_error`，之後的輪詢再讀、照送。
+         *     不再到 RSS 頁選第一輪）。讀不到就不建，是 502（`feed_unreachable`）。
          */
         post: operations["post_search_subscription_api_rss_subscriptions_search_post"];
         delete?: never;
@@ -7249,6 +7249,7 @@ export interface components {
              * @default false
              */
             at_least?: boolean;
+            bound_route?: components["schemas"]["RouteOptionOut"] | null;
         };
         /** SubgroupOut */
         SubgroupOut: {
@@ -7275,6 +7276,8 @@ export interface components {
             series: components["schemas"]["SeriesOut"];
             /** Unsent */
             unsent: number;
+            /** Waiting */
+            waiting: components["schemas"]["WaitingCountOut"][];
             /** Excluded */
             excluded: components["schemas"]["ExcludedCountOut"][];
         };
@@ -7570,6 +7573,13 @@ export interface components {
             tags: string;
             /** Job Hash */
             job_hash: string;
+        };
+        /** WaitingCountOut */
+        WaitingCountOut: {
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
         };
         /**
          * WaitingCountsOut

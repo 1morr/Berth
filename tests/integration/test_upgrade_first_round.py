@@ -95,10 +95,33 @@ async def test_one_that_took_everything_goes_on(
     await subscribe(session, factory, route, user_id, PrimeMode.ALL)
 
     await upgrade_from_0_5_2(session, engine)
+    serve(factory, SEARCH, [(13, AFTER), (11, OLD)])
     await rss_service.poll_due(session, factory, now=LATER)
 
-    assert await choice_of(session, SEARCH) is PrimeMode.ALL
+    # 只剩送出過的：逐筆放行過的長得一樣，證明不了選的是「全部」，所以只認之後的。
+    assert await choice_of(session, SEARCH) is PrimeMode.LATER
+    assert sent(factory) == {11, 13}
+
+
+async def test_one_let_through_by_hand_does_not_mean_everything(
+    session: AsyncSession, engine: AsyncEngine, dock: Dock
+) -> None:
+    """選了「只追之後的」、把被排除的那一筆逐筆放行過：升級後舊集照樣不送。"""
+    route, factory, user_id = dock
+    await rss_service.set_exclusions(session, not_single=True, rules=["Clover - 11"])
+    serve(factory, SEARCH, [(11, OLD)])
+    await subscribe(session, factory, route, user_id)
+    await rss_service.set_exclusions(session, not_single=True, rules=[])
+    [item] = await session.scalars(select(RssItem))
+    await rss_service.release_item(session, factory, item.id, user_id=user_id)
     assert sent(factory) == {11}
+
+    await upgrade_from_0_5_2(session, engine)
+    serve(factory, SEARCH, [(13, AFTER), (12, OLD), (11, OLD)])
+    await rss_service.poll_feed(session, factory, await feed_id(session, SEARCH), now=LATER)
+
+    assert await choice_of(session, SEARCH) is PrimeMode.LATER
+    assert sent(factory) == {11, 13}
 
 
 async def test_what_still_waits_to_be_bound_is_not_lost(

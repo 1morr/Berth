@@ -172,9 +172,9 @@
       nearest episode: S1E78 2026-08-12 (+0d)
       feed of TSDM字幕组: 16 releases 2026-09-10..2026-12-21
       newest release on the page: 2026-12-21
-   season 1: ASK
+   season 1: PICK Re：从零开始的异世界生活
    season 2: ASK
-   season 3: PICK Re：从零开始的异世界生活 第三季 袭击篇
+   season 3: ASK
    season 4: ASK
 
 == tv:30984 死神 / 死神  (死神：千年血戰篇四輪在 TMDB 同一季)

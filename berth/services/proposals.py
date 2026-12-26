@@ -84,7 +84,7 @@ from berth.services.executor import CommandRefusal, CommandRefusedError, Executo
 from berth.services.media import RouteOffer, route_offer
 from berth.services.registry import CommandSpec, Verdict, commands, dry_run, public_arguments
 from berth.services.search import HeldEpisode
-from berth.services.subscriptions import PickedSeason, SubscriptionRef
+from berth.services.subscriptions import PickedSeason, SentRoute, SubscriptionRef
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +158,8 @@ class SubgroupOption:
     bangumi_id: int | None = None
     #: `releases` 只是下限（番組頁列滿了），卡片說「至少」。0.5.1 以前存的卡沒有這一格。
     at_least: bool = False
+    #: 這一組已經綁在這部作品上：集數照樣送去這一條 Route，不看卡片上選的，卡片要說出來（票 324）。
+    bound_route: SentRoute | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -969,6 +971,10 @@ def _subgroup_ask(ask: dict[str, Any] | None) -> SubgroupAsk | None:
                 # 0.5.1 以前存的卡沒有這兩格與下面的 `bangumi`。
                 bangumi_id=option.get("bangumi_id"),
                 at_least=option.get("at_least", False),
+                # 0.5.2 以前存的卡沒有這一格。
+                bound_route=(
+                    SentRoute(**option["bound_route"]) if option.get("bound_route") else None
+                ),
             )
             for option in ask["options"]
         ),

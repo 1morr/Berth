@@ -585,8 +585,9 @@ class WorkSubscriptionRow(BaseModel):
         ge=1,
         description=(
             "Which season, counted the way people name it (第二季 is 2) even when TMDB folds it "
-            "into season 1. Only when the user named it or accepted a recommendation that did; "
-            "otherwise leave it out and the card asks."
+            "into season 1. Fill it in only when the user named the season, or accepted a "
+            "recommendation of yours that named it. Otherwise leave it out, even if you think "
+            "you know: the card asks."
         ),
     )
 
@@ -720,6 +721,7 @@ def _offer_option(offer: SubscriptionOffer, picked: PickedSeason | None) -> Subg
         term=offer.term,
         bangumi_id=offer.bangumi_id,
         at_least=offer.at_least,
+        bound_route=offer.bound_route,
     )
 
 
