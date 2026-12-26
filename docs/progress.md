@@ -40,3 +40,4 @@
 | 2026-11-17 | M6 流程 | 對齊 project-init：腳本認清單式紀錄、commit-msg 合併放行；收緊 ratchet 與決定者；UI 規則搬檔、加〈視覺化〉、開工對程式碼；docs-diet-2 加票 10 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-11-22 | M6 流程 | 對齊 skills：移除舊 checkpoint/explain/dashboard；驗收票併入 `--first-parent` 對帳與決策追認；總覽頁走 `1morr-skel` | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
 | 2026-12-25 | M6 規劃 | 查出 nightly e2e 紅的原因，開票 00 排在票 01 之前；0.5.2 發完再談換文件格式 | 新 session 下 `/implement .scratch/m6/issues/00-e2e-cold-start-gate.md` |
+| 2026-12-26 | M6 規劃 | 發 0.5.2（票 01 止血版，四輪審查後核准）：CI 與真服務 e2e 綠、image 與附件都確認過；完整修法還沒做，票 01 留著 | 新 session 下 `/implement .scratch/m6/issues/01-subscribe-picks-season.md` |
