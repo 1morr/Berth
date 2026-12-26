@@ -6,9 +6,15 @@
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-27
+
 **從 0.5.2 升級**：這一版會改資料庫（`rss_feeds` 多兩欄），**升級後不能直接退回 0.5.2：先停掉 Berth，複製一份
-`${CONFIG_ROOT}/berth`**。升級本身不下載任何東西；
-原有的 nyaa、ACG.RIP 訂閱照舊追新集，看不出當時選了「全部」的當成「只追之後的」，之後才冒出來的舊集不再下載。Mikan 的訂閱不變。
+`${CONFIG_ROOT}/berth`**，再跑 `docker compose pull && docker compose up -d`。`docker-compose.yml` 與 `.env` 沒有變。image 是
+`ghcr.io/1morr/berth:0.5.3`，同時是 `:0.5` 與 `:latest`——固定在 `:0.5` 的跟著升上來，固定在其他版本的要把 `berth` 的 image
+改成 `:0.5`。**升級之後先重新整理每一個開著 Berth 的分頁**：0.5.1 或更早就開著的舊頁面，仍會把關鍵字訂閱現有的集數一起送出。
+
+升級本身不下載任何東西；原有的 nyaa、ACG.RIP 訂閱照舊追新集，看不出當時選了「全部」的當成「只追之後的」，之後才冒出來的舊集
+不再下載。Mikan 的訂閱不變。
 
 ### Added
 
