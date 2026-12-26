@@ -165,3 +165,6 @@ Contracts: 8 kept, 0 broken.
 ```
 
 檢查：`uv run pre-commit run --all-files` 全過；被改到的五個測試檔（`test_agent_write_tools`、`test_rss_backfill`、`test_rss_release`、`test_rss_subscribe_work`、`test_sweep_overdue`）95 passed。
+
+審查後補的（這兩行所在的 commit）：`test_command_marks.py` 改看函式自己的標記，訊息說出檔名；同一組裡另一個檔標了同名的命令不再遮掉沒標的。
+在 `subscriptions.py` 結尾加沒標記的 `async def set_series_overdue_days(session)`：改之前 166 passed，改之後 1 failed（`subscriptions.set_series_overdue_days: public command without a mark`）；拿掉後兩個測試檔 167 passed，含新增的一條。
