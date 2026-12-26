@@ -28,7 +28,7 @@ risk: 會送出下載，送出的 torrent 收不回；加資料表欄位，升�
 2. **定修法**：訂閱帶上「第幾季」，或比對被推薦那一季的 `air_date`（brief §20.29 的兩個方向），照第 1 步的資料選，理由寫進這張票的〈Notes〉。對不上任何一頁、或一季對到不只一頁時怎麼辦也要定（傾向：問人，不猜）。
 3. 實作（`tdd`）：卡片說出挑到的是哪一頁、哪一季；卡片的參數帶上番組 id 與季，核准時照用，不再重新 `match_bangumi`（番組 id 這一半 0.5.2 已做：選項的 `key` 帶番組 id，核准只讀那一頁；季還沒有）；給模型的工具 schema 跟著改時，`test_agent_tools.py` 一起改。
 4. 用真模型重跑 S1 與 S6（`scripts/experiments/m5_acceptance_scenarios.py`，兩種接口），確認沒有送出舊集，數字補進研究文檔 §8。
-5. 把「只追之後的／全部」跟著訂閱存進資料庫（migration），在讀第一次之前就寫下；送出下載只由 `_submit_waiting` 那一道門看它決定，拿掉記憶體裡的 `_only_later`。中斷、重啟或系列晚出現時都不連帶送出別的 Feed 的舊集，別的 Feed 剛抓到的新一集不被略過。〈Notes〉「留給下一輪」的其餘各條逐條做或寫明不做。
+5. 把「只追之後的／全部」跟著訂閱存進資料庫（migration），在讀第一次之前就寫下；送出下載只由 `rss.submit_waiting` 那一道門看它決定，拿掉記憶體裡的 `rss.only_later`。中斷、重啟或系列晚出現時都不連帶送出別的 Feed 的舊集，別的 Feed 剛抓到的新一集不被略過。〈Notes〉「留給下一輪」的其餘各條逐條做或寫明不做。
 6. 把「實際送進 qBittorrent 的」對「卡片說的」寫成固定的測試，組合至少涵蓋上次手跑的 72 種（〈Notes〉的兩張表）。
 7. 發下一版：照 `docs/development/release.md`，push 與 tag 先問使用者。
 
@@ -50,6 +50,7 @@ risk: 會送出下載，送出的 torrent 收不回；加資料表欄位，升�
 
 ## Notes
 
+- 訂閱的函式在票 347 搬到 `berth/services/subscriptions.py`（命令名仍是 `rss.*`）；下面紀錄裡寫的 `rss.subscription_offers`、`rss.KeywordSubscription` 是搬移前的位置。介面替這張票留好了：建 `RssFeed` 那一列（第一次讀之前就 commit）時寫下選擇，`submit_waiting` 自己讀資料庫決定，`only_later` 與 `bind_in_round` 的 `skip_held` 一起刪。
 - 舊編號：M6 票 01（`.scratch/m6/issues/01-subscribe-picks-season.md`）
 - 舊票的 Blocked by：00
 

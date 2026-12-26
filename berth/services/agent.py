@@ -139,8 +139,11 @@ from berth.services.proposals import (
     SubgroupOption,
 )
 from berth.services.registry import CommandSpec, commands
-from berth.services.rss import (
-    RssRejectedError,
+from berth.services.rss import RssRejectedError
+from berth.services.search import HeldEpisode, estimate, held_in_release
+from berth.services.settings import read_settings
+from berth.services.skills import menu, skills_for
+from berth.services.subscriptions import (
     SubscriptionOffer,
     SubscriptionOffers,
     SubscriptionRef,
@@ -149,9 +152,6 @@ from berth.services.rss import (
     subscription_offers,
     subscriptions_of_feed_url,
 )
-from berth.services.search import HeldEpisode, estimate, held_in_release
-from berth.services.settings import read_settings
-from berth.services.skills import menu, skills_for
 from berth.services.usage import SpendCheck, spend_check
 from berth.services.web import SEARCH_DOMAINS
 

@@ -204,7 +204,7 @@
 
 模型兩個情境都自己發現（比對集數與發佈日）、刪掉訂閱並說明，但已經送進 qBittorrent 的送單要人清。基準（M5.6 之前）不會這樣：那時模型自己搜 Bangumi、自己挑番組 id。
 
-2026-12-25 對真站只讀重跑預覽（`rss.subscription_offers`，不送單）：
+2026-12-25 對真站只讀重跑預覽（`subscriptions.subscription_offers`，不送單）：
 
 | 作品 | TMDB | Mikan 上名字對得上的頁 |
 | --- | --- | --- |

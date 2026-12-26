@@ -30,7 +30,7 @@ from types import ModuleType
 import pytest
 
 import berth.services
-from berth.services.commands import CommandMark, Effect, Flag, mark_of
+from berth.services.commands import CommandMark, Effect, Flag, group_of, mark_of
 
 _PACKAGE = "berth.services."
 
@@ -40,10 +40,6 @@ def service_modules() -> list[ModuleType]:
         importlib.import_module(_PACKAGE + found.name)
         for found in pkgutil.iter_modules(berth.services.__path__)
     ]
-
-
-def short(module: ModuleType) -> str:
-    return module.__name__.removeprefix(_PACKAGE)
 
 
 def is_async_def(value: object) -> bool:
@@ -68,7 +64,7 @@ def violations(modules: Iterable[ModuleType]) -> list[str]:
     """兩條規則不成立的每一處，一行一處。空的就是守住了。"""
     modules = list(modules)
     marked = {
-        f"{short(module)}.{name}": mark
+        f"{group_of(module)}.{name}": mark
         for module in modules
         for name, function in commands_of(module).items()
         if (mark := mark_of(function)) is not None
@@ -79,10 +75,11 @@ def violations(modules: Iterable[ModuleType]) -> list[str]:
         if mark.inverse is not None and mark.inverse not in marked
     ]
     found += [
-        f"{short(module)}.{name}: public command without a mark"
+        # 說檔名而不是命令組：同一組可以有兩個檔。
+        f"{module.__name__.removeprefix(_PACKAGE)}.{name}: public command without a mark"
         for module in modules
-        for name in commands_of(module)
-        if f"{short(module)}.{name}" not in marked
+        for name, function in commands_of(module).items()
+        if mark_of(function) is None
     ]
     return found
 
@@ -298,8 +295,12 @@ class TestTheServices:
 
     @pytest.mark.parametrize(("name", "expected"), list(NAMED.items()), ids=list(NAMED))
     def test_a_named_command_is_marked_as_decided(self, name: str, expected: CommandMark) -> None:
-        module, function = name.split(".")
-        found = getattr(importlib.import_module(_PACKAGE + module), function)
+        group, function = name.split(".")
+        [found] = [
+            commands[function]
+            for module in service_modules()
+            if group_of(module) == group and function in (commands := commands_of(module))
+        ]
         assert mark_of(found) == expected
 
 
@@ -337,9 +338,9 @@ def plain(value):
 """
 
 
-def load(source: str) -> ModuleType:
-    """把一段原始碼載成 `berth.services.fake`：`__module__` 要對，`commands_of` 才認它。"""
-    module = ModuleType(_PACKAGE + "fake")
+def load(source: str, name: str = "fake") -> ModuleType:
+    """把一段原始碼載成 `berth.services.<name>`：`__module__` 要對，`commands_of` 才認它。"""
+    module = ModuleType(_PACKAGE + name)
     exec(compile(textwrap.dedent(source), module.__name__, "exec"), vars(module))
     return module
 
@@ -355,6 +356,13 @@ class TestTheCheckItself:
     def test_a_removed_mark_is_caught(self) -> None:
         source = _SOURCE.replace("@command(Effect.READ)\n", "")
         assert check(source) == ["fake.look: public command without a mark"]
+
+    def test_a_missing_mark_is_caught_when_the_group_has_that_name_marked(self) -> None:
+        """兩個檔共用一組名字（`COMMAND_GROUP`，票 347）：另一個檔標了同名的，不能替它遮掉。"""
+        other = load('COMMAND_GROUP = "fake"\nasync def look(session): ...', "fake_moved")
+        assert violations([load(_SOURCE), other]) == [
+            "fake_moved.look: public command without a mark"
+        ]
 
     def test_a_removed_mark_on_an_async_context_manager_is_caught(self) -> None:
         """R2：`@asynccontextmanager` 包過的不是 coroutine function，以前不標也不紅。"""

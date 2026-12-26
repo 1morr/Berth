@@ -1,5 +1,6 @@
 ---
-status: todo
+status: done
+reviewed: 0f37ac65
 phase: 11
 feature: RSS 訂閱
 ---
@@ -20,9 +21,10 @@ feature: RSS 訂閱
 
 ## Approach
 
-1. 先畫出訂閱用到 `rss.py` 的哪些東西、`rss.py` 又用到訂閱的哪些，定出兩邊的介面。
-2. 把訂閱的函式與型別搬到新的模組，一行邏輯都不改。
-3. 命令的名稱與 API 保持不變，並用機器比對搬移前後的命令登錄表和 OpenAPI。
+1. 訂閱搬到 `berth/services/subscriptions.py`，函式除了兩處延後匯入之外逐字相同；匯入只有一個方向：`subscriptions → bangumi → rss`，import-linter 擋反方向。
+2. 兩邊共用的 14 個輔助函式改成公開並標 `INTERNAL`，不進登錄表。
+3. 命令名稱維持 `rss.*`：模組宣告 `COMMAND_GROUP`，登錄表照它組名字，同名就失敗。原本沒打算到這一步，是因為名字由檔名組出來。
+4. 等著的集數只由 `rss.submit_waiting` 送出；RSS 頁的放行除外，照舊直接送。
 
 ## References
 
@@ -39,3 +41,11 @@ feature: RSS 訂閱
 - 動手前先把兩個模組的介面寫下來問大腦（`docs/WORKFLOW.md`〈程式碼的結構〉）。
 
 ## Evidence
+
+- [搬移前後的比對與全部檢查](../evidence/347/README.md)：在 `712ac7ae` 上驗，177 個命令與 OpenAPI 逐字相同；送審前與審查後補的各一節，分別在 `2e8a7ba5`、`0f37ac65` 上驗。
+- 0.5.2 格式的三種確認卡，搬完仍核准得成（`test_a_card_stored_before_the_commands_moved_still_runs`）。
+- 畫面：[助理](../evidence/347/after-agent-1280.png)、[作品頁 Mikan](../evidence/347/after-mikan-1280.png)、[作品頁關鍵字](../evidence/347/after-keyword-1280.png)，390 寬的在同一個資料夾。
+
+## Review
+
+沒參與實作的新 session 核准 `2e8a7ba5`：用自己的 AST 比對、拿搬移前的程式出卡再用新程式按下去逐字相同、全部檢查通過（pytest 5883、vitest 2469、前端 e2e 102）。找到 `test_command_marks` 的一個漏洞，補好後核准 `0f37ac65`；文件裡的舊名稱在合併時改。

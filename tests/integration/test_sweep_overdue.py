@@ -358,7 +358,7 @@ class TestAlreadyBeingHandled:
 
 class TestUnsubscribed:
     """刪掉訂閱（`delete_feed`）只刪 Feed，RSS Series 與綁定留著（協調者追加，票 10 的缺陷）：對象與
-    作品頁的訂閱清單同一套判定（`rss.subscribed_media`），退訂了就不再提醒。"""
+    作品頁的訂閱清單同一套判定（`subscriptions.subscribed_media`），退訂了就不再提醒。"""
 
     async def test_deleting_the_feed_stops_and_closes_the_reminder(
         self, session: AsyncSession

@@ -18,7 +18,8 @@ M5 票 06）讀它：要不要人確認看 `needs_person`，規則只有那一�
 **反向命令（inverse）有三種寫法**：
 
 1. **指名的反向命令**：`"<模組>.<函式>"`（相對 `berth.services`，同 brief §14 的
-   `issues.relink`），例如 `rss.bind_series` ↔ `rss.unbind_series`。
+   `issues.relink`；模組寫了 `COMMAND_GROUP` 時用它，見 `group_of`），例如 `rss.bind_series` ↔
+   `rss.unbind_series`。
 2. **指向自己**：同一個命令換參數就能回去，例如設定類的 `set_*` 帶回原本的值。憑證類
    （`notify.set_bot_token`、`*.set_interface_login`）的原值不進 AI 的上下文，撤銷要由伺服器
    存下改之前那一份。
@@ -39,6 +40,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
+from types import ModuleType
 from typing import Any, TypeVar
 
 from berth.domain import Role
@@ -160,6 +162,15 @@ def command(
         return function
 
     return mark
+
+
+def group_of(module: ModuleType) -> str:
+    """模組裡的命令名的前一半：模組名，或它自己寫的 `COMMAND_GROUP`。
+
+    名字是存著的確認卡、給模型的工具清單與 `inverse` 認的那一份，搬到別的檔時不能跟著變。
+    """
+    declared = getattr(module, "COMMAND_GROUP", None)
+    return declared if isinstance(declared, str) else module.__name__.rpartition(".")[2]
 
 
 def mark_of(function: object) -> CommandMark | None:

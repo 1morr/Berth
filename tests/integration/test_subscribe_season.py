@@ -8,6 +8,7 @@ Mikan 分頁的（《葬送的芙莉蓮》）。
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from berth.adapters.rss import acgrip, mikan, nyaa
 from berth.adapters.torrent import TorrentSource
 from berth.domain import (
     Actor,
+    ActorKind,
     FeedItemStatus,
     FeedKind,
     MediaKind,
@@ -33,24 +35,28 @@ from berth.domain import (
     label_of,
 )
 from berth.models import Job, Media, Proposal, Route, RssItem, User
+from berth.models.types import utcnow
 from berth.parser.bangumi import names
-from berth.services import proposals
+from berth.services import proposals, subscriptions
 from berth.services import rss as rss_service
 from berth.services.bangumi import MAX_BANGUMI_PAGES
 from berth.services.proposals import ProposalView, SubgroupAsk, SubgroupOption
 from berth.services.registry import commands
-from berth.services.rss import KeywordSubscription, RssRejectedError, Subscription
+from berth.services.rss import RssRejectedError
+from berth.services.subscriptions import KeywordSubscription, Subscription
+from tests.conftest import FIXTURES
 from tests.integration.factories import FakeClientFactory
 from tests.integration.test_executor import Loops
 from tests.integration.test_proposal_subgroups import admin
 from tests.integration.test_rss import KIMI_ID, NOW
 from tests.integration.test_rss_screen import mikan_feed
 from tests.integration.test_rss_screen import release as synthetic
-from tests.integration.test_rss_subscribe import feeds, skipper
+from tests.integration.test_rss_subscribe import ACGRIP_FEED, TERM, feeds, skipper
 from tests.integration.test_rss_subscribe_work import (
     MIKAN,
     frieren,
     keyword_feed,
+    kimi_setup,
     page,
     search_results,
     with_snapshot,
@@ -148,7 +154,7 @@ async def order(
     session: AsyncSession, factory: FakeClientFactory, route: Route, **given: Any
 ) -> object:
     """直接叫命令，不經卡片。"""
-    return await rss_service.subscribe(
+    return await subscriptions.subscribe(
         session,
         factory,
         **{
@@ -174,7 +180,7 @@ class TestWhichSeasonIsAsked:
         media, _, factory = await with_snapshot(session, roots, clover())
         clover_pages(factory)
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [(one.id, one.title, one.premiere) for one in offers.bangumi] == [
             (3999, "黑色五叶草 第二季", date(2026, 10, 4)),
@@ -192,7 +198,7 @@ class TestWhichSeasonIsAsked:
         media, _, factory = await with_snapshot(session, roots, frieren())
         frieren_pages(factory)
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "LoliHouse")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "LoliHouse")
 
         assert [one.id for one in offers.bangumi] == [3821, 3141]
 
@@ -204,7 +210,7 @@ class TestWhichSeasonIsAsked:
         clover_pages(factory)
         searched(factory, clover(), (1433, "黑色五叶草"))
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [one.id for one in offers.bangumi] == [1433]
 
@@ -216,7 +222,7 @@ class TestWhichSeasonIsAsked:
         clover_pages(factory)
         searched(factory, clover(), (1433, "黑色五叶草"))
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert offers.bangumi == ()
         assert [(one.bangumi_id, one.name) for one in offers.offers] == [
@@ -232,7 +238,7 @@ class TestWhichSeasonIsAsked:
         frieren_pages(factory)
         factory.rss_.pages.pop(mikan.bangumi_url(3141))
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "LoliHouse")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "LoliHouse")
 
         assert [(one.id, one.title, one.readable) for one in offers.bangumi] == [
             (3821, "葬送的芙莉莲 第二季", True),
@@ -249,7 +255,7 @@ class TestWhichSeasonIsAsked:
             factory.rss_.pages.pop(mikan.bangumi_url(bangumi_id))
 
         with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscription_offers(session, factory, media.id, "ANi")
+            await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
@@ -261,7 +267,7 @@ class TestWhichSeasonIsAsked:
         searched(factory, clover(), (1433, "黑色五叶草"))
         factory.rss_.pages.pop(mikan.search_url("Black Clover"))
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [one.id for one in offers.bangumi] == [1433]
 
@@ -272,7 +278,7 @@ class TestWhichSeasonIsAsked:
         media, _, factory = await with_snapshot(session, roots, eighty_six())
         eighty_six_pages(factory)
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [(one.id, one.title, one.premiere) for one in offers.bangumi] == [
             (2586, "86 -不存在的战区- 第2部分", date(2021, 10, 2)),
@@ -293,7 +299,7 @@ class TestWhichSeasonIsAsked:
         for bangumi_id, title in others:
             factory.rss_.pages[mikan.bangumi_url(bangumi_id)] = page(title, "1/1/2020", (ANI,))
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         read = [url for url in factory.rss_.requested if url.startswith(mikan.bangumi_url(0)[:-1])]
         assert len(read) == MAX_BANGUMI_PAGES == len(offers.bangumi)
@@ -309,7 +315,7 @@ class TestWhichSeasonIsAsked:
         searched(factory, frieren(), (3821, "葬送的芙莉莲 第二季"))
         frieren_on_nyaa(factory)
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "LoliHouse")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "LoliHouse")
 
         assert [one.id for one in offers.bangumi] == [3821]
         assert {one.kind for one in offers.offers} == {FeedKind.MIKAN, FeedKind.NYAA}
@@ -323,7 +329,7 @@ class TestWhichSeasonIsAsked:
         searched(factory, clover(), (1433, "黑色五叶草"))
         factory.rss_.pages[mikan.bangumi_url(1433)] = page(title, "10/3/2017", (ANI,))
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [one.id for one in offers.bangumi] == [1433]
 
@@ -335,7 +341,7 @@ class TestWhichSeasonIsAsked:
         frieren_pages(factory)
         factory.rss_.pages[mikan.bangumi_url(3141)] = b"<title>Mikan Project</title>maintenance"
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "LoliHouse")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "LoliHouse")
         with pytest.raises(RssRejectedError) as refused:
             await order(session, factory, route, bangumi_id=3141)
 
@@ -350,7 +356,7 @@ class TestWhichSeasonIsAsked:
         searched(factory, clover(), (1433, "黑色五叶草"))
         factory.rss_.pages[mikan.search_url("Black Clover")] = b"<title>Maintenance</title>"
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [one.id for one in offers.bangumi] == [1433]
 
@@ -363,7 +369,7 @@ class TestWhichSeasonIsAsked:
             factory.rss_.pages[mikan.search_url(term)] = b"<title>Maintenance</title>"
 
         with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscription_offers(session, factory, media.id, "ANi")
+            await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
@@ -375,7 +381,7 @@ class TestWhichSeasonIsAsked:
         searched(factory, clover(), (1433, "黑色五叶草"))
         factory.rss_.pages[mikan.bangumi_url(1433)] = page("黑色五叶草", "", (ANI,))
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "ANi")
 
         assert [one.id for one in offers.bangumi] == [1433]
 
@@ -511,12 +517,12 @@ class TestTheKeywordRoute:
         factory.rss_.pages.pop(mikan.search_url(names(frieren())[0]))
         frieren_on_nyaa(factory)
 
-        offers = await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
+        offers = await subscriptions.subscription_offers(session, factory, media.id, "SubsPlease")
         assert {one.kind for one in offers.offers} == {FeedKind.NYAA}
 
         factory.rss_.pages[nyaa.search_url(FRIEREN_TERM)] = keyword_feed([])
         with pytest.raises(RssRejectedError) as refused:
-            await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
+            await subscriptions.subscription_offers(session, factory, media.id, "SubsPlease")
         assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
 
@@ -694,7 +700,7 @@ async def test_the_keyword_command_itself_follows_only_what_comes_next_by_defaul
     _, route, factory = await with_snapshot(session, roots, clover())
     nyaa_only(factory, clover())
 
-    await rss_service.subscribe_search(
+    await subscriptions.subscribe_search(
         session,
         factory,
         media_id=KIMI_ID,
@@ -870,3 +876,47 @@ class TestACardFromBeforeTheUpgrade:
         assert view.results is not None
         assert view.results[0].result["first_batch"] == ("all" if sends else "later")
         assert (view.results[0].result["submitted"] > 0) is sends
+
+
+@pytest.mark.parametrize(
+    "command", ["rss.subscribe", "rss.subscribe_mikan", "rss.subscribe_search"]
+)
+async def test_a_card_stored_before_the_commands_moved_still_runs(
+    session: AsyncSession, roots: dict[str, Path], command: str
+) -> None:
+    """命令搬到 `services.subscriptions` 之前存下的三種卡（票 347）：資料列是搬之前的程式寫的，逐字
+    放回資料庫，名字、參數與雜湊都不動，按下去照樣訂得成。"""
+    cards = json.loads((FIXTURES / "proposals" / "subscribe-cards.0-5-2.json").read_text("utf-8"))
+    [stored] = [card for card in cards if card["command"] == command]
+    media, route, factory = await kimi_setup(session, roots)
+    factory.rss_.pages[acgrip.search_url(TERM)] = ACGRIP_FEED
+    [arguments] = stored["arguments"]
+    assert (arguments["media_id"], arguments["route_id"]) == (media.id, route.id)
+    user = await admin(session)
+    row = Proposal(
+        command=command,
+        arguments_json=stored["arguments"],
+        arguments_hash=stored["arguments_hash"],
+        preview_json=stored["preview"],
+        user_id=user.id,
+        proposer=ActorKind.AI,
+        expires_at=utcnow() + timedelta(hours=1),
+    )
+    session.add(row)
+    await session.commit()
+    [ask] = stored["preview"]["subgroups"]
+
+    view = await proposals.decide(
+        session,
+        Loops(factory).executor,
+        row.id,
+        approve=True,
+        subgroups=[ask["preselected"]] if ask else None,
+        user_id=user.id,
+        role=user.role,
+    )
+
+    assert view.status is ProposalStatus.EXECUTED, view.results
+    mikan_feed_url = mikan.bangumi_feed_url(4009, 370)
+    wanted = acgrip.search_url(TERM) if command == "rss.subscribe_search" else mikan_feed_url
+    assert [feed.url for feed in await feeds(session)] == [wanted]

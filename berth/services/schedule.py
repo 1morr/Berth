@@ -50,8 +50,8 @@ from berth.services.commands import Effect, command
 from berth.services.discover import image_base, poster_url
 from berth.services.inventory import episodes_of
 from berth.services.keeping_up import late_by_work
-from berth.services.rss import subscribed_media
 from berth.services.settings import read_settings
+from berth.services.subscriptions import subscribed_media
 from berth.services.tmdb import credential, tmdb_problem
 
 #: 記多久（spec 說 6–24 小時）。取下限：季初 TMDB 一天裡會補建好幾集，記一整天就一整天看不到。
@@ -358,8 +358,8 @@ async def _cards(
 ) -> tuple[ScheduleCard, ...]:
     """骨架加上這一刻的狀態，一次問一整週（不是逐張一句查詢）。
 
-    已訂閱是 `GLOSSARY.md` 的訂閱（`rss.subscribed_media`，與作品頁的訂閱清單同一個來源）；晚了是
-    追更頁的同一套判定（`keeping_up.late_by_work`，只問訂閱著的那幾部）。
+    已訂閱是 `GLOSSARY.md` 的訂閱（`subscriptions.subscribed_media`，與作品頁的訂閱清單同一個
+    來源）；晚了是追更頁的同一套判定（`keeping_up.late_by_work`，只問訂閱著的那幾部）。
     """
     wanted = list({slot.media_id for slot in slots})
     subscribed = await subscribed_media(session, wanted)

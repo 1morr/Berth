@@ -711,7 +711,7 @@ interface Settled {
 }
 
 /**
- * 只照伺服器執行的結果說（`rss.KeywordSubscription` 的 `first_batch`、`submitted` 與 `unsent`、Mikan
+ * 只照伺服器執行的結果說（`subscriptions.KeywordSubscription` 的 `first_batch`、`submitted` 與 `unsent`、Mikan
  * 訂閱的 `series.submitted` 與 `unsent`），不拿提出時的預覽推測。沒做成的、升級前存下的都不提：那時的
  * `submitted` 不分有沒有送成，所以沒有 `unsent` 的結果不說送了幾筆。
  */

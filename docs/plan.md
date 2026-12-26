@@ -443,7 +443,7 @@ Feed 長出 Item、Item 長出或找到 Series，**Series 不屬於任何一個 
 - **寫 Item 時看排除條件**（全域、Feed、Series 三層聯集，擋下的是 `excluded`）。**送單前去重**：同一個 info hash 的 Job 在了、或另一筆 Item 送過；帳本已有同 Media / 季 / 集 / Tags——擋下的是 `duplicate`。
 - **每日補漏**（brief §15「補舊集」）：
   - 一個 Feed 輪完、送單之前，以它為 home（最早帶到那個 Series、還在的 Mikan Feed，綁定時補舊集寫的也是它）的**已綁定、還沒完結的 Mikan RSS Series** 裡，`backfilled_at` 是 `NULL` 或滿一天的，各讀一次單一 feed（`/RSS/Bangumi?bangumiId=&subgroupid=`）。
-  - 寫成**這個 Feed 的 Item**（`(feed_id, guid)` 去重、同樣看排除條件、同一次 `_submit_waiting` 送出）。
+  - 寫成**這個 Feed 的 Item**（`(feed_id, guid)` 去重、同樣看排除條件、同一次 `submit_waiting` 送出）。
   - 讀不到的記在 Feed 的 `backfill_error`、`backfilled_at` 不動，下一輪（Feed 的間隔）再試；該補的都讀到了就清掉那一欄。
   - **排在 `rss_poller` 裡、以每個 RSS Series 自己的 `backfilled_at` 滾動一天，不是固定鐘點**：與輪詢同一個形狀（醒來看誰到時間了），重試節奏直接用 Feed 的間隔。補漏的讀者只有綁好的 Mikan RSS Series，它們一定掛在某個 Mikan Feed 上——Feed 刪掉就是不再訂閱，補漏跟著停。不用 `reconciler` 那種每日 04:00，是因為固定鐘點會讓 N 個 RSS Series 同一刻打 Mikan。
   - **完結就停**：完結照 `list_series` 同一份現況算（`parser.series_finished`，`rss._finished`），不是存下來的狀態，新的一筆出現時條件自己不成立、補漏跟著恢復。否則量隨綁過的部數線性長、永遠不停。
@@ -495,7 +495,7 @@ Feed 長出 Item、Item 長出或找到 Series，**Series 不屬於任何一個 
   - **放太久**：「等你處理」最舊的一件等滿 3 天，給訂閱了「等你處理」的管理員排一則提醒（`notify.queue_lingering`），同一件 3 天內只提醒一次（`settings.sweep`）。
   - **一直失敗的 Feed、RSS Series 缺集、同一集意外多份**（§11.5〈巡檢〉）同一輪接著跑。
   - **遲到**（M5.5 票 10，判定在 `parser.overdue`）：有綁好的 RSS Series 或預先綁定的 Feed 的作品，最後入庫的一集之後（沒入庫過時從最早的一條訂閱開始那天起：Series 的 `created_at` 與預先綁定 Feed 的 `rss_feeds.created_at` 取早的，票 12b）播出、從播出日隔天 00:00（容器時區）起算滿 `settings.rss.overdue_days` 還沒入庫的集，開一件 `episodes_overdue`（一部作品一件，`detail_json` 帶 `reason`、作品名（`title`，英文的通知讀 `title_en`）、晚的集與卡在哪：`not_released` / `submit_failed` / `stalled` / `download_failed` / `import_failed`）。蓋到那一集的 Job 照 `why_not.claims_by_episode`；在路上（停滯不算）、`review`、或有開著或被忽略的管線 Issue 說著它這個狀態（同「卡住的」）的那一集不算。第 0 季不看，不讀 `series_finished`。
-    - 對象是現在還訂著的作品（`rss.subscribed_media`，與作品頁的訂閱清單同一套：刪掉 Feed 就不算，即使 Series 與綁定還在）；作品還訂著時，Feed 被刪、不再帶著 Item 的那幾條 Series 也不算。門檻是作品上每一條訂閱的門檻取最大值：Series 的 `overdue_days`（留空用全域），還沒長出 Series 的預先綁定 Feed 用全域（M5.5 票 11、12b）。
+    - 對象是現在還訂著的作品（`subscriptions.subscribed_media`，與作品頁的訂閱清單同一套：刪掉 Feed 就不算，即使 Series 與綁定還在）；作品還訂著時，Feed 被刪、不再帶著 Item 的那幾條 Series 也不算。門檻是作品上每一條訂閱的門檻取最大值：Series 的 `overdue_days`（留空用全域），還沒長出 Series 的預先綁定 Feed 用全域（M5.5 票 11、12b）。
     - **預先綁定、字幕組一集都還沒發**（M5.5 票 12b）：`rss_feeds.media_id` 有值的 Feed 本身就是一條訂閱，還沒長出 RSS Series 也看。綁定時刻用 `rss_feeds.created_at`（`media_id` 只在 `subscribe_search` 建 Feed 時寫，之後不改，所以不加欄位）；長出 Series 之後，起算仍取兩者早的，門檻與追更頁的字幕組欄改由那條 Series 代表；還沒長出時門檻用全域、字幕組欄寫 `rss_feeds.subgroup`（沒有就寫 Feed 名）。比基準那一集入庫更晚綁定的 Feed 同樣算訂了下一輪。三處（巡檢、追更頁、時間表）都讀 `keeping_up.watched_works` 的 `Subscriptions`。
     - **換輪**：基準那一集與下一集播出日相隔超過 21 天，`reason = next_run`（多半是下一個 cour，Mikan 是另一個番組，brief §20.12）；作品上有一條比基準那一集入庫更晚開始的訂閱（Series 建立或 Feed 預先綁定，票 12b）時回到 `late`。還沒入庫過沒有基準，一律 `late`。
     - **視窗**：最後一集缺集（基準之後已播、沒入庫的最新一集，過不過門檻都算）播出滿 60 天就不再提醒（上線第一天的舊缺集也是）。
@@ -1134,7 +1134,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 - `GET /rss/mikan/bangumi/{id}`：`{id, title, premiere, subgroups}`。每個字幕組帶 `updated`、`releases`、`latest`、`bound_to`（它的 RSS Series 已經綁在哪一部）與 `feed_url`（番組 × 這一組的單一 feed；作品頁的「只下載現有的」拿它走 `POST /rss/oneshot`，網址格式只住在後端）。兩支讀不到 Mikan 都是 502 `feed_unreachable`。
 - `POST /rss/subscriptions/mikan`：`{media, route, bangumi, subgroup, name, subgroup_name}`，201 回 `{feed, series, excluded, unsent}`。`subgroup_name` 選填（畫面挑的時候從番組頁讀過的名字；番組名由單一 feed 自己帶）。`series.submitted` 是送進 qBittorrent 的（含整季），`unsent` 是它沒收下的；`excluded` 是這個 RSS Series 被排除條件擋下的、照 `SkipCode` 分的 `{code, count}`（畫面說出幾筆、為什麼）。409 `series_bound` / `feed_duplicate` / `route_disabled`；502 `feed_unreachable`（什麼都沒加）；422 `media_missing` / `route_missing` / `route_kind_mismatch`。
 - `GET /rss/search/subgroups?kind=&q=`：讀一次 Nyaa / acg.rip 搜尋，列出字幕組：`name`、`releases`、`updated`、`latest`、`titles`（第一批，新的在前），筆數多的在前。讀不到 502 `feed_unreachable`；只讀。
-- `POST /rss/subscriptions/search`：`{media, route, kind: nyaa | acgrip, term, subgroup, first_batch}`。`subgroup` 必填，只收那一組。`first_batch`（`all` 預設 / `later`）建好讀一次就選第一輪（`rss._prime`，不像 RSS 頁的 `prime_feed` 再讀一次）：`all` 送出第一批、綁上的 Series 記成第一批已確認，`later` 現有的記成略過。一起綁上的 Series 在別的 Feed 裡等著的舊集照同一個選擇送或略過（第一輪還沒選的 Feed 除外）。
+- `POST /rss/subscriptions/search`：`{media, route, kind: nyaa | acgrip, term, subgroup, first_batch}`。`subgroup` 必填，只收那一組。`first_batch`（`all` 預設 / `later`）建好讀一次就選第一輪（`rss.prime_after_read`，不像 RSS 頁的 `prime_feed` 再讀一次）：`all` 送出第一批、綁上的 Series 記成第一批已確認，`later` 現有的記成略過。一起綁上的 Series 在別的 Feed 裡等著的舊集照同一個選擇送或略過（第一輪還沒選的 Feed 除外）。
   - 讀不到搜尋是 502 `feed_unreachable`、什麼都不建；201 回 Feed。當場讀一輪，讀不到仍是 201、原文在 `poll_error`，之後的輪詢照送。
   - 422 `feed_unsupported`（`kind = mikan`）；409 `feed_duplicate`。
 - 助手只有 `rss.subscribe`（沒有 HTTP 端點，M5.6 票 08、09）：以作品訂閱，Mikan 沒有那個字幕組時伺服器自己退到 nyaa／acg.rip 的關鍵字搜尋。上面兩支照舊給作品頁與 RSS 頁，不是給模型的工具（工具清單見〈agent〉）。讀得到而兩個關鍵字站都沒有字幕組時是 422 `subgroups_not_found`；只有卡片之外的路徑（人提出的、MCP）走得到。
@@ -1200,7 +1200,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
   - `selection` 是總覽卡勾著的列，`null` 是全部。
   - `routes` 與列對齊，只有 `preview.routes` 有清單的列能給值；勾著的那幾列必給，沒給是 422 `route_required`（`detail` 是列號）；不在存下的清單裡、那一列沒得選或長度對不上是 422 `route_not_offered`。
   - `subgroups` 同一套：`required` 的列勾著而沒給是 422 `subgroup_required`；清單外、沒得選、長度不對是 422 `subgroup_not_offered`；不必選的列沒給就用預選的。
-  - `first_batch` 逐列 `all` / `later`，只有 `preview.first_batch` 是真的列能給，否則 422 `first_batch_not_offered`；沒給就是 `later`，不看存下的參數。實際做了什麼在那一列的 `result`：關鍵字訂閱是 `{feed, first_batch, submitted, unsent}`（`rss.KeywordSubscription`），Mikan 是 `series.submitted` 與 `unsent`；`submitted` 只算送進 qBittorrent 的，`unsent` 是沒收下的（連不上的由〈自動重送〉再送）；卡片只照它說送了幾筆，沒有這項資料的舊結果不提。
+  - `first_batch` 逐列 `all` / `later`，只有 `preview.first_batch` 是真的列能給，否則 422 `first_batch_not_offered`；沒給就是 `later`，不看存下的參數。實際做了什麼在那一列的 `result`：關鍵字訂閱是 `{feed, first_batch, submitted, unsent}`（`subscriptions.KeywordSubscription`），Mikan 是 `series.submitted` 與 `unsent`；`submitted` 只算送進 qBittorrent 的，`unsent` 是沒收下的（連不上的由〈自動重送〉再送）；卡片只照它說送了幾筆，沒有這項資料的舊結果不提。
   - 別人的卡片是 404 `proposal_missing`；已經不在等人的是 409 `proposal_decided`（`detail` 是它現在的狀態）；按的那一刻過期是 409 `proposal_expired`；勾選空的、重複或超出列數是 422 `selection_invalid`。
 
 #### health
@@ -1374,14 +1374,14 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 **訂閱的字幕組由人選**
 
-- 提出時逐列算預覽（`agent._PREVIEWS`）：訂閱只有以作品訂閱一條路（`rss.subscribe`，M5.6 票 09）。伺服器先用作品的名字搜 Mikan（`services.bangumi.match_bangumi`，規則在 `parser.bangumi`）；Mikan 沒有番組、或番組上沒有模型給的那個字幕組時，再讀 nyaa 與 acg.rip 的那一次搜尋（`rss.subscription_offers`，兩個站各先用最可能命中的前兩個名字：acg.rip 中文優先、nyaa 原文與英文優先）。**每一次搜尋都讀不到 Mikan 時不退回關鍵字**：分不出「站上沒有」與「暫時讀不到」，理由照 `feed_unreachable` 交給模型；回 200 但不是搜尋頁（`mikan.is_search_page`）的也算讀不到。只有幾次讀不到、其餘沒結果時照樣問關鍵字站，它們也沒有才是 `feed_unreachable`。Mikan 讀得到時，兩個關鍵字站都讀不到是 `feed_unreachable`；讀得到而一個字幕組都沒有是 `subgroups_not_found`。
+- 提出時逐列算預覽（`agent._PREVIEWS`）：訂閱只有以作品訂閱一條路（`rss.subscribe`，M5.6 票 09）。伺服器先用作品的名字搜 Mikan（`services.bangumi.match_bangumi`，規則在 `parser.bangumi`）；Mikan 沒有番組、或番組上沒有模型給的那個字幕組時，再讀 nyaa 與 acg.rip 的那一次搜尋（`subscriptions.subscription_offers`，兩個站各先用最可能命中的前兩個名字：acg.rip 中文優先、nyaa 原文與英文優先）。**每一次搜尋都讀不到 Mikan 時不退回關鍵字**：分不出「站上沒有」與「暫時讀不到」，理由照 `feed_unreachable` 交給模型；回 200 但不是搜尋頁（`mikan.is_search_page`）的也算讀不到。只有幾次讀不到、其餘沒結果時照樣問關鍵字站，它們也沒有才是 `feed_unreachable`。Mikan 讀得到時，兩個關鍵字站都讀不到是 `feed_unreachable`；讀得到而一個字幕組都沒有是 `subgroups_not_found`。
 - 兩條路找到的字幕組一起列，各帶來源（Mikan／nyaa／acg.rip）：Mikan 的照番組頁順序在前，再 nyaa、再 acg.rip（各站照筆數多的在前）。同一個字幕組兩條路都有時兩個都列（訂起來是兩條不一樣的 Feed），預選的是卡片順序上的第一個；Mikan 那一頁已經綁在作品上的字幕組不列（訂了也是 `series_bound`）。
 - **可能不只一季時先選番組**（確認得了才不問：TMDB 剛好一季、只搜到一頁、搜尋頁與番組頁自己的標題都和作品名相等、開播日對得上、每次搜尋都有回應）。名字以作品名開頭、後面還有字的頁（「第2部分」）也列；最多讀 8 頁，沒讀的記名字在 `unlisted`、卡片說出來。第一季那一頁不在清單上時也列關鍵字站：選項那一格多 `bangumi`（番組 id、名字、開播日、打不打得開、選了之後預選哪一組），`preselected` 是空的、`required` 是真。字幕組選項的 `key` 是 `mikan:<番組>:<字幕組>`，所以選了字幕組就等於選了番組，不必多一欄；選項蓋掉的參數帶 `bangumi_id`，`rss.subscribe` 照它只讀那一頁（`feed_unreachable` 不改訂別的）。沒帶 `bangumi_id` 而該問的呼叫是 `bangumi_required`，升級前存下的卡也走到它。模型的卡片列沒有 `bangumi_id`。卡片結果多 `bangumi_chosen_on_card`。
 - 關鍵字那一條的第一輪沒說就是 `later`，不看作品有幾季：卡片的預設、`proposals.execute`、直接叫命令都是同一條，只有人選了 `all` 才送現有的。
 - 模型給的在選項裡才預選；選項不只一個或模型給的不在裡面時 `required`，卡片那一列是一排字幕組鍵（名字旁標來源）、沒選不畫確認鍵。卡片結果多 `subgroup_chosen_on_card`。
 - 番組頁一組最多列 15 筆，列滿的選項帶 `at_least`，卡片寫「至少 15 個」。
 - `torrents` 照選項裡最多的那一組：Mikan 是整季、關鍵字是第一批（`titles`）。選 Mikan 那一條按下去當場送整季；選關鍵字那一條列第一批、可以選「只追之後的」（`downloads`）。
-- 同一步算這部作品現有的訂閱（`rss.list_subscriptions`；加 Feed 只看得出 Mikan 單一 feed 的番組：`rss.subscriptions_of_feed_url`），存進 `existing`，卡片說出來、結果多 `existing_subscriptions`。
+- 同一步算這部作品現有的訂閱（`rss.list_subscriptions`；加 Feed 只看得出 Mikan 單一 feed 的番組：`subscriptions.subscriptions_of_feed_url`），存進 `existing`，卡片說出來、結果多 `existing_subscriptions`。
 
 **送單卡逐列算作品已經有的集**
 
@@ -1718,7 +1718,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 #### 第一輪預覽
 
-- 見 brief §15。`primed_at` 是 `NULL` 的 Feed 照樣寫 Item、長 Series、看排除條件，但 `_submit_waiting` 只送選過的 Feed：輪詢、綁定、自動綁定三條送單的路一起擋住。
+- 見 brief §15。`primed_at` 是 `NULL` 的 Feed 照樣寫 Item、長 Series、看排除條件，但 `submit_waiting` 只送選過的 Feed：輪詢、綁定、自動綁定三條送單的路一起擋住。
 - 「全部下載」寫 `primed_at` 之後當場送綁好的。
 - 「只追之後的」**當場再讀一次 feed**：那一刻還沒送的（待綁定、綁好）都改 `passed`，之後才出現的照常送。只看已經寫下的 Item 的話，第一輪沒讀到 feed 或預覽之後才出現的那幾筆，下一輪會被當成新的整批送出。
 

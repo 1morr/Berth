@@ -20,11 +20,11 @@ from pydantic import BaseModel, ValidationError
 
 from berth.domain import JobRefusal, Role, RssRefusal
 from berth.services import registry
-from berth.services.commands import Effect, Flag, command, mark_of
+from berth.services.commands import Effect, Flag, command, group_of, mark_of
 from berth.services.downloading import add_manual_download
 from berth.services.jobs import AddDownloadOutcome
 from berth.services.rss import FeedView, add_feed
-from tests.unit.test_command_marks import commands_of, service_modules, short
+from tests.unit.test_command_marks import commands_of, service_modules
 
 
 class TestTheListing:
@@ -81,7 +81,7 @@ class TestTheListing:
 
     def test_every_marked_command_but_the_internal_ones_is_listed(self) -> None:
         expected = {
-            f"{short(module)}.{name}"
+            f"{group_of(module)}.{name}"
             for module in service_modules()
             for name, function in commands_of(module).items()
             if (mark := mark_of(function)) is not None and Flag.INTERNAL not in mark.flags
@@ -147,6 +147,13 @@ def load(source: str) -> ModuleType:
     return module
 
 
+def made(name: str, source: str) -> ModuleType:
+    """一個新的假模組：同時要兩個時，`load` 那一個會被自己蓋掉。"""
+    module = ModuleType(f"berth.services.{name}")
+    exec(compile(source, module.__name__, "exec"), vars(module))
+    return module
+
+
 def check(source: str) -> tuple[list[str], list[str]]:
     found, failures = registry.collect([load(source)])
     return sorted(found), failures
@@ -201,6 +208,31 @@ class TestTheGateItself:
             .replace("route_id: int, *, actor: str", "route_id: int,\n    *,\n    actor: str,\n")
         )
         assert check(source) == (["fake.glance"], [])
+
+
+class TestTheGroup:
+    """一個模組可以用別組的名字（`COMMAND_GROUP`，票 347）：命令搬了檔，存著的確認卡還認得它。"""
+
+    def test_a_module_may_name_its_commands_after_another_group(self) -> None:
+        found, failures = registry.collect([made("fake_moved", 'COMMAND_GROUP = "fake"' + _SOURCE)])
+
+        assert (list(found), failures) == (["fake.look"], [])
+
+    def test_two_modules_with_the_same_name_in_a_group_is_caught(self) -> None:
+        first = made("fake", _SOURCE)
+        second = made("fake_moved", 'COMMAND_GROUP = "fake"' + _SOURCE)
+
+        found, failures = registry.collect([first, second])
+
+        assert failures == ["fake.look: also defined in berth.services.fake"]
+        assert found["fake.look"].function is vars(first)["look"]
+
+    def test_two_modules_with_different_names_in_a_group_are_not_caught(self) -> None:
+        second = 'COMMAND_GROUP = "fake"' + _SOURCE.replace("look", "glance")
+
+        found, failures = registry.collect([made("fake", _SOURCE), made("fake_moved", second)])
+
+        assert (sorted(found), failures) == (["fake.glance", "fake.look"], [])
 
 
 class TestTheMarks:

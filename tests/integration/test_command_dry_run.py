@@ -26,7 +26,8 @@ from berth.services import registry
 from berth.services.downloading import add_manual_download
 from berth.services.jobs import JobRejectedError, JobSource
 from berth.services.registry import Verdict, dry_run
-from berth.services.rss import RssRejectedError, add_feed, subscribe_mikan, subscribe_search
+from berth.services.rss import RssRejectedError, add_feed
+from berth.services.subscriptions import subscribe_mikan, subscribe_search
 from tests.integration.arrange import arrange, factory_for
 from tests.integration.test_rss import FEED_URL, anime_route, count, kimi
 

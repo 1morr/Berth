@@ -40,6 +40,7 @@ from berth.services.commands import (
     Validator,
     command,
     details_of,
+    group_of,
     mark_of,
     needs_person,
 )
@@ -75,7 +76,7 @@ INJECTED_NAMES = frozenset(
 class CommandSpec:
     """登錄表的一列。"""
 
-    #: `"<模組>.<函式>"`，相對 `berth.services`（同 inverse 的寫法）。
+    #: `"<模組>.<函式>"`，相對 `berth.services`（同 inverse 的寫法，`commands.group_of`）。
     name: str
     function: Callable[..., Any]
     #: 呼叫端（模型、卡片、MCP）要給的那幾格。
@@ -143,7 +144,7 @@ def collect(modules: Iterable[ModuleType]) -> tuple[dict[str, CommandSpec], list
     found: dict[str, CommandSpec] = {}
     failures: list[str] = []
     for module in modules:
-        short = module.__name__.removeprefix(_PACKAGE + ".")
+        group = group_of(module)
         for attribute, function in vars(module).items():
             mark = mark_of(function)
             if (
@@ -153,7 +154,12 @@ def collect(modules: Iterable[ModuleType]) -> tuple[dict[str, CommandSpec], list
                 or getattr(function, "__module__", None) != module.__name__
             ):
                 continue
-            name = f"{short}.{attribute}"
+            name = f"{group}.{attribute}"
+            if name in found:
+                # 兩個檔可以共用一組名字（`COMMAND_GROUP`）：後到的不能默默蓋掉先到的。
+                other = found[name].function.__module__
+                failures.append(f"{name}: also defined in {other}")
+                continue
             try:
                 found[name] = _spec(name, function, mark)
             except _UnregistrableError as exc:

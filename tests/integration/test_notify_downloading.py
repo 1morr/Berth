@@ -40,7 +40,8 @@ from berth.domain import (
 from berth.models import Job, Media, Route, RssFeed, RssSeries, User
 from berth.naming import folder_name
 from berth.services.notify import send_due
-from berth.services.rss import bind_series, poll_feed, subscribe_mikan
+from berth.services.rss import bind_series, poll_feed
+from berth.services.subscriptions import subscribe_mikan
 from tests.integration.factories import FakeClientFactory
 from tests.integration.test_notify import ADMIN_ID, CREW_ID, SECOND_ADMIN_ID, person, with_bot
 from tests.integration.test_rss import NOW, harbour, routed_feed

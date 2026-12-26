@@ -41,7 +41,6 @@ from berth.services.rss import (
     OVERDUE_DAYS_MAX,
     FeedView,
     RssRejectedError,
-    Subscription,
     bind_series,
     delete_feed,
     list_feeds,
@@ -63,6 +62,7 @@ from berth.services.rss import (
     set_series_overdue_days,
     unbind_series,
 )
+from berth.services.subscriptions import Subscription
 
 router = APIRouter(prefix="/rss", tags=["rss"])
 

@@ -2101,7 +2101,7 @@ class ScheduleStatus(StrEnum):
     #: 卡片另帶「晚 N 天」。
     LATE = "late"
     #: 作品現在有一條訂閱（`GLOSSARY.md`：預先綁定它的 Feed，或帶著綁到它的 RSS Series 的 Feed；
-    #: `rss.subscribed_media`）。
+    #: `subscriptions.subscribed_media`）。
     SUBSCRIBED = "subscribed"
     UNSUBSCRIBED = "unsubscribed"
 
