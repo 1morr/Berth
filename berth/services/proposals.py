@@ -22,8 +22,11 @@
    `single_routes` 只讓卡片印出名字（M5.6 票 04）。
    **字幕組也是**（M5 票 26）：訂閱的字幕組可選的不只一個時，提出的一方把選項存進預覽
    （`SubgroupAsk`，模型給的只當預選），核准時勾著的每一列都要選、只收清單裡的
-   （`subgroup_required` / `subgroup_not_offered`）。關鍵字訂閱的**第一輪**同理（`first_batch`：
-   「下載這些並追之後的」或「只追之後的」，同 RSS 頁第一輪），不給就照存下的（預設前者）。
+   （`subgroup_required` / `subgroup_not_offered`）。**可能不只一季的作品先選番組**
+   （`SubgroupAsk.bangumi`）：什麼都不預選，選的字幕組帶著它那一頁的番組 id。
+   關鍵字訂閱的**第一輪**同理（`first_batch`：
+   「下載這些並追之後的」或「只追之後的」，同 RSS 頁第一輪），沒說就是
+   只追之後的，存下的那一格不算數。做了哪一個、送了幾筆在逐列結果裡（`rss.KeywordSubscription`）。
 3. **執行**（`execute`）：同樣先搶（核准 → 執行中），再逐列經命令執行器：先重驗（乾跑）、再執行。
    **參數只用存下的那一份**（例外只有卡片上選的 Route 與字幕組），而且先重算雜湊比對卡片上那一份。
    每做完一列就把那一列的結果與它的改動一起 commit：做到一半的總覽卡，做過的那幾列有結果、
@@ -142,7 +145,8 @@ class SubgroupOption:
     #: `releases`）。
     titles: tuple[str, ...]
     #: 選了這一個時蓋過存下參數的那幾格（Mikan：`subgroup_id` 與 `subgroup_name`；以作品訂閱
-    #: `rss.subscribe`：`source`、`term` 與 `subgroup`；關鍵字：`subgroup`）。
+    #: `rss.subscribe`：`kind`、`subgroup`，加上 `bangumi_id` 或 `term`；
+    #: 關鍵字：`subgroup`）。
     # `Any`：格子的型別隨命令（字幕組 id 是 int、名字是 str）。
     arguments: dict[str, Any]
     #: 這一個是在哪一個站找到的（M5.6 票 09，`FeedKind`）：以作品訂閱的卡上兩條路都有，卡片照它
@@ -150,6 +154,23 @@ class SubgroupOption:
     kind: FeedKind | None = None
     #: 關鍵字站的搜尋詞；Mikan 是空字串。票 09 之前存的卡沒有這一格。
     term: str = ""
+    #: 這一組在哪一頁番組上（以作品訂閱的 Mikan 選項）；關鍵字站與 0.5.1 以前存的卡是 `None`。
+    bangumi_id: int | None = None
+    #: `releases` 只是下限（番組頁列滿了），卡片說「至少」。0.5.1 以前存的卡沒有這一格。
+    at_least: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class BangumiOption:
+    """不知道要哪一季時可選的一頁番組：人照番組名與開播日認。"""
+
+    id: int
+    title: str
+    premiere: date | None
+    #: 選了這一季之後預選的字幕組（選項的 `key`）：模型建議的那一組在這一頁上才有。
+    preselected: str | None
+    #: 番組頁打得開。打不開的沒有字幕組可選，卡片說出來。
+    readable: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,6 +184,11 @@ class SubgroupAsk:
     options: tuple[SubgroupOption, ...]
     preselected: str | None
     required: bool
+    #: 不是空的就要先選是哪一季，選項照 `bangumi_id` 分頁；這時 `preselected` 是 `None`、`required`
+    #: 是真，所以沒選就核准不了。選了字幕組就等於選了番組：`key` 帶著它。
+    bangumi: tuple[BangumiOption, ...] = ()
+    #: 名字像、太多而沒有列進 `bangumi` 的番組名：卡片說出來。
+    unlisted: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,8 +450,10 @@ async def execute(session: AsyncSession, executor: Executor, proposal_id: int) -
             ask = asks[index] if index < len(asks) else None
             if ask is not None:
                 given = {**given, **_option(ask, groups[index]).arguments}
-            if rounds[index] is not None:
-                given = {**given, "first_batch": rounds[index]}
+            if "first_batch" in row:
+                # 沒說就是只追之後的。不照存下的那一份：那是提出時的預設（0.5.1 是 `all`），
+                # 不是人選的。
+                given = {**given, "first_batch": rounds[index] or PrimeMode.LATER.value}
             outcome = await _run_row(session, executor, name, given, actor)
         results.append(outcome)
         # 這一列的結果與它的改動同一筆 commit。
@@ -735,7 +763,7 @@ def _first_batches(
     chosen: Sequence[int] | None,
 ) -> list[str | None] | None:
     """核准時的逐列第一輪（模組 docstring 第 2 點）。沒得選的列帶了值、或長度對不上是
-    `first_batch_not_offered`；沒勾的列不記；沒給的照存下的。"""
+    `first_batch_not_offered`；沒勾的列不記；沒給的執行時只追之後的。"""
     if picks is None:
         return None
     given = list(picks)
@@ -936,9 +964,23 @@ def _subgroup_ask(ask: dict[str, Any] | None) -> SubgroupAsk | None:
                 arguments=option["arguments"],
                 kind=FeedKind(option["kind"]) if option.get("kind") else None,
                 term=option.get("term", ""),
+                # 0.5.1 以前存的卡沒有這兩格與下面的 `bangumi`。
+                bangumi_id=option.get("bangumi_id"),
+                at_least=option.get("at_least", False),
             )
             for option in ask["options"]
         ),
         preselected=ask["preselected"],
         required=ask["required"],
+        bangumi=tuple(
+            BangumiOption(
+                id=one["id"],
+                title=one["title"],
+                premiere=date.fromisoformat(one["premiere"]) if one["premiere"] else None,
+                preselected=one["preselected"],
+                readable=one["readable"],
+            )
+            for one in ask.get("bangumi") or ()
+        ),
+        unlisted=tuple(ask.get("unlisted") or ()),
     )

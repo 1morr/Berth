@@ -54,6 +54,7 @@ export type RouteAsk = Schemas['RouteAskOut']
 export type RouteOption = Schemas['RouteOptionOut']
 export type SubgroupAsk = Schemas['SubgroupAskOut']
 export type SubgroupOption = Schemas['SubgroupOptionOut']
+export type BangumiOption = Schemas['BangumiOptionOut']
 export type SubscriptionRef = Schemas['SubscriptionRefOut']
 export type HeldEpisode = Schemas['HeldEpisodeOut']
 

@@ -96,6 +96,25 @@ class SubgroupOptionOut(BaseModel):
     kind: FeedKind | None = None
     #: 關鍵字站的搜尋詞；Mikan 是空字串。票 09 之前存的卡是空字串。
     term: str = ""
+    #: 這一組在哪一頁番組上（對 `SubgroupAskOut.bangumi`）；關鍵字站與升級前存的卡是 `null`。
+    bangumi_id: int | None = None
+    #: `releases` 只是下限：番組頁列滿了，送出的可能更多。升級前存的卡是 `false`。
+    at_least: bool = False
+
+
+class BangumiOptionOut(BaseModel):
+    """不知道要哪一季時可選的一頁番組。"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    #: 番組頁的「放送开始」；讀不到是 `null`。
+    premiere: date | None
+    #: 選了這一季之後預選的字幕組（選項的 `key`）；助理建議的不在這一頁上是 `null`。
+    preselected: str | None
+    #: 番組頁打得開；`false` 的列出來但選不了。
+    readable: bool
 
 
 class SubgroupAskOut(BaseModel):
@@ -107,6 +126,10 @@ class SubgroupAskOut(BaseModel):
     options: list[SubgroupOptionOut]
     preselected: str | None
     required: bool
+    #: 不是空的就要先選是哪一季，再從那一頁的字幕組裡選；決定時送的仍是字幕組的 `key`。
+    bangumi: list[BangumiOptionOut] = []
+    #: 名字像、太多而沒有列出來的番組名。
+    unlisted: list[str] = []
 
 
 class SubscriptionRefOut(BaseModel):
@@ -204,7 +227,8 @@ class ProposalOut(BaseModel):
     routes: list[int | None] | None
     #: 核准時逐列在卡片上選的字幕組（選項的 `key`）；沒選過是 `null`。
     subgroups: list[str | None] | None
-    #: 核准時逐列選的第一輪；沒選過是 `null`（照存下的：下載這些並追之後的）。
+    #: 核准時逐列選的第一輪；沒選過是 `null`（只追之後的）；實際做了什麼在
+    #: `results`。
     first_batch: list[PrimeMode | None] | None
 
 
@@ -222,7 +246,7 @@ class ProposalDecisionIn(BaseModel):
     #: `required` 而勾著的那幾列必給。
     subgroups: list[str | None] | None = None
     #: 逐列的第一輪（`all`「下載這些並追之後的」/ `later`「只追之後的」）；只有
-    #: `preview.first_batch` 是真的列能給值，沒給的照存下的。
+    #: `preview.first_batch` 是真的列能給值，沒給就是 `later`。
     first_batch: list[PrimeMode | None] | None = None
 
 

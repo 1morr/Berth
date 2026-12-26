@@ -47,6 +47,19 @@ async def test_an_unreachable_mikan_is_a_refusal(
     assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
 
+async def test_a_page_that_is_not_the_search_page_is_unreachable(
+    session: AsyncSession, roots: dict[str, Path]
+) -> None:
+    """站上回 200 的維護頁：不能說成「搜不到」。"""
+    _, _, factory, _, _ = await subscribed(session, roots)
+    factory.rss_.pages[search_url("Frieren")] = b"<title>Service unavailable</title>"
+
+    with pytest.raises(RssRejectedError) as refused:
+        await search_bangumi(factory, "Frieren")
+
+    assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
+
+
 async def test_a_bangumi_lists_its_subgroups_and_which_are_bound(
     session: AsyncSession, roots: dict[str, Path]
 ) -> None:

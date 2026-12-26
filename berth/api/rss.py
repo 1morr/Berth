@@ -114,6 +114,7 @@ _STATUS: dict[RssRefusal, int] = {
     RssRefusal.SUBGROUP_NOT_FOUND: status.HTTP_422_UNPROCESSABLE_CONTENT,
     #: Mikan 與兩個關鍵字站都沒有這部作品的字幕組（M5.6 票 09）：換一個來源，不是重試。
     RssRefusal.SUBGROUPS_NOT_FOUND: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    RssRefusal.BANGUMI_REQUIRED: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 
@@ -859,8 +860,10 @@ class SubscriptionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     feed: FeedOut
-    #: `submitted` 是這一次送出去的（整季）。
+    #: `submitted` 是這一次送進 qBittorrent 的（整季）。
     series: SeriesOut
+    #: qBittorrent 沒收下的幾筆，不算在 `submitted` 裡；暫時的失敗之後自動再送。
+    unsent: int
     #: 這個 RSS Series 被排除條件擋下、沒有自動下載的，照理由分（M4 票 112）；沒有是空的。
     #: 畫面說出幾筆、為什麼，指向「只下載現有的」（`POST /rss/oneshot`）。
     excluded: list[ExcludedCountOut]

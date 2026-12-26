@@ -15,6 +15,7 @@ import logging
 import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, timezone
+from html import unescape
 from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
@@ -248,6 +249,18 @@ def search_url(term: str) -> str:
     return urljoin(MIKAN_BASE, "/Home/Search?" + urlencode({"searchstr": term}))
 
 
+#: 搜尋頁的標題。2026-12-25 對真站看過八次：有番組的、只有發佈的、什麼都沒找到的都是這一個，首頁與
+#: 列表頁不是（docs/research/facts-metadata-parsing.md §20.29）。
+_SEARCH_TITLE = "Mikan Project - 搜索结果"
+_TITLE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
+
+
+def is_search_page(page: str) -> bool:
+    """站上回的是不是搜尋頁。維護頁也會回 200，當成搜尋頁讀就會變成「搜不到」。"""
+    found = _TITLE.search(page)
+    return found is not None and unescape(found.group(1)).strip() == _SEARCH_TITLE
+
+
 _BANGUMI_HREF = re.compile(r"^/Home/Bangumi/(\d+)$")
 
 
@@ -286,6 +299,11 @@ class _BangumiHits(HTMLParser):
             self._bangumi = None
 
 
+#: 番組頁上一個字幕組最多列幾筆發佈；單一 feed 才是整季。2026-12-25 對真站量的：番組 1433 的
+#: 字幕組 16 頁上 15 筆、feed 有 100 筆（docs/research/facts-metadata-parsing.md §20.29）。
+PAGE_RELEASE_LIMIT = 15
+
+
 @dataclass(frozen=True, slots=True)
 class Subgroup:
     """番組頁上的一個字幕組：`subgroupid` 與畫面上讓人挑的幾格。"""
@@ -298,6 +316,11 @@ class Subgroup:
     releases: int
     #: 最新的那一筆發佈名：看得出語言、解析度。沒有是空字串。
     latest: str
+
+    @property
+    def at_least(self) -> bool:
+        """頁上列滿了：`releases` 只是下限，feed 上可能更多。"""
+        return self.releases >= PAGE_RELEASE_LIMIT
 
 
 _SUBGROUP_CLASS = re.compile(r"^subgroup-(\d+)$")

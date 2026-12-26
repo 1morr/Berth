@@ -44,8 +44,9 @@ test('詳情頁訂閱 Mikan 番組 × 字幕組，再訂閱 acg.rip 的一個字
   await page.goto(DETAIL)
   await block.getByRole('button', { name: '新增訂閱' }).click()
   await block.getByRole('button', { name: /^ACG\.RIP/ }).click()
+  // 搜到的字幕組那幾顆鍵帶著發佈名，裡面也有這個標題：要的是標題自己那一顆。
   await expect(
-    block.getByRole('button', { name: 'Kimi ga Shinu made Koi wo Shitai' }),
+    block.getByRole('button', { name: 'Kimi ga Shinu made Koi wo Shitai', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true')
   await block.getByRole('combobox', { name: '入庫到' }).selectOption('Anime')
   // 以預填的詞搜一次，列出搜到的字幕組（筆數、最近更新、最新一筆）；沒選之前沒有訂閱鍵。

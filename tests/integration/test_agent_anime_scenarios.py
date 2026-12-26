@@ -245,9 +245,10 @@ def arrange_mikan(factory: FakeClientFactory) -> None:
     """Mikan 上的這部作品（番組 4009，開播日對得上 TMDB 的 2022-01-01）：搜尋頁兩個名字都回它，
     番組頁兩個字幕組（LoliHouse 12 集、ANi 3 集），單一 feed 是 4009 × 370 的錄製頁。"""
     search = (
-        b'<a href="/Home/Bangumi/4009"><div class="an-text" '
-        b'title="Cyberpunk: Edgerunners"></div></a>'
-    )
+        "<title>Mikan Project - 搜索结果</title>"
+        '<a href="/Home/Bangumi/4009"><div class="an-text" '
+        'title="Cyberpunk: Edgerunners"></div></a>'
+    ).encode()
     page = (
         '<p class="bangumi-title">Cyberpunk: Edgerunners</p>放送开始：1/1/2022'
         '<a class="subgroup-name subgroup-370">LoliHouse</a>'
@@ -470,10 +471,20 @@ class TestNewSeasonPicks:
         [row] = proposal["arguments"]
         assert (row["media_id"], row["subgroup"]) == (EDGERUNNERS_ID, "LoliHouse")
         assert row["route_id"] == route_of(client, "tv")
-        # 預覽：字幕組由人在卡上選（票 26），模型挑的 LoliHouse 只是預選；番組頁上最多的一組 12 集，
+        # TMDB 有兩季、Mikan 只搜到第一季那一頁：要的是第二季，所以不能替人選，什麼都不預選；認了
+        # 那一頁之後才預選模型挑的 LoliHouse。番組頁上最多的一組 12 集，
         # 所以按下去最多送 12 個。卡上沒有哪一格自由文字出自外部內容。
         [ask] = proposal["preview"]["subgroups"]
-        assert (ask["preselected"], ask["required"]) == ("mikan:370", True)
+        assert (ask["preselected"], ask["required"]) == (None, True)
+        assert ask["bangumi"] == [
+            {
+                "id": 4009,
+                "title": "Cyberpunk: Edgerunners",
+                "premiere": "2022-01-01",
+                "preselected": "mikan:4009:370",
+                "readable": True,
+            }
+        ]
         assert [(option["kind"], option["name"]) for option in ask["options"]] == [
             ("mikan", "LoliHouse"),
             ("mikan", "ANi"),

@@ -3644,6 +3644,8 @@ const zhHant = {
       subgroup: '字幕組',
       releases_one: '{{count}} 筆 · 最近 {{updated}}',
       releases_other: '{{count}} 筆 · 最近 {{updated}}',
+      releasesAtLeast_one: '至少 {{count}} 筆 · 最近 {{updated}}',
+      releasesAtLeast_other: '至少 {{count}} 筆 · 最近 {{updated}}',
       boundHere: '已經訂閱在這部作品上',
       boundElsewhere: '已經綁在另一部作品上（{{id}}）',
       // 整季一律補（M4 票 78）：補幾集要讀了單一 feed 才知道，鍵上不說總數。
@@ -3653,6 +3655,11 @@ const zhHant = {
       subscribing: '訂閱中…',
       subscribed_one: '已訂閱，送出 {{count}} 集。',
       subscribed_other: '已訂閱，送出 {{count}} 集。',
+      // 送單失敗分兩種：連不上的 Berth 之後自動再送，被拒絕的要人按。
+      unsent_one:
+        '還有 {{count}} 個沒送成，qBittorrent 沒收下：連不上的等它回來會自動再送，被拒絕的到下載頁按「重新送單」。',
+      unsent_other:
+        '還有 {{count}} 個沒送成，qBittorrent 沒收下：連不上的等它回來會自動再送，被拒絕的到下載頁按「重新送單」。',
       // 訂閱之後被排除條件擋下的（M4 票 112）：`what` 是下面兩段接起來的。
       excluded_one: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
       excluded_other: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
@@ -3726,6 +3733,8 @@ const zhHant = {
       bangumi_without_subgroups: '找到番組了，但上面一個字幕組都沒有：Mikan 還沒有人發這部作品。',
       subgroup_not_found: '這個字幕組不在番組頁上。從清單裡選一個。',
       subgroups_not_found: 'Mikan 與 nyaa、acg.rip 都沒有這部作品的字幕組：換一個來源或作品再試。',
+      bangumi_required:
+        '這部作品可能不只一季，而這次沒有選是哪一季，所以什麼都沒訂。請助理重新提一次，在新的卡片上選。',
     },
     feeds: {
       title: 'Feed',
@@ -4204,6 +4213,11 @@ const zhHant = {
       // 訂閱 Mikan：整季一律補，按下去就送（單一 feed 上的筆數是上限，已經有的不再送）。
       wholeSeason_one: '會送出整季：{{count}} 個 torrent，按下確認就送，不經第一批確認。',
       wholeSeason_other: '會送出整季：{{count}} 個 torrent，按下確認就送，不經第一批確認。',
+      // 番組頁一組最多列 15 筆：列滿時只知道下限。
+      wholeSeasonAtLeast_one:
+        '會送出整季：至少 {{count}} 個 torrent（Mikan 番組頁只列到這裡，實際可能多很多），按下確認就送，不經第一批確認。',
+      wholeSeasonAtLeast_other:
+        '會送出整季：至少 {{count}} 個 torrent（Mikan 番組頁只列到這裡，實際可能多很多），按下確認就送，不經第一批確認。',
       wholeSeasonUnknown:
         '會送出整季，按下確認就送、不經第一批確認；現在讀不到 Mikan，數量要送出時才知道。',
       wholeSeasonPick: '會送出整季，按下確認就送、不經第一批確認；選了字幕組就知道幾個。',
@@ -4211,6 +4225,30 @@ const zhHant = {
       subgroupLead:
         '字幕組由你選：助理建議的那一個已經預選，按確認前看一下其他字幕組的筆數、最近更新與最新一筆。',
       subgroupChoose: '選一個字幕組',
+      // 作品可能不只一季：先選番組，再選那一頁的字幕組。助理不能替人選。
+      seasonLead:
+        '這部作品可能不只一季，先選要訂的是哪一季：看番組名與開播日，助理不能替你選。清單上沒有你要的那一季就按拒絕。',
+      seasonChoose: '選是哪一季',
+      seasonPremiere: '{{date}} 開播',
+      seasonPremiereUnknown: '開播日不明',
+      seasonSubgroups_one: '{{count}} 個字幕組：{{names}}',
+      seasonSubgroups_other: '{{count}} 個字幕組：{{names}}',
+      seasonNoSubgroups: '沒有可以訂的字幕組（還沒有人發，或都訂過了）。',
+      seasonUnreadable: 'Mikan 上這一頁現在打不開，選不了。',
+      // 名字像的太多時只讀最像的幾頁，其餘說出名字。
+      seasonUnlisted_one:
+        '還有 {{count}} 個名字相近的番組沒有列進來：{{names}}。要的是它，就按拒絕，到作品頁用番組名搜尋訂閱。',
+      seasonUnlisted_other:
+        '還有 {{count}} 個名字相近的番組沒有列進來：{{names}}。要的是其中一個，就按拒絕，到作品頁用番組名搜尋訂閱。',
+      seasonKeyword: '不分季：用關鍵字搜尋',
+      seasonPick: '選了是哪一季與字幕組，這裡寫會送出幾個。',
+      seasonMissing_one: '還有 {{count}} 列沒選是哪一季。',
+      seasonMissing_other: '還有 {{count}} 列沒選是哪一季。',
+      // 做完之後照伺服器回的數字說；沒有這項資料的舊結果不說。
+      sent_one: '送出了 {{count}} 個 torrent。',
+      sent_other: '送出了 {{count}} 個 torrent。',
+      sentNone: '現有的一筆都沒送。',
+      seasonMixed: '關鍵字搜尋分不出季，第一批可能混著舊的一季，所以預設只追之後的。',
       subgroupNone: '還沒選',
       subgroupMissing_one: '還有 {{count}} 列沒選字幕組。',
       subgroupMissing_other: '還有 {{count}} 列沒選字幕組。',
@@ -8143,6 +8181,8 @@ const en: Translations<typeof zhHant> = {
       subgroup: 'Fansub group',
       releases_one: '{{count}} release · latest {{updated}}',
       releases_other: '{{count}} releases · latest {{updated}}',
+      releasesAtLeast_one: 'At least {{count}} release · latest {{updated}}',
+      releasesAtLeast_other: 'At least {{count}} releases · latest {{updated}}',
       boundHere: 'Already subscribed for this title',
       boundElsewhere: 'Already bound to another title ({{id}})',
       season:
@@ -8151,6 +8191,10 @@ const en: Translations<typeof zhHant> = {
       subscribing: 'Subscribing…',
       subscribed_one: 'Subscribed; sent {{count}} episode.',
       subscribed_other: 'Subscribed; sent {{count}} episodes.',
+      unsent_one:
+        '{{count}} was not sent because qBittorrent did not take it. If it could not be reached, Berth sends it again once it is back; if it refused, press “Send again” on the Downloads page.',
+      unsent_other:
+        '{{count}} were not sent because qBittorrent did not take them. If it could not be reached, Berth sends them again once it is back; if it refused, press “Send again” on the Downloads page.',
       excluded_one:
         'Of this group’s releases, {{what}}; it was not downloaded automatically. To download it, use “Download existing only”.',
       excluded_other:
@@ -8235,6 +8279,8 @@ const en: Translations<typeof zhHant> = {
       subgroup_not_found: 'That subgroup is not on the bangumi page. Pick one from the list.',
       subgroups_not_found:
         'Mikan, nyaa and acg.rip all have no subgroup for this work: try another source or title.',
+      bangumi_required:
+        'This work may have more than one season and none was chosen, so nothing was subscribed. Ask the assistant to propose it again and choose the season on the new card.',
     },
     feeds: {
       title: 'Feeds',
@@ -8702,6 +8748,10 @@ const en: Translations<typeof zhHant> = {
         'The whole season: {{count}} torrent, sent as soon as you confirm, with no first-batch check.',
       wholeSeason_other:
         'The whole season: {{count}} torrents, sent as soon as you confirm, with no first-batch check.',
+      wholeSeasonAtLeast_one:
+        'The whole season: at least {{count}} torrent (the Mikan page lists no more, so there may be many more), sent as soon as you confirm, with no first-batch check.',
+      wholeSeasonAtLeast_other:
+        'The whole season: at least {{count}} torrents (the Mikan page lists no more, so there may be many more), sent as soon as you confirm, with no first-batch check.',
       wholeSeasonUnknown:
         'The whole season, sent as soon as you confirm, with no first-batch check. Mikan cannot be read right now, so how many is known only when it is sent.',
       wholeSeasonPick:
@@ -8709,6 +8759,29 @@ const en: Translations<typeof zhHant> = {
       subgroupLead:
         'You choose the subgroup: the one the assistant suggests is preselected. Before confirming, look at the others’ release counts, last update and latest release.',
       subgroupChoose: 'Choose a subgroup',
+      seasonLead:
+        'This work may have more than one season. Choose the one to subscribe to by its title and premiere date; the assistant cannot choose for you. If the season you want is not listed, reject the card.',
+      seasonChoose: 'Choose the season',
+      seasonPremiere: 'Premiered {{date}}',
+      seasonPremiereUnknown: 'Premiere date unknown',
+      seasonSubgroups_one: '{{count}} subgroup: {{names}}',
+      seasonSubgroups_other: '{{count}} subgroups: {{names}}',
+      seasonNoSubgroups:
+        'No subgroup to subscribe to (nobody releases it yet, or you already follow them all).',
+      seasonUnreadable: 'This page cannot be opened on Mikan right now, so it cannot be chosen.',
+      seasonUnlisted_one:
+        '{{count}} more bangumi with a similar name is not listed: {{names}}. If you want it, reject the card and search for it by name on the title page.',
+      seasonUnlisted_other:
+        '{{count}} more bangumi with similar names are not listed: {{names}}. If you want one of them, reject the card and search for it by name on the title page.',
+      seasonKeyword: 'Any season: keyword search',
+      seasonPick: 'Choose the season and a subgroup to see how many will be sent.',
+      seasonMissing_one: 'Choose the season for {{count}} more row.',
+      seasonMissing_other: 'Choose the season for {{count}} more rows.',
+      sent_one: '{{count}} torrent was sent.',
+      sent_other: '{{count}} torrents were sent.',
+      sentNone: 'Nothing already out was sent.',
+      seasonMixed:
+        'A keyword search cannot tell seasons apart, so its first batch may include an older one. That is why only what comes next is preselected.',
       subgroupNone: 'Not chosen yet',
       subgroupMissing_one: 'Choose a subgroup for {{count}} more row.',
       subgroupMissing_other: 'Choose a subgroup for {{count}} more rows.',

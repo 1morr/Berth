@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -795,7 +795,7 @@ describe('ConfirmCard', () => {
       await user.click(within(section).getByRole('button', { name: '確認' }))
 
       expect(decisions).toEqual([
-        { approve: true, selection: null, subgroups: ['acgrip:ANi'], first_batch: ['all'] },
+        { approve: true, selection: null, subgroups: ['acgrip:ANi'], first_batch: [null] },
       ])
     })
 
@@ -807,11 +807,286 @@ describe('ConfirmCard', () => {
       const section = await screen.findByRole('region', { name: '訂閱這部作品' })
       await within(section).findAllByText('SPY×FAMILY')
       await user.click(within(section).getByRole('button', { name: /ACG\.RIP/ }))
+      await user.click(within(section).getByRole('button', { name: /^下載這些並追之後的/ }))
       expect(within(section).getByText(/按下確認就送出第一批：1 個 torrent/)).toBeInTheDocument()
 
       await user.click(within(section).getByRole('button', { name: /LoliHouse/ }))
       expect(within(section).getByText(/會送出整季：12 個 torrent/)).toBeInTheDocument()
       expect(within(section).queryByText('第一批')).toBeNull()
+    })
+  })
+
+  describe('a work that may have more than one season asks which one', () => {
+    const option = (
+      kind: 'mikan' | 'acgrip',
+      key: string,
+      name: string,
+      bangumi_id: number | null,
+      releases: number,
+    ) => ({
+      key,
+      name,
+      releases,
+      updated: '2026-10-20',
+      latest: `[${name}] SPY×FAMILY - ${String(releases)}`,
+      titles: kind === 'mikan' ? [] : [`[${name}] SPY×FAMILY - 02`],
+      kind,
+      term: kind === 'mikan' ? '' : 'SPY×FAMILY',
+      bangumi_id,
+    })
+    const page = (
+      id: number,
+      title: string,
+      premiere: string | null,
+      preselected: string | null,
+      readable = true,
+    ) => ({ id, title, premiere, preselected, readable })
+    const seasons = (more: Partial<Proposal> = {}) =>
+      card({
+        command: 'rss.subscribe',
+        arguments: [{ subgroup: 'ANi', media_id: 'tv:120089', route_id: 3 }],
+        preview: {
+          effect: 'reversible',
+          flags: ['downloads'],
+          checked: [true],
+          external_fields: [[]],
+          held_back: 0,
+          torrents: [100],
+          routes: [],
+          single_routes: [],
+          subgroups: [
+            {
+              options: [
+                option('mikan', 'mikan:3999:583', 'ANi', 3999, 3),
+                option('mikan', 'mikan:3999:370', 'LoliHouse', 3999, 2),
+                option('mikan', 'mikan:1433:370', 'LoliHouse', 1433, 100),
+                option('acgrip', 'acgrip:Mouse', 'Mouse', null, 1),
+              ],
+              preselected: null,
+              required: true,
+              bangumi: [
+                page(3999, '第二季那一頁', '2026-10-04', 'mikan:3999:583'),
+                page(1433, '第一季那一頁', '2017-10-03', null),
+                page(1200, '打不開那一頁', null, null, false),
+              ],
+            },
+          ],
+          existing: [],
+          first_batch: [true],
+          held: [],
+        },
+        ...more,
+      })
+    const shown = async (proposal: Proposal) => {
+      serve(proposal, stored('approval-requested', 'rss_subscribe'), () => proposal)
+      renderPanel()
+      return within(await screen.findByRole('region', { name: '訂閱這部作品' }))
+    }
+
+    it('preselects nothing, names every season and draws no confirm button', async () => {
+      const section = await shown(seasons())
+
+      const list = within(section.getByRole('list', { name: '選是哪一季' }))
+      const buttons = list.getAllByRole('button')
+      expect(buttons.map((one) => one.getAttribute('aria-pressed'))).toEqual(
+        buttons.map(() => 'false'),
+      )
+      expect(
+        list.getByRole('button', { name: /第二季那一頁.*2026.*開播.*2 個字幕組：ANi.*LoliHouse/ }),
+      ).toBeEnabled()
+      expect(list.getByRole('button', { name: /第一季那一頁.*2017.*開播/ })).toBeEnabled()
+      expect(list.getByRole('button', { name: /打不開那一頁.*現在打不開/ })).toBeDisabled()
+      expect(section.queryByRole('list', { name: '選一個字幕組' })).toBeNull()
+      expect(section.queryByRole('button', { name: '確認' })).toBeNull()
+      expect(section.getByRole('status')).toHaveTextContent('還有 1 列沒選是哪一季。')
+    })
+
+    it('picks a season by keyboard, preselects the suggested subgroup there and sends its key', async () => {
+      const section = await shown(seasons())
+      const user = userEvent.setup()
+
+      section.getByRole('button', { name: /第二季那一頁/ }).focus()
+      await user.keyboard('{Enter}')
+
+      const groups = within(section.getByRole('list', { name: '選一個字幕組' }))
+      expect(groups.getAllByRole('button')).toHaveLength(2)
+      expect(groups.getByRole('button', { name: /^ANi/ })).toHaveAttribute('aria-pressed', 'true')
+      expect(section.getByText(/會送出整季：3 個 torrent/)).toBeInTheDocument()
+      await user.click(section.getByRole('button', { name: '確認' }))
+      expect(decisions).toEqual([
+        { approve: true, selection: null, subgroups: ['mikan:3999:583'], first_batch: [null] },
+      ])
+    })
+
+    it('says "at least" only for a subgroup whose list on the page is full', async () => {
+      const proposal = seasons()
+      const [ask] = proposal.preview.subgroups
+      ask!.options[1] = { ...ask!.options[1]!, releases: 15, at_least: true }
+      const section = await shown(proposal)
+      const user = userEvent.setup()
+
+      await user.click(section.getByRole('button', { name: /第二季那一頁/ }))
+      expect(section.getByRole('button', { name: /^ANi/ })).toHaveTextContent('3 筆 · 最近')
+      expect(section.getByText(/會送出整季：3 個 torrent/)).toBeInTheDocument()
+
+      await user.click(section.getByRole('button', { name: /^LoliHouse/ }))
+      expect(section.getByRole('button', { name: /^LoliHouse/ })).toHaveTextContent(
+        '至少 15 筆 · 最近',
+      )
+      expect(section.getByText(/會送出整季：至少 15 個 torrent/)).toBeInTheDocument()
+    })
+
+    it('changing to a season without the suggested subgroup waits for a subgroup', async () => {
+      const section = await shown(seasons())
+      const user = userEvent.setup()
+
+      await user.click(section.getByRole('button', { name: /第二季那一頁/ }))
+      await user.click(section.getByRole('button', { name: /第一季那一頁/ }))
+
+      expect(section.queryByRole('button', { name: '確認' })).toBeNull()
+      expect(section.getByRole('status')).toHaveTextContent('還有 1 列沒選字幕組。')
+    })
+
+    it('keyword results, which cannot tell seasons apart, start on what comes next', async () => {
+      const section = await shown(seasons())
+      const user = userEvent.setup()
+
+      await user.click(section.getByRole('button', { name: /用關鍵字搜尋/ }))
+      await user.click(section.getByRole('button', { name: /^Mouse/ }))
+
+      expect(section.getByRole('button', { name: /^只追之後的/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      expect(section.getByText(/可能混著舊的一季/)).toBeInTheDocument()
+      await user.click(section.getByRole('button', { name: '確認' }))
+      expect(decisions).toEqual([
+        { approve: true, selection: null, subgroups: ['acgrip:Mouse'], first_batch: [null] },
+      ])
+    })
+
+    it('names the similar bangumi it did not list', async () => {
+      const proposal = seasons()
+      proposal.preview.subgroups[0]!.unlisted = ['甲', '乙']
+
+      const section = await shown(proposal)
+
+      expect(
+        section.getByText(/還有 2 個名字相近的番組沒有列進來：甲.*乙.*到作品頁/),
+      ).toBeInTheDocument()
+    })
+
+    it('a settled card says what the server did, not what the preview offered', async () => {
+      const cases: [Partial<Proposal>, string | RegExp | null, string | null][] = [
+        // 伺服器說的為準：決定裡沒記第一輪、預覽列了 1 筆。
+        [
+          {
+            subgroups: ['acgrip:Mouse'],
+            results: [
+              { ...done, result: { feed: {}, first_batch: 'later', submitted: 0, unsent: 0 } },
+            ],
+          },
+          '現有的一筆都沒送。',
+          '只追之後的',
+        ],
+        [
+          {
+            subgroups: ['acgrip:Mouse'],
+            results: [
+              { ...done, result: { feed: {}, first_batch: 'all', submitted: 4, unsent: 0 } },
+            ],
+          },
+          '送出了 4 個 torrent。',
+          '下載這些並追之後的',
+        ],
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 170 }, unsent: 0 } }],
+          },
+          '送出了 170 個 torrent。',
+          null,
+        ],
+        // qBittorrent 沒收下的分開說；一筆都沒送成時不說「現有的一筆都沒送」（那是選來的）。
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 3 }, unsent: 2 } }],
+          },
+          /^送出了 3 個 torrent。 還有 2 個沒送成.*自動再送.*重新送單/,
+          null,
+        ],
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 0 }, unsent: 5 } }],
+          },
+          /^還有 5 個沒送成/,
+          null,
+        ],
+        // 升級前的 Mikan 結果不分有沒有送成。
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 5 } } }],
+          },
+          null,
+          null,
+        ],
+        // 升級前存下的關鍵字結果只有 Feed：不說送了幾筆，也不說選了哪一個。
+        [{ subgroups: ['acgrip:Mouse'], results: [{ ...done, result: { id: 7 } }] }, null, null],
+      ]
+      for (const [more, sent, round] of cases) {
+        const section = await shown(seasons({ status: 'executed', ...more }))
+        if (sent) expect(section.getByText(sent)).toBeInTheDocument()
+        else expect(section.queryByText('送出')).toBeNull()
+        for (const label of ['只追之後的', '下載這些並追之後的'])
+          expect(section.queryAllByText(label)).toHaveLength(label === round ? 1 : 0)
+        expect(section.queryByText(/按下確認就/)).toBeNull()
+        expect(section.queryByText('會送出 torrent')).toBeNull()
+        expect(section.queryByText('[Mouse] SPY×FAMILY - 02')).toBeNull()
+        cleanup()
+      }
+    })
+
+    it('a row that was refused claims nothing was or will be sent', async () => {
+      const refused = { outcome: 'refused' as const, reason: 'feed_unreachable', detail: '' }
+      const section = await shown(
+        seasons({
+          status: 'failed',
+          subgroups: ['mikan:1433:370'],
+          results: [{ ...refused, result: null }],
+        }),
+      )
+
+      expect(section.queryByText('送出')).toBeNull()
+    })
+
+    it('a card stored before the upgrade still draws, and says why pressing it did nothing', async () => {
+      const old = seasons({
+        status: 'failed',
+        results: [
+          { outcome: 'refused', reason: 'bangumi_required', detail: 'tv:120089', result: null },
+        ],
+      })
+      const [ask] = old.preview.subgroups
+      old.preview.subgroups = [
+        {
+          options: ask!.options.map(({ key, name, releases, updated, latest, titles }) => ({
+            key,
+            name,
+            releases,
+            updated,
+            latest,
+            titles,
+          })),
+          preselected: ask!.options[0]!.key,
+          required: true,
+        },
+      ]
+      const section = await shown(old)
+
+      expect(section.getByText(/沒有選是哪一季，所以什麼都沒訂/)).toBeInTheDocument()
     })
   })
 
@@ -1041,7 +1316,7 @@ describe('ConfirmCard', () => {
       await user.click(within(section).getByRole('button', { name: '確認' }))
 
       expect(decisions).toEqual([
-        { approve: true, selection: null, subgroups: ['黒ネズミたち'], first_batch: ['all'] },
+        { approve: true, selection: null, subgroups: ['黒ネズミたち'], first_batch: [null] },
       ])
     })
 
@@ -1056,6 +1331,7 @@ describe('ConfirmCard', () => {
         'true',
       )
       expect(within(section).getByText('[ANi] Kimi - 01 [1080P]')).toBeInTheDocument()
+      await user.click(within(section).getByRole('button', { name: /^下載這些並追之後的/ }))
       expect(within(section).getByText(/按下確認就送出第一批：2 個 torrent/)).toBeInTheDocument()
 
       await user.click(within(section).getByRole('button', { name: /黒ネズミたち/ }))
@@ -1074,8 +1350,8 @@ describe('ConfirmCard', () => {
       renderPanel()
 
       const section = await screen.findByRole('region', { name: '訂閱關鍵字搜尋' })
-      // 預設是「下載這些並追之後的」。
-      expect(within(section).getByRole('button', { name: /^下載這些並追之後的/ })).toHaveAttribute(
+      // 預設就是「只追之後的」，沒動過也照它顯示。
+      expect(within(section).getByRole('button', { name: /^只追之後的/ })).toHaveAttribute(
         'aria-pressed',
         'true',
       )

@@ -1,46 +1,30 @@
-"""一部作品在 Mikan 上是哪一個番組（M5.6 票 08）。
+"""一部作品在 Mikan 上是哪一個番組。
 
-`parser.binding.judge` 讀的是反方向（番組 → 作品）；這裡是作品 → 番組，用的是同一個「有把握」
-（brief §15〈綁定〉、§6.5）：
+`parser.binding.judge` 讀的是反方向（番組 → 作品）；這裡是作品 → 番組。**只有確認得了才替人決定**：
+訂錯季會把舊集送進下載，收不回來。
 
-- 名字正規化、拆掉季名之後**相等**。「包含」不算：續作名常常包住前作名，那正是挑錯的樣子。
-- 番組頁的「放送开始」落在作品首播日（`first_air_date`）前後 `PREMIERE_WINDOW` 內。同名不同年、
-  Mikan 另開一個番組的第二個 cour 都由它分開。
-- 兩個命中一樣近就是不知道（`None`）；作品沒有首播日時只在名字恰好命中一個時給它。
+- 名字正規化、拆掉季名之後**相等**的才是這部作品（`same_work`）。
+- 名字以作品名開頭、後面還有字的（「86 -不存在的战区- 第2部分」）可能是它的另一頁，也可能是不相干的
+  續作或外傳（`name_ahead`）：這裡不猜，交給人認。季名有哪些寫法不必在這裡一條條加。
+- 作品只有一季（`one_season`）、番組頁的「放送开始」落在首播日前後 `PREMIERE_WINDOW` 內
+  （`on_premiere`），才算對得上。
 
-**與 `binding.judge` 的差別**：作品在 Berth 手上是一列（整個系列），訂閱問的是「這部作品的番組」，
-所以只比 `first_air_date`；`binding` 那一頭拿得到發佈名的季名，才比各季的播出期間（`_dated`）。
-兩邊不要互相改寫成對方：換過去會讓其中一邊少一種線索。
-
-這一層沒有 IO：候選是呼叫端讀回來的番組頁（`BangumiCandidate`），搜尋與讀頁在
-`services.bangumi` 那一邊。
+這一層沒有 IO：搜尋、讀頁與「要不要問人」在 `services.bangumi` 那一邊。
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
-from dataclasses import dataclass
+import unicodedata
 from datetime import date
 
-from berth.domain import MediaSnapshot
+from berth.domain import MediaKind, MediaSnapshot
 from berth.parser.binding import PREMIERE_WINDOW
 from berth.parser.seasons import split_season
 from berth.parser.title import normalize_title
 
 #: 名字裡有沒有 CJK：排序用（搜尋的請求數有限，先搜命中率高的）。
 _cjk = re.compile(r"[぀-ヿ㐀-鿿豈-﫿]")
-
-
-@dataclass(frozen=True, slots=True)
-class BangumiCandidate:
-    """Mikan 搜尋頁上的一個番組，加上番組頁讀回來的開播日。"""
-
-    id: int
-    #: 番組頁的中文名（多半是簡體）。
-    title: str
-    #: 番組頁的「放送开始」。讀不到是 `None`。
-    premiere: date | None
 
 
 def names(snapshot: MediaSnapshot, *, latin_first: bool = False) -> tuple[str, ...]:
@@ -78,31 +62,43 @@ def same_work(snapshot: MediaSnapshot, title: str) -> bool:
     return bool(wanted) and any(wanted == normalize_title(name) for name in names(snapshot))
 
 
-def choose(
-    snapshot: MediaSnapshot, candidates: Sequence[BangumiCandidate]
-) -> BangumiCandidate | None:
-    """這部作品在候選裡的番組；不知道是哪一個（含找不到）是 `None`。
+def name_ahead(snapshot: MediaSnapshot, title: str) -> int:
+    """番組名以作品的某個名字開頭時，那個名字（正規化後）有多長；不是是 0。
 
-    呼叫端可以先用 `same_work` 篩掉不必讀頁的番組；這裡再篩一次，規則只有一份。
+    長度拿來排先後：短片名（「86」）會帶出不相干的番組，對到越長的名字越可能真的是它。名字要在字的
+    邊界結束，「86」不是「860」的開頭、「K」不是「Kimi」的；`Overlord2` 這種字母接數字的算。
     """
-    matched = [candidate for candidate in candidates if same_work(snapshot, candidate.title)]
-    if not matched:
-        return None
-    if snapshot.first_air_date is None:
-        return matched[0] if len(matched) == 1 else None
-    gaps = [
-        (abs(candidate.premiere - snapshot.first_air_date), candidate)
-        for candidate in matched
-        if candidate.premiere is not None
-    ]
-    near = [(gap, candidate) for gap, candidate in gaps if gap <= PREMIERE_WINDOW]
-    if near:
-        closest = min(gap for gap, _ in near)
-        winners = [candidate for gap, candidate in near if gap == closest]
-        return winners[0] if len(winners) == 1 else None
-    # 沒有開播日落進窗口：唯一一個讀不到開播日的才用（無法確認，但也沒有相反的證據）。
-    unknown = [candidate for candidate in matched if candidate.premiere is None]
-    return unknown[0] if len(unknown) == 1 and len(matched) == 1 else None
+    raw = unicodedata.normalize("NFKC", title).casefold()
+    wanted = {normalize_title(name) for name in names(snapshot)}
+    longest = 0
+    for end in range(1, len(raw) + 1):
+        if end < len(raw) and _joined(raw[end - 1], raw[end]):
+            continue
+        ahead = normalize_title(raw[:end])
+        if ahead in wanted:
+            longest = max(longest, len(ahead))
+    return longest
+
+
+def one_season(snapshot: MediaSnapshot) -> bool:
+    """TMDB 上剛好一季（特別篇 Season 0 不算）；電影沒有季。一季都沒列的劇集不算確認。"""
+    if snapshot.kind is MediaKind.MOVIE:
+        return True
+    return sum(season.season_number > 0 for season in snapshot.seasons) == 1
+
+
+def on_premiere(snapshot: MediaSnapshot, premiere: date | None) -> bool:
+    """番組的開播日對得上作品的首播日；任一邊沒有日期就是確認不了。"""
+    if premiere is None or snapshot.first_air_date is None:
+        return False
+    return abs(premiere - snapshot.first_air_date) <= PREMIERE_WINDOW
+
+
+def _joined(before: str, after: str) -> bool:
+    """兩個字元是同一個英文字或同一個數字的一部分。"""
+    if not (before.isascii() and after.isascii()):
+        return False
+    return (before.isalpha() and after.isalpha()) or (before.isdigit() and after.isdigit())
 
 
 def _bare(name: str) -> str:

@@ -19,6 +19,7 @@ from berth.adapters.rss.mikan import (
     bangumi_page,
     bangumi_url,
     feed_ids,
+    is_search_page,
     parse_feed,
     parse_single_feed,
     published_at,
@@ -247,6 +248,27 @@ class TestSearch:
         assert search_page(page) == ()
 
 
+class TestIsSearchPage:
+    @pytest.mark.parametrize("name", ["none", "frieren", "86"])
+    def test_a_real_search_page_is_one_even_when_it_found_nothing(self, name: str) -> None:
+        assert is_search_page((MIKAN / f"home-search.{name}.html").read_text(encoding="utf-8"))
+
+    @pytest.mark.parametrize(
+        "page",
+        [
+            "<html><title>Service unavailable</title></html>",
+            "<title>蜜柑计划 - Mikan Project</title>",
+            "",
+        ],
+    )
+    def test_anything_else_the_site_answers_is_not(self, page: str) -> None:
+        """維護頁、被導去的首頁。"""
+        assert not is_search_page(page)
+
+    def test_a_bangumi_page_is_not(self) -> None:
+        assert not is_search_page((MIKAN / "home-bangumi.4009.html").read_text(encoding="utf-8"))
+
+
 class TestSubgroups:
     """番組頁左欄的字幕組列表與各組的發佈（M3 票 19：選字幕組）。"""
 
@@ -282,6 +304,19 @@ class TestSubgroups:
         )
         assert found[202].updated == date(2026, 7, 8)
         assert found[202].releases == 3
+
+    @pytest.mark.parametrize(("listed", "at_least"), [(14, False), (15, True)])
+    def test_a_full_table_may_be_hiding_older_releases(self, listed: int, at_least: bool) -> None:
+        """番組頁一組最多列 15 筆：列滿了，筆數就只是下限。"""
+        rows = "".join(f'<a class="magnet-link-wrap">{one}</a>' for one in range(listed))
+        page = (
+            '<a class="subgroup-name subgroup-16">G</a>'
+            f'<div class="subgroup-text" id="16">{rows}</div>'
+        )
+
+        [group] = subgroups(page)
+
+        assert (group.releases, group.at_least) == (listed, at_least)
 
     def test_a_page_without_a_subgroup_list_gives_nothing(self) -> None:
         assert subgroups("<html></html>") == ()

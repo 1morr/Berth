@@ -55,11 +55,14 @@ class DownloadRound:
 
     presser: int | None
     sent: list[str] = field(default_factory=list)
+    #: 其中 qBittorrent 沒收下的幾筆（`_NOT_SENT`）。
+    unsent: int = 0
 
     def note(self, outcome: AddDownloadOutcome) -> None:
         """這一次送單建了新的 Job 就記下；本來就在的那一筆不是這一輪送的。"""
         if outcome.created:
             self.sent.append(outcome.job.hash)
+            self.unsent += outcome.job.state in _NOT_SENT
 
 
 # 寫下的那幾則一旦送出就收不回來，同 `queue_downloading`。

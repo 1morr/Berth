@@ -103,6 +103,7 @@ from berth.domain import (
     MediaSnapshot,
     ProposalStatus,
     Role,
+    RssRefusal,
 )
 from berth.models import AiConversation, AiRun, AiSettings, AiToolCall, User
 from berth.models.types import utcnow
@@ -130,6 +131,7 @@ from berth.services.executor import CommandRefusedError, Executor
 from berth.services.jobs import JobRejectedError
 from berth.services.media import MediaView, read_snapshot
 from berth.services.proposals import (
+    BangumiOption,
     InvalidProposalError,
     ProposalRejectedError,
     ProposalView,
@@ -140,6 +142,7 @@ from berth.services.registry import CommandSpec, commands
 from berth.services.rss import (
     RssRejectedError,
     SubscriptionOffer,
+    SubscriptionOffers,
     SubscriptionRef,
     list_subscriptions,
     offer_named,
@@ -619,6 +622,7 @@ async def _subscribe_preview(
     """以作品訂閱的一列（M5.6 票 08、09）：伺服器自己找番組（`match_bangumi`），番組上沒有模型
     推薦的那個字幕組（或根本沒有番組）時再問 nyaa 與 acg.rip（`subscription_offers`）。兩條路找到
     的字幕組都是選項，各帶來源（已經綁在作品上的 Mikan 字幕組除外），模型推薦的名字只當預選。
+    確認不了只有一季時先選番組，什麼都不預選。
     都找不到、讀不到就不出卡：理由交給模型。送出的筆數照選項裡最多的那一個（Mikan 是整季、
     關鍵字是第一批，都是 `releases`）。"""
     media_id = str(row["media_id"])
@@ -630,6 +634,31 @@ async def _subscribe_preview(
         raise CommandRefusedError("rss.subscribe", exc.reason, exc.detail) from exc
     shown = tuple(offer for offer in offers.offers if offer.bound_to is None)
     options = tuple(_offer_option(offer) for offer in shown)
+    if offers.bangumi:
+        if not options:
+            # 每一季的每一組都訂過了：出一張選不了的卡沒有用，照命令會說的理由交給模型。
+            raise CommandRefusedError("rss.subscribe", RssRefusal.SERIES_BOUND, media_id)
+        ask = SubgroupAsk(
+            options=options,
+            preselected=None,
+            required=True,
+            bangumi=tuple(
+                BangumiOption(
+                    id=page.id,
+                    title=page.title,
+                    premiere=page.premiere,
+                    preselected=_suggested(shown, page.id, str(row["subgroup"])),
+                    readable=page.readable,
+                )
+                for page in offers.bangumi
+            ),
+            unlisted=offers.unlisted,
+        )
+        return _RowPreview(
+            torrents=max(option.releases for option in options),
+            subgroups=ask,
+            existing=await list_subscriptions(session, media_id),
+        )
     wanted = offer_named(offers, str(row["subgroup"]))
     picked = _offer_key(wanted) if wanted is not None and wanted.bound_to is None else None
     return _RowPreview(
@@ -639,11 +668,20 @@ async def _subscribe_preview(
     )
 
 
+def _suggested(shown: Sequence[SubscriptionOffer], bangumi_id: int, subgroup: str) -> str | None:
+    """模型推薦的那一組在這一頁番組上的選項；不在就是 `None`。"""
+    here = SubscriptionOffers(offers=tuple(one for one in shown if one.bangumi_id == bangumi_id))
+    found = offer_named(here, subgroup)
+    return _offer_key(found) if found is not None else None
+
+
 def _offer_option(offer: SubscriptionOffer) -> SubgroupOption:
     """找到的一個字幕組 → 卡片的選項（M5.6 票 09）：來源不同，選了它蓋掉的參數就不同。"""
     arguments: dict[str, object] = {"kind": offer.kind.value, "subgroup": offer.name}
     if offer.kind is not FeedKind.MIKAN:
         arguments["term"] = offer.term
+    else:
+        arguments["bangumi_id"] = offer.bangumi_id
     return SubgroupOption(
         key=_offer_key(offer),
         name=offer.name,
@@ -654,13 +692,16 @@ def _offer_option(offer: SubscriptionOffer) -> SubgroupOption:
         arguments=arguments,
         kind=offer.kind,
         term=offer.term,
+        bangumi_id=offer.bangumi_id,
+        at_least=offer.at_least,
     )
 
 
 def _offer_key(offer: SubscriptionOffer) -> str:
-    """選項的身分：同一個字幕組可能在兩個站都有，所以帶上來源（M5.6 票 09）。"""
-    identity = offer.subgroup_id if offer.subgroup_id is not None else offer.name
-    return f"{offer.kind.value}:{identity}"
+    """選項的身分：同一個字幕組可能在兩個站、兩季的番組上都有，所以帶上來源與番組。"""
+    if offer.bangumi_id is not None:
+        return f"{offer.kind.value}:{offer.bangumi_id}:{offer.subgroup_id}"
+    return f"{offer.kind.value}:{offer.name}"
 
 
 async def _feed_preview(
@@ -751,6 +792,7 @@ def card_outcome(view: ProposalView) -> dict[str, object]:
     shown = len(view.arguments)
     chosen = view.routes or [None] * shown
     groups = _subgroups_chosen(view)
+    seasons = _bangumi_chosen(view)
     rounds = view.first_batch or [None] * shown
     rounds_said = _first_batch_rows(view)
     existing = view.preview.existing
@@ -780,6 +822,8 @@ def card_outcome(view: ProposalView) -> dict[str, object]:
                 **({"route_chosen_on_card": chosen[index]} if chosen[index] is not None else {}),
                 # 人在卡片上選的字幕組（票 26）：同上，模型要照這個說。
                 **({"subgroup_chosen_on_card": groups[index]} if groups[index] is not None else {}),
+                # 人在卡片上選的是哪一季的番組：模型沒選過，要照這個說。
+                **({"bangumi_chosen_on_card": seasons[index]} if seasons[index] else {}),
                 # 人在卡片上選的第一輪（票 26）：`later` 是現有的一筆都沒送。
                 **(
                     {"first_batch_chosen_on_card": rounds[index]}
@@ -822,19 +866,42 @@ def _first_batch_rows(view: ProposalView) -> list[bool]:
     return said
 
 
-def _subgroups_chosen(view: ProposalView) -> list[str | None]:
-    """逐列：人在卡片上選的字幕組名字（選項的 `name`）；沒選、沒得選的是 `None`。"""
+def _options_chosen(view: ProposalView) -> list[SubgroupOption | None]:
+    """逐列：人在卡片上選的那一個選項；沒選、沒得選的是 `None`。"""
     picks = view.subgroups or [None] * len(view.arguments)
     asks = view.preview.subgroups
-    named: list[str | None] = []
+    chosen: list[SubgroupOption | None] = []
     for index, pick in enumerate(picks):
         ask = asks[index] if index < len(asks) else None
-        found = (
+        chosen.append(
             next((option for option in ask.options if option.key == pick), None)
             if ask is not None and pick is not None
             else None
         )
-        named.append(found.name if found is not None else None)
+    return chosen
+
+
+def _subgroups_chosen(view: ProposalView) -> list[str | None]:
+    """逐列：人在卡片上選的字幕組名字（選項的 `name`）。"""
+    return [None if option is None else option.name for option in _options_chosen(view)]
+
+
+def _bangumi_chosen(view: ProposalView) -> list[dict[str, object] | None]:
+    """逐列：人在卡片上選的番組（名字與開播日）；沒問是哪一季、選了關鍵字站的是 `None`。"""
+    asks = view.preview.subgroups
+    named: list[dict[str, object] | None] = []
+    for index, option in enumerate(_options_chosen(view)):
+        ask = asks[index] if index < len(asks) else None
+        found = (
+            next((one for one in ask.bangumi if one.id == option.bangumi_id), None)
+            if ask is not None and option is not None
+            else None
+        )
+        named.append(
+            None
+            if found is None
+            else {"title": found.title, "premiere": to_jsonable_python(found.premiere)}
+        )
     return named
 
 
