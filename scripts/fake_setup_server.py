@@ -2057,7 +2057,7 @@ def agent_scenario() -> Scenario:
         # `match_bangumi` 用作品的名字搜 Mikan：兩個名字都回同樣三頁番組，每季一頁。
         mikan_search_url("SPY×FAMILY"): SPY_SEARCH_PAGE,
         mikan_search_url("SPY x FAMILY"): SPY_SEARCH_PAGE,
-        # 退回關鍵字站時 acg.rip 試的前兩個名字（`rss.keyword_terms` 的 CJK 優先順序）。
+        # 退回關鍵字站時 acg.rip 試的前兩個名字（`subscriptions.keyword_terms` 的 CJK 優先順序）。
         acgrip.search_url("SPY×FAMILY 間諜家家酒"): SPY_ACGRIP,
         acgrip.search_url("SPY×FAMILY"): SPY_ACGRIP,
         acgrip.search_url("SPY x FAMILY"): SPY_ACGRIP,
@@ -3719,7 +3719,8 @@ async def _seed_rss_sweep(session: AsyncSession, factory: FakeClientFactory) -> 
     )
     session.add(series)
     await session.flush()
-    # 它是 Mikan 聚合 feed 帶來的：遲到只看還訂著的作品（`rss.subscribed_media`，M5.5 票 11）。
+    # 它是 Mikan 聚合 feed 帶來的：遲到只看還訂著的作品
+    # （`subscriptions.subscribed_media`，M5.5 票 11）。
     mikan = await session.scalar(select(RssFeed).where(RssFeed.kind == FeedKind.MIKAN))
     assert mikan is not None
     session.add(

@@ -280,10 +280,10 @@ class Subscriptions:
 # 巡檢（`services.sweep`）與時間表讀它：回 ORM 列，不進登錄表。
 @command(Effect.READ, flags={Flag.INTERNAL})
 async def watched_works(session: AsyncSession) -> dict[str, Subscriptions]:
-    """遲到看的對象，照作品分好（作品 id 排序）：作品現在有訂閱（`rss.subscribed_media`，與作品頁的
-    訂閱清單同一套判定），訂閱是綁好、還帶著 Item 的 RSS Series，或預先綁定作品的 Feed（字幕組
-    一集都還沒發也算，票 12b）。刪掉 Feed 只刪 Feed，Series 與綁定留著（`delete_feed`），退訂了
-    就不看（協調者追加，票 10 的缺陷）。"""
+    """遲到看的對象，照作品分好（作品 id 排序）：作品現在有訂閱
+    （`subscriptions.subscribed_media`，與作品頁的訂閱清單同一套判定），訂閱是綁好、還帶著 Item 的
+    RSS Series，或預先綁定作品的 Feed（字幕組一集都還沒發也算，票 12b）。刪掉 Feed 只刪 Feed，
+    Series 與綁定留著（`delete_feed`），退訂了就不看（協調者追加，票 10 的缺陷）。"""
     bound = list(
         await session.scalars(
             select(RssSeries)

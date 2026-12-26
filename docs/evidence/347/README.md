@@ -1,6 +1,6 @@
 # 票 347 的證據
 
-全部在 commit `712ac7ae` 上驗；比對的起點是 `b48c1447`（搬移前），改名那一步是 `fe467816`。
+除了最後一節，全部在 commit `712ac7ae` 上驗；比對的起點是 `b48c1447`（搬移前），改名那一步是 `fe467816`。
 
 ## 命令登錄表與 OpenAPI
 
@@ -100,3 +100,68 @@ exit 0
 ## 畫面
 
 `after-mikan-*`、`after-keyword-*`（作品頁）與 `after-agent-*`（助理）是上面那一次 e2e 訂閱完成的樣子，1280 與 390。前端程式沒有改。
+
+## 送審前補的：註解指向與依賴方向
+
+驗的是這一節所在的 commit（`test: keep rss from importing the subscriptions`）。
+
+- 12 處程式註解與測試 docstring 改指現在的位置：`subscriptions.subscribed_media`、`subscriptions.KeywordSubscription`、`subscriptions.keyword_terms`、`submit_waiting`。只動註解文字與因此過長的折行。
+- import-linter 多兩條：`rss` 不准匯入 `bangumi` 與 `subscriptions`，`bangumi` 不准匯入 `subscriptions`（間接的也擋）。
+
+暫時在 `rss.py` 結尾匯入 `bangumi`、`subscriptions`，在 `bangumi.py` 結尾匯入 `subscriptions`，`uv run lint-imports` 結束碼 1：
+
+```text
+rss does not depend on bangumi or subscriptions BROKEN
+bangumi does not depend on subscriptions BROKEN
+adapters depend on domain only KEPT
+
+Contracts: 6 kept, 2 broken.
+
+----------------
+Broken contracts
+----------------
+
+rss does not depend on bangumi or subscriptions
+-----------------------------------------------
+
+berth.services.rss is not allowed to import berth.services.bangumi:
+
+-   berth.services.rss -> berth.services.bangumi (l.2615)
+
+-   berth.services.rss -> berth.services.subscriptions (l.2616)
+    berth.services.subscriptions -> berth.services.bangumi (l.40)
+
+berth.services.rss is not allowed to import berth.services.subscriptions:
+
+-   berth.services.rss -> berth.services.bangumi (l.2615)
+    berth.services.bangumi -> berth.services.subscriptions (l.308)
+
+-   berth.services.rss -> berth.services.subscriptions (l.2616)
+
+bangumi does not depend on subscriptions
+----------------------------------------
+
+berth.services.bangumi is not allowed to import berth.services.subscriptions:
+
+-   berth.services.bangumi -> berth.services.rss (l.28)
+    berth.services.rss -> berth.services.subscriptions (l.2616)
+
+-   berth.services.bangumi -> berth.services.subscriptions (l.308)
+```
+
+拿掉之後結束碼 0：
+
+```text
+Dependencies point downwards (plan 1.3) KEPT
+api and pipeline call services only KEPT
+parser and naming depend on domain only KEPT
+naming does not depend on parser KEPT
+parser and naming do no IO KEPT
+rss does not depend on bangumi or subscriptions KEPT
+bangumi does not depend on subscriptions KEPT
+adapters depend on domain only KEPT
+
+Contracts: 8 kept, 0 broken.
+```
+
+檢查：`uv run pre-commit run --all-files` 全過；被改到的五個測試檔（`test_agent_write_tools`、`test_rss_backfill`、`test_rss_release`、`test_rss_subscribe_work`、`test_sweep_overdue`）95 passed。

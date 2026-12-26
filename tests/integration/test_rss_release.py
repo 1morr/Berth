@@ -1,7 +1,7 @@
 """逐筆放行被排除的 Feed Item（brief §15「全部接受，只排除」、M4 票 111）。
 
 情境是票面那一條：Mikan 單一 feed 只有一筆 `[01-12 合集]`，被全域的「不自動下載合集」擋成
-`excluded`。放行**當場送出**，走與 `_submit_waiting` 同一支 `_submit`，所以送單時的去重照常；
+`excluded`。放行**當場送出**，走與 `submit_waiting` 同一支 `_submit`，所以送單時的去重照常；
 送不出就留在 `excluded` 帶著原文。拒絕各是一種 `RssRefusal`，Item 不變。
 """
 

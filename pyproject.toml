@@ -162,6 +162,19 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+# 訂閱建在 RSS 之上（票 347）：`subscriptions → bangumi → rss`。反過來匯入就又要延後 import。
+name = "rss does not depend on bangumi or subscriptions"
+type = "forbidden"
+source_modules = ["berth.services.rss"]
+forbidden_modules = ["berth.services.bangumi", "berth.services.subscriptions"]
+
+[[tool.importlinter.contracts]]
+name = "bangumi does not depend on subscriptions"
+type = "forbidden"
+source_modules = ["berth.services.bangumi"]
+forbidden_modules = ["berth.services.subscriptions"]
+
+[[tool.importlinter.contracts]]
 name = "adapters depend on domain only"
 type = "forbidden"
 source_modules = ["berth.adapters"]

@@ -317,7 +317,8 @@ def no_bangumi(factory: FakeClientFactory) -> None:
 def serve_keywords(
     factory: FakeClientFactory, *, nyaa_titles: list[tuple[str, str]] | None = None
 ) -> None:
-    """兩個關鍵字站的第一個名字：nyaa 是英文名、acg.rip 是中文名（`rss.keyword_terms`）。"""
+    """兩個關鍵字站的第一個名字：nyaa 是英文名、acg.rip 是中文名
+    （`subscriptions.keyword_terms`）。"""
     factory.rss_.pages[nyaa.search_url("Kimishinu")] = keyword_feed(
         nyaa_titles
         if nyaa_titles is not None

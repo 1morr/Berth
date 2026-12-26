@@ -5,7 +5,7 @@
 單一 feed 補齊，之後每天再讀一次，接住 Berth 停機期間被聚合 feed 捲掉的那幾集。
 
 補下載與一般送單同一條路：寫成那個聚合 Feed 的 Item（`(feed_id, guid)` 去重、同樣看排除條件），
-由 `_submit_waiting` 送出（`trigger = rss`）。
+由 `submit_waiting` 送出（`trigger = rss`）。
 """
 
 from __future__ import annotations

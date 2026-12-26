@@ -706,7 +706,7 @@ def _incomplete_root(roots: dict[str, Path]) -> Iterator[None]:
 
 #: SPY×FAMILY 在 Mikan 搜尋時試的幾個名字（`parser.bangumi.names` 的順序）。
 SPY_NAMES = ("间谍过家家", "SPY×FAMILY 間諜家家酒", "SPY×FAMILY", "SPY x FAMILY")
-#: 退回關鍵字站時 acg.rip 試的第一個名字（中文優先，`rss.keyword_terms`）。
+#: 退回關鍵字站時 acg.rip 試的第一個名字（中文優先，`subscriptions.keyword_terms`）。
 SPY_ACGRIP_TERM = "间谍过家家"
 #: 一次 acg.rip 搜尋上的字幕組：ANi 兩筆，另外兩組各一筆。
 KEYWORD_FEED = keyword_feed(

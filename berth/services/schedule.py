@@ -358,8 +358,8 @@ async def _cards(
 ) -> tuple[ScheduleCard, ...]:
     """骨架加上這一刻的狀態，一次問一整週（不是逐張一句查詢）。
 
-    已訂閱是 `GLOSSARY.md` 的訂閱（`rss.subscribed_media`，與作品頁的訂閱清單同一個來源）；晚了是
-    追更頁的同一套判定（`keeping_up.late_by_work`，只問訂閱著的那幾部）。
+    已訂閱是 `GLOSSARY.md` 的訂閱（`subscriptions.subscribed_media`，與作品頁的訂閱清單同一個
+    來源）；晚了是追更頁的同一套判定（`keeping_up.late_by_work`，只問訂閱著的那幾部）。
     """
     wanted = list({slot.media_id for slot in slots})
     subscribed = await subscribed_media(session, wanted)
