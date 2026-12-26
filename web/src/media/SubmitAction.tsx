@@ -14,7 +14,7 @@ import { useInPlaceConfirm } from '../components/useInPlaceConfirm'
 import { JobLink } from '../jobs/JobLink'
 
 /**
- * 結果表一列上的送單（票 09、`.scratch/m1/search-results-shape.md` §4 留的位置）。
+ * 結果表一列上的送單（票 09、`docs/specs/m1/search-results-shape.md` §4 留的位置）。
  *
  * **確認就地展開，而且那段確認裡印著資料夾名**（票 04b、plan §5、brief §4.5）。
  * 那是這個系統唯一一個定了就改不掉的字串：送單成功那一刻它寫死進 `media.folder_name`，

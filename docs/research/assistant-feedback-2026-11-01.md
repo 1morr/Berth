@@ -47,7 +47,7 @@ Anthropic 格式的 `web_search` 結果每筆帶 `encrypted_content`，那是給
 
 ## 5. 新瀏覽器沒有對話紀錄
 
-符合目前設計：對話 id 只存在 `localStorage`（`panelState.ts`），新瀏覽器會產生新的 id；對話清單在 M5 明列為不做（`.scratch/m5/side-panel-shape.md`）。資料沒有丟，用另一個瀏覽器以同一帳號可以從 API 讀回整段 13 則。按「新對話」之後，舊對話同樣回不去。
+符合目前設計：對話 id 只存在 `localStorage`（`panelState.ts`），新瀏覽器會產生新的 id；對話清單在 M5 明列為不做（`docs/specs/m5/side-panel-shape.md`）。資料沒有丟，用另一個瀏覽器以同一帳號可以從 API 讀回整段 13 則。按「新對話」之後，舊對話同樣回不去。
 
 **建議**：
 1. 加 `GET /agent/conversations`（只列自己的，標題取第一則使用者訊息）。

@@ -1,8 +1,8 @@
 # Berth
 
-**English** · [繁體中文](README.zh-Hant.md)
-
 Self-hosted media acquisition that ends in your Jellyfin library.
+
+**English** · [繁體中文](README.zh-Hant.md)
 
 ## Why Berth
 
@@ -124,6 +124,21 @@ Berth is a **public beta**.
   hardlinks hold.
 - [CHANGELOG](CHANGELOG.md): what changed in each version.
 - [Development](docs/development.md) (in Chinese): building, testing and the project layout.
+
+## Project documents
+
+Written in Chinese, for people and agents working on Berth.
+
+- [docs/STATUS.md](docs/STATUS.md): where things stand and what comes next.
+- [docs/ROADMAP.md](docs/ROADMAP.md): phases and their goals.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the modules fit together.
+- [docs/WORKFLOW.md](docs/WORKFLOW.md): how a ticket gets done and checked.
+- [docs/tickets/](docs/tickets/): the work, one file each.
+- [docs/decisions/](docs/decisions/): what was decided and why.
+- [AGENTS.md](AGENTS.md): what agents read first.
+- [PRODUCT.md](PRODUCT.md): who Berth is for.
+- [GLOSSARY.md](GLOSSARY.md): the names used everywhere.
+- [DESIGN.md](DESIGN.md): how it looks.
 
 ## License and attribution
 

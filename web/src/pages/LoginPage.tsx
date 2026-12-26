@@ -11,7 +11,7 @@ import { LanguageToggle } from '../components/LanguageToggle'
 import { trimUsername } from '../setup/jellyfinUsername'
 
 /**
- * 登入頁。方向見 `.scratch/m0/login-shape.md`：單一登船口窗格，不畫泊位板——
+ * 登入頁。方向見 `docs/specs/m0/login-shape.md`：單一登船口窗格，不畫泊位板——
  * 泊位板講的是精靈那四個泊位，登入時一個都還沒開始。
  */
 export function LoginPage() {

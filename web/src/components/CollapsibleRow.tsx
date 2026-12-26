@@ -6,7 +6,7 @@ import { COMPACT_BUTTON } from './controls'
 import { ExpandHint } from './ExpandHint'
 
 /**
- * 長清單的一段（`.scratch/m1.5/long-lists-shape.md` §3）：季表的一季、檔案與版本的一組、計劃的一組。
+ * 長清單的一段（`docs/specs/m1.5/long-lists-shape.md` §3）：季表的一季、檔案與版本的一組、計劃的一組。
  *
  * 三件事一起給，三處才不會各做一半（使用者 2026-09-18 拍板）：
  *

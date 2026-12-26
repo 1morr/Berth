@@ -52,14 +52,11 @@ test('/weekly 從帳號選單進去，看最新一週三段、翻到上一週、
   await shot(page, 'weekly')
   const width = page.viewportSize()?.width ?? 1280
   const target = fileURLToPath(
-    new URL(`../../.scratch/m4/issues/131-weekly-report/weekly-${width}.png`, import.meta.url),
+    new URL(`../../docs/evidence/232/weekly-${width}.png`, import.meta.url),
   )
-  mkdirSync(
-    fileURLToPath(new URL('../../.scratch/m4/issues/131-weekly-report/', import.meta.url)),
-    {
-      recursive: true,
-    },
-  )
+  mkdirSync(fileURLToPath(new URL('../../docs/evidence/232/', import.meta.url)), {
+    recursive: true,
+  })
   copyFileSync(test.info().outputPath('weekly.png'), target)
 
   // 翻到上一週：網址換成那一份的 id，內容也換了。

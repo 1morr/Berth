@@ -14,7 +14,7 @@ import { RequestFailed } from '../components/RequestFailed'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 
 /**
- * 「從媒體庫重建帳本」（M4 票 60，`.scratch/m4/ledger-rebuild-shape.md`）：待處理頁最上面與精靈完成頁共用。
+ * 「從媒體庫重建帳本」（M4 票 60，`docs/specs/m4/ledger-rebuild-shape.md`）：待處理頁最上面與精靈完成頁共用。
  *
  * 重裝或 DB 遺失之後，媒體庫的檔案都在、帳本是空的。這一塊只在偵測到時出現：說有幾個、為什麼會這樣，
  * 一顆按鈕跑與 `berth rebuild-ledger` 同一個命令，底下一行說後果（只加不刪、可以重按、配不上的不猜）。

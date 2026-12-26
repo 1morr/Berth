@@ -5,7 +5,7 @@ import { RequestFailed } from '../components/RequestFailed'
 import { SettingsSection } from './SettingsFrame'
 
 /**
- * 「不用 Prowlarr」（M4 票 61，審計 E3；`.scratch/m4/prowlarr-optional-shape.md`）。與精靈頁 4 的「之後再說」
+ * 「不用 Prowlarr」（M4 票 61，審計 E3；`docs/specs/m4/prowlarr-optional-shape.md`）。與精靈頁 4 的「之後再說」
  * 是同一個狀態（`POST /setup/indexers/skip`），可逆。
  *
  * 還在用時是頁尾的一區：先說後果，按下去就地確認才生效——它會讓作品頁的搜尋停下來。不是紅色：沒有東西

@@ -107,7 +107,7 @@ type OnEntry = { kind: 'dock'; libraries: LibraryDraft[] } | { kind: 'reread' }
  * 設定精靈。方向見 `.impeccable/surfaces/web-src-pages-setuppage-tsx.md`：
  * 泊位常駐在頂端，工作面在下；不是六張「下一步」的表單。
  *
- * **不偵測**（M4 票 15，`.scratch/m4/service-pages-shape.md`）：三個服務頁的頁首是二選一，選了才連。
+ * **不偵測**（M4 票 15，`docs/specs/m4/service-pages-shape.md`）：三個服務頁的頁首是二選一，選了才連。
  * 進頁與選擇之前，這一頁不對任何服務發請求——qBittorrent 的差異在選了、連上之後才讀。
  *
  * 導覽的規則（停在結果上、上一個 / 下一個、點得到哪幾格）在 `setup/navigation.ts`，是純函式；

@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 import { useNarrow } from './useNarrow'
 
 /**
- * 側面板開著沒有、目前是哪一段對話（M5 票 12，`.scratch/m5/side-panel-shape.md`）。
+ * 側面板開著沒有、目前是哪一段對話（M5 票 12，`docs/specs/m5/side-panel-shape.md`）。
  *
  * **放在根路由而不是 `AppShell`**：每一頁各自包一層 `AppShell`，換頁時它整個重掛；面板的開關、
  * 對話與還在串流的那一輪要撐過換頁。

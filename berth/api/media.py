@@ -296,7 +296,7 @@ class WatchSeasonOut(BaseModel):
 
 class WatchAreaOut(BaseModel):
     """Media 詳情最上面的觀看區（`services/watch_area.py`、
-    `.scratch/m1.5/media-detail-shape.md`）。"""
+    `docs/specs/m1.5/media-detail-shape.md`）。"""
 
     #: 劇或電影在 Jellyfin 的 item id：深連結與「標為已看」都用它。
     item_id: str

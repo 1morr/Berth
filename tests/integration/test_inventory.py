@@ -1,6 +1,6 @@
 """媒體庫：一個 Jellyfin 媒體庫的整面牆，疊上 Berth 經手作品的入庫狀態（M1.5 票 03、票 13）。
 
-`.scratch/m1.5/library-shape.md`。四組斷言：
+`docs/specs/m1.5/library-shape.md`。四組斷言：
 
 - **牆上有誰**：Jellyfin 那一頁的每一部作品，包括不是 Berth 入庫的；分頁照 Jellyfin。
 - **Berth 經手的作品**（Tracked Media）：指向這個媒體庫的每一條 Route 上有 Job 的作品，加上帳本

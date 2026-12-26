@@ -48,12 +48,12 @@ import { useLibraryDraft } from './useLibraryDraft'
 import { heldBack } from './autoDock'
 
 /**
- * 頁 3「媒體庫與路徑」（plan §9.3 頁 3、§9.5；M4 票 08，`.scratch/m4/route-berth-shape.md`）。
+ * 頁 3「媒體庫與路徑」（plan §9.3 頁 3、§9.5；M4 票 08，`docs/specs/m4/route-berth-shape.md`）。
  *
  * **一顆鈕做完**：這一頁會建媒體庫、在 Jellyfin 加路徑、建 qBittorrent 分類、寫探測檔與硬鏈接測試檔，
  * 按之前把這一輪會做的事列出來（`DockPreview`）。套件內這一顆也建清單上還沒建的媒體庫；既有 Jellyfin 的
  * Berth 路徑是寫入目標的一個選項，按下時才加——沒有「確認加入」那種做了一半、走得過去的狀態（使用者拍板）。
- * **套件內什麼都還沒做時進頁就自己跑一次**（M4 票 43，`.scratch/m4/route-auto-run-shape.md`；判定在
+ * **套件內什麼都還沒做時進頁就自己跑一次**（M4 票 43，`docs/specs/m4/route-auto-run-shape.md`；判定在
  * `autoDock.startsOnItsOwn`）：那裡沒有選擇要做。既有照舊由人按。
  *
  * 按下之後的順序在 `SetupPage` 的 `dock`：一段失敗就停，後面的不送。跑的時候這一輪的每條 Route 先畫成

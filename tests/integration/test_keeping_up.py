@@ -1,4 +1,4 @@
-"""追更頁（`keeping_up.read_keeping_up`，M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）。
+"""追更頁（`keeping_up.read_keeping_up`，M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）。
 
 一部訂閱的作品一列：字幕組、已播到、已入庫到、狀態（`WhyNot` 的結論，停滯另外說），晚的集與
 「晚 N 天」（從播出日算），分成要你動手、準時、斷更很久三段。對象與判定同遲到提醒（巡檢開的

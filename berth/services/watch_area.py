@@ -1,4 +1,4 @@
-"""Media 詳情的觀看區（M1.5 票 08、brief §12、§13、`.scratch/m1.5/media-detail-shape.md`）。
+"""Media 詳情的觀看區（M1.5 票 08、brief §12、§13、`docs/specs/m1.5/media-detail-shape.md`）。
 
 作品在 Jellyfin 裡、而且這位使用者看得到時，詳情頁最上面是這一區：主按鈕（這部劇接下來看哪一集，
 電影就是這一部）、Jellyfin 的季，與某一季的集。資料原樣來自 Jellyfin，Berth 不疊入庫狀態——那是

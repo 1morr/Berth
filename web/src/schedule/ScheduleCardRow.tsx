@@ -13,7 +13,7 @@ import { airingTime } from './week'
 const THUMB_SIZES = '3rem'
 
 /**
- * 時間表上的一張卡（M5.5 票 09，`.scratch/m5.5/schedule-shape.md`）：小海報橫列，一部一列。
+ * 時間表上的一張卡（M5.5 票 09，`docs/specs/m5.5/schedule-shape.md`）：小海報橫列，一部一列。
  *
  * 整列一條連結到作品頁（訂閱走那裡的現有流程），名字是作品名，集數與狀態是 `aria-describedby`——
  * 與牆卡片同一個規矩（DESIGN.md〈牆卡片〉），控制項清單上每一條都從作品名念起。
@@ -23,7 +23,7 @@ const THUMB_SIZES = '3rem'
  *
  * 狀態：未訂閱**不畫色塊**（大多數卡片都是它，The Usual Stays Unpainted Rule），已訂閱、已入庫與
  * 「晚 N 天」（票 12）是中性小色塊——它們是事實，不是四個信號色裡的任何一個；晚了在這一頁也是中性：
- * 一般使用者也看得到它，而他動不了手，`assigned`（需要你）對他不成立（`.scratch/m5.5/tracking-shape.md`）。
+ * 一般使用者也看得到它，而他動不了手，`assigned`（需要你）對他不成立（`docs/specs/m5.5/tracking-shape.md`）。
  */
 export function ScheduleCardRow({ card }: { card: ScheduleCard }) {
   const { t, i18n } = useTranslation()

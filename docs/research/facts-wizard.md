@@ -6,7 +6,7 @@
 
 ### 20.14 精靈手動選擇的慣例與既有服務的條件（2026-09-29 查證）
 
-[ADR-0010](../adr/0010-wizard-manual-service-selection.md) 的依據，查證紀錄在 `.scratch/m4/wizard-manual-choice-decision.md`。慣例與各項實測的完整原文在 [`docs/research/wizard-existing-services.md`](wizard-existing-services.md)；三次實跑／查證另有自己的研究檔，下面只留結論。
+[ADR-0010](../decisions/0010-wizard-manual-service-selection.md) 的依據，查證紀錄在 `docs/specs/m4/wizard-manual-choice-decision.md`。慣例與各項實測的完整原文在 [`docs/research/wizard-existing-services.md`](wizard-existing-services.md)；三次實跑／查證另有自己的研究檔，下面只留結論。
 
 - **Seerr 連媒體伺服器與加 Sonarr / Radarr 全程手動**：填位址與金鑰 → Test → Save，沒有自動偵測。【[Seerr：Media Server](https://docs.seerr.dev/using-seerr/settings/mediaserver)、[Seerr：Services](https://docs.seerr.dev/using-seerr/settings/services)】
 - **Sonarr / Radarr 的 Download Client 也是手動**：Host、Port、Username、Password、Category，按 Test。【[Servarr Wiki：Sonarr System](https://wiki.servarr.com/sonarr/system)】

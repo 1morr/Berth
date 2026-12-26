@@ -29,7 +29,7 @@ import { TmdbAttribution } from '../components/TmdbAttribution'
 import { ArtSlot } from '../components/ArtSlot'
 
 /**
- * Media 詳情頁 `/media/:id`（票 04、M1.5 票 08、`.scratch/m1.5/media-detail-shape.md`）。
+ * Media 詳情頁 `/media/:id`（票 04、M1.5 票 08、`docs/specs/m1.5/media-detail-shape.md`）。
  *
  * 探索與媒體庫點進的是**同一頁**（brief §13）。兩個時刻共用它：「我要看這部」與「這是不是我要的、要不要下載」。
  * 所以頁面分兩層（使用者 2026-09-18 拍板）：

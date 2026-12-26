@@ -8,7 +8,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 /**
- * 後端的原文不當標題（M4 票 21，`.scratch/m4/error-layers-shape.md`）：精靈、設定頁與健康頁裡，`.error` /
+ * 後端的原文不當標題（M4 票 21，`docs/specs/m4/error-layers-shape.md`）：精靈、設定頁與健康頁裡，`.error` /
  * `.message` 不能直接畫成 JSX 子節點——人話由代碼選（`components/failures.ts`），原文只經
  * `TechnicalDetails` 的 `lines`（屬性，不是子節點）進畫面。`src/lint.test.ts` 用這份設定檔雙向驗它。
  */

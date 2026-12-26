@@ -847,7 +847,7 @@ async def test_the_other_public_torrent_sites_follow_the_recommended_ones(
     session: AsyncSession,
 ) -> None:
     """推薦清單之外是 schema 裡 privacy = public 的 torrent 站，依名稱排
-    （`.scratch/m4/indexer-berth-shape.md`）。
+    （`docs/specs/m4/indexer-berth-shape.md`）。
 
     usenet 的公開站（NZBIndex）Berth 接不了；私站要帳號，連到 Prowlarr 自己加。同一個
     `definitionName` 出現兩次（`Torrent RSS Feed` 與它的 preset showRSS）只列第一個——Berth

@@ -1,4 +1,4 @@
-"""媒體庫的端點（plan §6 inventory 群組、票 13、M1.5 票 03、`.scratch/m1.5/library-shape.md`）。
+"""媒體庫的端點（plan §6 inventory 群組、票 13、M1.5 票 03、`docs/specs/m1.5/library-shape.md`）。
 
 誰進得來由門禁決定（`api/gate.py`）：不在白名單上，所以未登入一律 401。看媒體庫**不是**
 管理動作，一般使用者也看得了（brief §11）。**看得到哪幾個媒體庫**由權限閘門決定
@@ -58,7 +58,7 @@ router = APIRouter(prefix="/inventory", tags=["inventory"])
 class InventoryLibraryOut(BaseModel):
     """這位使用者看得到、Berth 瀏覽得了的一個媒體庫。
 
-    切換列只畫名稱（`.scratch/m1.5/library-shape.md`）；兩個篩選的數字在牆上（`InventoryOut`）。
+    切換列只畫名稱（`docs/specs/m1.5/library-shape.md`）；兩個篩選的數字在牆上（`InventoryOut`）。
     """
 
     model_config = ConfigDict(from_attributes=True)

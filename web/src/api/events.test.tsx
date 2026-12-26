@@ -7,7 +7,7 @@ import { stubApi } from '../test/fetch'
 import { COALESCE_MS, useJobStream } from './events'
 import { deletionQueryOptions, jobQueryOptions, jobsQueryOptions } from './jobs'
 
-/** SSE 訂閱（`.scratch/m1/live-jobs-shape.md` §6、票 10）。替身在 `test/eventSource.ts`。 */
+/** SSE 訂閱（`docs/specs/m1/live-jobs-shape.md` §6、票 10）。替身在 `test/eventSource.ts`。 */
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

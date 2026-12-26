@@ -596,7 +596,7 @@ movies/Berth Movie Plan (2019) [tmdbid-27205]/
    - brief §20.1 補上：12.0 起劇集原生多版本、分組鍵只有季號與集號（§2.2）、Berth 命名實測會併（§2.3）、中文組名的電影標籤在 12.x 可用。
 2. **劇集版本標籤的預覽算錯了**：`berth/services/inventory.py` `_version_label()`（L551-561）對劇集回整個檔名主幹，那是 10.10 / 10.11 + MergeVersions 的樣子；
    12.x 顯示的是去掉共同前綴之後的部分，而且依標點與版本組合而變（§2.2 第 6 點、§2.4）。連帶要改：
-   `tests/integration/test_media_holdings.py`（L208 那個測試的前提）、brief §7.7 第二點、`.scratch/m1/issues/13-library-page.md` 驗收的那一句。
+   `tests/integration/test_media_holdings.py`（L208 那個測試的前提）、brief §7.7 第二點、`docs/tickets/026-m1-13-library-page.md` 驗收的那一句。
    **建議的做法**是不自己算，改讀 Jellyfin 回的 `MediaSources[].Name`（`items()` 已經帶 `MediaSources`）——自己重算就要追著 10.x / 12.0 / 12.1 三種算法跑。
 3. **精靈第 3 步的重試在 12.x 會卡住**：`POST /Startup/User` 在第一個使用者已有密碼時回 **403**（§1.4），`HttpSession` 把 403 翻成 `AuthFailedError`（`berth/adapters/http.py` L117-118），
    `_admin_user`（`berth/services/jellyfin.py` L399-408）就失敗。情境是第 3 步成功、第 4 到 6 步之中有一步失敗、Jellyfin 沒有重啟、使用者按重試——10.11 會過，12.x 會一直失敗，

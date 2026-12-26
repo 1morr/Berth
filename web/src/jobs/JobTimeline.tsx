@@ -14,7 +14,7 @@ import { EVENT_TYPES, type KnownEvent } from './eventTypes'
 import { JOB_SIGNAL, formatPercent } from './jobState'
 
 /**
- * 一筆 Job 的時間線（brief §5.2、`.scratch/m1/jobs-shape.md` §6）。
+ * 一筆 Job 的時間線（brief §5.2、`docs/specs/m1/jobs-shape.md` §6）。
  *
  * 每一筆事件一行：型別的中性色塊 + 時間 + **那一個型別自己的那幾格**。
  * 不做通用的 key/value 傾印——那會把 `trigger: manual` 這種已經在列上的東西再說一次，

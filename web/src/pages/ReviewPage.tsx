@@ -24,7 +24,7 @@ import { WAITING } from '../nav/sections'
 import { SectionTabs } from '../nav/SectionTabs'
 
 /**
- * 審核佇列 `/review`（`.scratch/m2/review-shape.md`，M2 票 06）。
+ * 審核佇列 `/review`（`docs/specs/m2/review-shape.md`，M2 票 06）。
  *
  * **一列一件事的清單，不是牆**（brief §13）：篩出來常常只有一兩件，卡片牆說不出「有幾件事在等你」。
  * 成功的樣子是空清單。

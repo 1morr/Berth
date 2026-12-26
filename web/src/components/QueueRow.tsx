@@ -7,7 +7,7 @@ import { ExpandHint } from './ExpandHint'
 
 /**
  * 工作清單上的一列：`/review` 的每一類、`/issues`，以及票 14 媒體庫的「待審 / 對不到」
- * （`.scratch/m2/review-shape.md`）。
+ * （`docs/specs/m2/review-shape.md`）。
  *
  * 票 05 刻意不抽它，等手上有兩個真實案例（`IssueRow`、`AuditRow`）——用一個案例猜介面會猜錯。
  * 共用的是這四格，由上到下（`PlanRow` 在第 2、3 格之間多一塊 `body`）：

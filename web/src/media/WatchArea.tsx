@@ -28,7 +28,7 @@ import { WALL_GRID, oneRowOnly } from '../components/wallGrid'
 import { jellyfinDetailsUrl } from '../inventory/jellyfinLink'
 
 /**
- * Media 詳情的觀看區（M1.5 票 08、`.scratch/m1.5/media-detail-shape.md`）：作品在 Jellyfin 裡、這個人看得到
+ * Media 詳情的觀看區（M1.5 票 08、`docs/specs/m1.5/media-detail-shape.md`）：作品在 Jellyfin 裡、這個人看得到
  * 時才有。兩塊，住在頁面上兩個位置：
  *
  * - **主按鈕**（`CarryOn`）在身分帶裡：這部劇接下來看哪一集（Jellyfin 的 NextUp），電影就是這一部。

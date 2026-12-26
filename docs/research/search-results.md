@@ -38,7 +38,7 @@
   `laworder svu` 一類，與 `laworder` 不等而被拒（讀程式推得，沒有實跑）。Radarr 的對應是 `Wrong movie` 與
   `Unknown Movie. Unable to match to correct movie using release title.`，年份不符沒有獨立的拒絕字串。
   【`src/NzbDrone.Core/Parser/ParsingService.cs`，同上；[Radarr develop](https://github.com/Radarr/Radarr/tree/develop/src/NzbDrone.Core)】
-- **Berth 的做法**（`services/search.py` 的 `_judge`、`parser.title.misfit` / `partial_title`，`.scratch/m4/search-filter-shape.md`）：
+- **Berth 的做法**（`services/search.py` 的 `_judge`、`parser.title.misfit` / `partial_title`，`docs/specs/m4/search-filter-shape.md`）：
   照 Sonarr 每一筆都送、每一筆說得出理由；不同的是**一筆一類、一句話**（判斷是排了先後的粗篩：名字對不上 → 成人分類 → 不是電影
   → 年份不符 → 只對上部分名字 → 符合），**畫面預設只開「符合」**（The Pirate Bay 對查不到的字回熱門清單，全開等於沒篩），
   每類各有上限（符合 100、其餘 50，逐站輪流取）。「只對上部分名字」照 Sonarr 取第一個記號（季集、字幕組集號、年份）前面那一段，
@@ -50,7 +50,7 @@
   [Prowlarr develop](https://github.com/Prowlarr/Prowlarr/blob/develop/frontend/src/Store/Actions/releaseActions.js)，2026-10-14 讀】
   Berth 推翻票 83 的「自己打的關鍵字一律 `unjudged`、不分類」：只分**對得上**（`typed_match`：正規化後發佈名含打的那串字，或含這部作品的
   某個名字——後者補繁簡，專案沒有轉換）與**對不上**（`typed_miss`），預設只開對得上；仍不判是不是這部作品（票 08 的理由）。有 CJK 的字串
-  不設長度下限，不到四個字的拉丁字要整詞相等（`parser.typed_fits`，`.scratch/m4/search-typed-filter-shape.md`）。`unjudged` 拿掉：
+  不設長度下限，不到四個字的拉丁字要整詞相等（`parser.typed_fits`，`docs/specs/m4/search-typed-filter-shape.md`）。`unjudged` 拿掉：
   沒有快照時只看打的字，照作品名搜沒有快照時根本沒有查詢。
 
 ### 20.21 季的搜尋記號：`Season N` 與 `SNN` 實跑比較（2026-10-13 實測，M4 票 84）

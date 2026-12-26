@@ -5,7 +5,7 @@ import { parseRefusal, type ReasonSet, type Refusal } from './refusal'
 import type { Schemas } from './schemas'
 
 /**
- * AI 用量頁（只有 admin）與每一輪的步驟頁（M5 票 21，`.scratch/m5/usage-and-run-shape.md`）。
+ * AI 用量頁（只有 admin）與每一輪的步驟頁（M5 票 21，`docs/specs/m5/usage-and-run-shape.md`）。
  *
  * **不知道的不當 0**：快取讀寫與費用是 `{known, unknown}`——知道的加總與幾次呼叫不知道。
  */

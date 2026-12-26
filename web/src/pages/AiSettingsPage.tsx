@@ -149,7 +149,7 @@ function draftOf(endpoint: AiEndpoint): Draft {
 }
 
 /**
- * 設定 → AI（M5 票 09，`.scratch/m5/ai-settings-shape.md`）。不是泊位，只有管理員進得來。
+ * 設定 → AI（M5 票 09，`docs/specs/m5/ai-settings-shape.md`）。不是泊位，只有管理員進得來。
  *
  * 一張表單：開關、接口、選中那一種的三欄、測試連線、網路搜尋，最後一顆「儲存」。兩種接口各自記著
  * 自己的值，切換時換成那一種存著的；儲存把選中的那一種設成現在用的。

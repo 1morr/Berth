@@ -116,7 +116,7 @@ function useUiLanguage(): Language {
 }
 
 /**
- * 設定 → 通知（M4 票 123，`.scratch/m4/notify-settings-shape.md`）。它不是泊位：沒有泊位號、不在泊位板上。
+ * 設定 → 通知（M4 票 123，`docs/specs/m4/notify-settings-shape.md`）。它不是泊位：沒有泊位號、不在泊位板上。
  *
  * 兩半（M4 票 125）：管理員那一半是 Discord bot 與 Berth 的網址（一次性的設定）；每個人都有的那一半是
  * 我的通知（Discord ID 與要收的種類）與測試。**一般使用者只看得到後一半**，也沒有設定的分頁列——

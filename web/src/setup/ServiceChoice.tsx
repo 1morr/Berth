@@ -93,7 +93,7 @@ export interface ChoiceControls {
 
 /**
  * 服務頁的頁首：二選一「套件內」/「既有」，選完當場測（plan §9.3〈服務頁的共同形狀〉、
- * `.scratch/m4/service-pages-shape.md`）。
+ * `docs/specs/m4/service-pages-shape.md`）。
  *
  * **不預選**（shape 時使用者拍板）：猜錯正是 M4 票 15 要消滅的。進頁與選擇之前一個請求都不發；
  * **點**「套件內」就存下並測（唯讀）；點「既有」只展開表單，按「測試連線」才存下並測。

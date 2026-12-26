@@ -34,7 +34,7 @@ import { hostOf } from './signals'
 import { GAP } from './indexerGaps'
 
 /**
- * 頁 4 與設定頁的索引站那一半（M4 票 09，`.scratch/m4/indexer-berth-shape.md`）：
+ * 頁 4 與設定頁的索引站那一半（M4 票 09，`docs/specs/m4/indexer-berth-shape.md`）：
  *
  * - **已加入**（`AddedSites`）：Prowlarr 裡的每一站，一列一顆「搜尋」，段頭一顆「搜尋全部」；
  *   Berth 加的站（`added_sites`，M4 票 66）可以就地移除。既有 Prowlarr 沒有移除：那是它自己介面上的事。

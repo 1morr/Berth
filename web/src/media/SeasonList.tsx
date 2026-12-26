@@ -14,11 +14,11 @@ import { JobLink } from '../jobs/JobLink'
 import { missingOf } from './missing'
 
 /**
- * 各季各集（`.scratch/m1/media-detail-shape.md` §6，使用者拍板「每季一個可展開列，預設全收」）。
+ * 各季各集（`docs/specs/m1/media-detail-shape.md` §6，使用者拍板「每季一個可展開列，預設全收」）。
  *
  * **預設全收**的理由是真實資料：TMDB 把名偵探柯南併成一季 1213 集（brief §20.3），
  * 攤平的話那一頁永遠捲不到底下的搜尋結果表（票 08）與檔案清單（票 13）。每一季是一段 `CollapsibleRow`
- * （M1.5 票 09、`.scratch/m1.5/long-lists-shape.md`）：收起的季不渲染集列，展開的季摘要列黏頂、底端也收得起來。
+ * （M1.5 票 09、`docs/specs/m1.5/long-lists-shape.md`）：收起的季不渲染集列，展開的季摘要列黏頂、底端也收得起來。
  *
  * 「只看缺集」的開關、整部作品的計數與整部作品的一鍵搜在 `SeasonsPanel`（shape §4 的工具列）；
  * 這一份只收它的結果，另外在每一季的展開區第一行放那一季的一鍵搜（票 10）。

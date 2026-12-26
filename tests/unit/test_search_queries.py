@@ -1,6 +1,7 @@
 """照作品名搜尋時，chip 上有哪些名字與季、預設開哪幾顆、開了的組出哪幾個查詢（M4 票 84）。
 
-`.scratch/m4/search-choose-shape.md`。輸入是純資料（快照 + 開了哪些），所以不碰資料庫也不打索引站；
+`docs/specs/m4/search-choose-shape.md`。
+輸入是純資料（快照 + 開了哪些），所以不碰資料庫也不打索引站；
 預覽與真的送出去的那幾個查詢走同一個函式（`tests/integration/test_search.py` 守那一半）。
 """
 

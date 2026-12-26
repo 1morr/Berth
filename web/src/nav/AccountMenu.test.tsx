@@ -8,7 +8,7 @@ import { discoverWall } from '../test/fixtures'
 import { renderApp } from '../test/render'
 
 /**
- * 頁首（M5.5 票 07，`.scratch/m5.5/navigation-shape.md`）：帳號選單的鍵盤與焦點、導覽項上的件數、
+ * 頁首（M5.5 票 07，`docs/specs/m5.5/navigation-shape.md`）：帳號選單的鍵盤與焦點、導覽項上的件數、
  * 區塊的當前頁。導覽列逐角色列齊的那一條在 `router.test.tsx`。
  */
 

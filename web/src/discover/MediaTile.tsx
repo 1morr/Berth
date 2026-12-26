@@ -9,7 +9,7 @@ import { KIND_CODE } from '../components/kind'
 import { displayRound } from '../i18n/displayRound'
 
 /**
- * 牆上的一格（`.scratch/m1/discover-shape.md` §3）。
+ * 牆上的一格（`docs/specs/m1/discover-shape.md` §3）。
  *
  * 海報是貨櫃的塗裝，底下那條標識帶是噴在箱體上的編號——兩層是同一個語彙，不是「圖片加說明文字」。
  * 所以帶子上沒有散文：類型代號、年份、標題、原文標題，全部貼在自己那一行（The Values Sit On

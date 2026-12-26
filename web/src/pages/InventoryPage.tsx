@@ -60,7 +60,7 @@ const SELECT =
   'value max-w-full border-2 border-rule-strong bg-hull px-2 py-1 text-sm text-ink focus:border-ink'
 
 /**
- * 媒體庫頁 `/library/:libraryId`（M1.5 票 03、`.scratch/m1.5/library-shape.md`）。
+ * 媒體庫頁 `/library/:libraryId`（M1.5 票 03、`docs/specs/m1.5/library-shape.md`）。
  *
  * 堆場全景加一條待卸貨的碼頭邊：Jellyfin 的牆是已經進倉的整座堆場（一頁 50 箱，照 Jellyfin 的順序），
  * 上方那一條是 Berth 經手、還沒進倉的貨。使用者在兩個時刻打開它——「我想看那部片」與「怎麼那部還沒好」。
@@ -68,7 +68,7 @@ const SELECT =
  * 一個媒體庫一個網址，頁碼、篩選、排序與類型年份也在網址上：重新整理、分享與上一頁都留得住。排序與類型、
  * 年份是 Jellyfin 的查詢（票 06）。
  *
- * **「待審」「對不到」是審核佇列在這個媒體庫上的子集**（M2 票 14，`.scratch/m2/review-shape.md`）：篩出來的
+ * **「待審」「對不到」是審核佇列在這個媒體庫上的子集**（M2 票 14，`docs/specs/m2/review-shape.md`）：篩出來的
  * 是要處理的事，不是要看的作品，所以是一列一件事的清單、列就是 `/review` 那一列（`ReviewItem`）。它們是管理員
  * 的工作佇列（使用者拍板）：`user` 看不到這兩個篩選，網址上帶著也照畫整面牆——他碰到停下來的那一筆只能等
  * （PRODUCT.md），卡片上的「待審」色塊與 `/jobs` 的「等管理員審核」已經說了。
@@ -619,7 +619,7 @@ function QueueCount({ libraryId, filter }: { libraryId: string; filter: Inventor
 }
 
 /**
- * 「待審」「對不到」：審核佇列在這個媒體庫上的那一類（M2 票 14、`.scratch/m2/review-shape.md`「媒體庫的子集」）。
+ * 「待審」「對不到」：審核佇列在這個媒體庫上的那一類（M2 票 14、`docs/specs/m2/review-shape.md`「媒體庫的子集」）。
  *
  * **列就是 `/review` 那一列**（`ReviewItem`，同一個 import），就地按；兩類同屬「要你決定」那一段，所以不畫段落
  * 抬頭。按完那一列從佇列上消失（它自己重問 `['review']`），這裡另外重問牆：篩選鍵上的數字是同一支查詢數的。

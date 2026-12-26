@@ -10,7 +10,7 @@ import { monthDay, weekday } from './week'
 const PLACEHOLDERS = 3
 
 /**
- * 時間表的一天（`.scratch/m5.5/schedule-shape.md`）：標題（`SectionHeading`）是星期、日期與部數，下面是那一天的卡。
+ * 時間表的一天（`docs/specs/m5.5/schedule-shape.md`）：標題（`SectionHeading`）是星期、日期與部數，下面是那一天的卡。
  *
  * 今天那一欄頂端一條重橫線加「今天」字塊（形狀加文字，不只靠顏色），`aria-current="date"`。
  * 沒有卡的一天留著、說一句「這天沒有」：七欄要對齊，空的一天也是答案。

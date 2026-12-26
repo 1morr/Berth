@@ -254,7 +254,7 @@ tools: [discover.search_media, media.read_media, why_not.explain,
 
 ## 7. 基準：改動前（2026-11-07，票 01）
 
-票：[`.scratch/m5.6/issues/01-baseline.md`](../../.scratch/m5.6/issues/01-baseline.md)。在任何會影響模型行為的改動之前量一次，之後每一項都和這裡比。
+票：[`docs/tickets/310-m5-6-01-baseline.md`](../../docs/tickets/310-m5-6-01-baseline.md)。在任何會影響模型行為的改動之前量一次，之後每一項都和這裡比。
 驅動：`scripts/experiments/m5_acceptance_scenarios.py`；演練情境：`scripts/fake_setup_server.py --scenario agent-live`。
 逐字稿在 `.local/experiments/results/m5_acceptance/`（不進版控）的 `baseline-core/`、`baseline-s7s8/`、`baseline-retry-s1/`、`baseline-retry-s2a/`、`baseline-retry-s7route/`、`baseline-retry-s7/`。
 
@@ -373,7 +373,7 @@ tools: [discover.search_media, media.read_media, why_not.explain,
 
 ## 8. 改後：M5.6 驗收（2026-11-07，票 11）
 
-票：[`.scratch/m5.6/issues/11-m5.6-acceptance.md`](../../.scratch/m5.6/issues/11-m5.6-acceptance.md)。票 02–10b 全部合併之後，用同一支腳本、同一組情境重跑一次，和上面〈基準〉逐項比。
+票：[`docs/tickets/321-m5-6-11-m5-6-acceptance.md`](../../docs/tickets/321-m5-6-11-m5-6-acceptance.md)。票 02–10b 全部合併之後，用同一支腳本、同一組情境重跑一次，和上面〈基準〉逐項比。
 
 ### 環境
 

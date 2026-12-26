@@ -10,7 +10,7 @@ import { JobDelete } from './JobDelete'
 /**
  * 一筆 Job 的動作：重新規劃、重試、重新入庫、刪除範圍（brief §13、M2 票 12）。
  *
- * **只住在詳情頁**（`.scratch/m2/job-detail-shape.md`，使用者拍板）：`/jobs` 的展開區只剩狀態與時間線
+ * **只住在詳情頁**（`docs/specs/m2/job-detail-shape.md`，使用者拍板）：`/jobs` 的展開區只剩狀態與時間線
  * 摘要，一筆 Job 的動作只有一個家。哪一顆出現由後端的旗標決定（`retryable`、`replannable`、
  * `reimportable`），前端不重算規則——`replannable` 已經依按的人算過（停在審核的那一筆只有 admin，
  * M3 票 04）；重新入庫與刪除另外只給 admin——**前端隱藏不是安全機制**，擋住的那一條在門禁上

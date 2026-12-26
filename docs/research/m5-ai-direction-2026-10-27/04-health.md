@@ -97,7 +97,7 @@ AssertionError: expected { status: 1, reported: [ …(3) ] } to deeply equal { s
 
 - `docs/development.md〈e2e〉`：`uv run --env-file .env python -m tests.e2e.stack` 需要 `.env` 內的 `TMDB_API_KEY`；本機沒有 `.env`、shell 也沒設。
 - Docker 有在跑（`docker info` 成功，沒有任何 `berth-e2e-*` 容器）。
-- 紀錄佐證：票 133（`.scratch/m4/issues/133-m4-acceptance.md`，Status: done）與 progress.md 有 CI e2e 紀錄，單次約 50 分鐘（pytest 45 分鐘）。本次沒有重跑，也沒有新的 e2e 證據。
+- 紀錄佐證：票 133（`docs/tickets/234-m4-133-m4-acceptance.md`，Status: done）與 progress.md 有 CI e2e 紀錄，單次約 50 分鐘（pytest 45 分鐘）。本次沒有重跑，也沒有新的 e2e 證據。
 
 ### 2.5 Fake 後端
 

@@ -11,7 +11,7 @@ import { RequestFailed } from '../components/RequestFailed'
 import { JobRow } from '../jobs/JobRow'
 
 /**
- * 下載列表頁 `/jobs`（`.scratch/m1/jobs-shape.md`，票 09）。
+ * 下載列表頁 `/jobs`（`docs/specs/m1/jobs-shape.md`，票 09）。
  *
  * 使用者在兩個時刻打開它：剛按完送單想確認真的進去了，以及「怎麼那部片還沒出現在
  * Jellyfin」。兩個時刻要的都是**逐筆的狀態與理由**——所以這一頁沒有統計數字、沒有圖表，
@@ -19,13 +19,13 @@ import { JobRow } from '../jobs/JobRow'
  *
  * **這一頁自己會動**（票 10）：`qbit_poller` 每動一筆就往 SSE 丟一個提示，這裡收到就讓
  * `['jobs']` 失效再問一次。沒有「即時」指示器、沒有脈動點——DESIGN.md 的這塊板沒有動畫，
- * 而值自己換就是訊號本身（`.scratch/m1/live-jobs-shape.md` §3，使用者拍板）。
+ * 而值自己換就是訊號本身（`docs/specs/m1/live-jobs-shape.md` §3，使用者拍板）。
  * 斷線由瀏覽器的 `EventSource` 自己重連，重連那一次的重問會把中間錯過的全部補上。
  *
  * 排序純粹最新在前（使用者 2026-09-10 拍板）：把失敗置頂的話，同一筆 Job 會在重試成功
  * 之後跳位置——而使用者剛剛才在那個位置按過按鈕。
  *
- * **一頁 50 筆、分四組**（M4 票 04，`.scratch/m4/jobs-paging-shape.md`）：RSS 一次綁定就送上百筆，而入庫的
+ * **一頁 50 筆、分四組**（M4 票 04，`docs/specs/m4/jobs-paging-shape.md`）：RSS 一次綁定就送上百筆，而入庫的
  * 不會離開清單。預設看「在路上」的——兩個打開它的時刻要看的都是還沒入庫的；分組不改排序。篩選與頁碼
  * 在網址上，形狀照媒體庫的牆（`?filter=&page=`、`1–50 / 523` 加上一頁 / 下一頁）。
  */

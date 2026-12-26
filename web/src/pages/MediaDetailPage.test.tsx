@@ -2893,7 +2893,7 @@ describe('作品頁：Mikan「只下載現有的」（M4 票 112）', () => {
   })
 })
 
-describe('下載段（M4 票 12，`.scratch/m4/media-downloads-shape.md`）', () => {
+describe('下載段（M4 票 12，`docs/specs/m4/media-downloads-shape.md`）', () => {
   const QUEUED = downloadJob({
     hash: 'a'.repeat(40),
     name: '[LoliHouse] Kaiju Girl Caramelise - 03 [WebRip 1080p]',

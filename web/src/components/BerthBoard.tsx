@@ -48,7 +48,7 @@ export function BerthBoard({
   /** 現在停在哪一格的 `code`。精靈才有；健康頁每一格同時成立，沒有「目前」。 */
   current?: string
   /**
-   * 窄版（< 640px）收成一列摘要、按了才展開整塊板（M4 票 30，`.scratch/m4/wizard-navigation-shape.md`）：
+   * 窄版（< 640px）收成一列摘要、按了才展開整塊板（M4 票 30，`docs/specs/m4/wizard-navigation-shape.md`）：
    * 精靈的首屏要先看到這一頁要做的事。只有精靈給；健康頁的板就是那一頁的內容，照舊 2+2+1。
    */
   summary?: BoardSummaryWords

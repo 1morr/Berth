@@ -5,7 +5,7 @@ import type { Media } from '../api/media'
 import { SettingsHint } from '../components/SettingsHint'
 
 /**
- * 「入庫到哪裡」那一行（票 04b、`.scratch/m1/search-results-shape.md` §4）。
+ * 「入庫到哪裡」那一行（票 04b、`docs/specs/m1/search-results-shape.md` §4）。
  *
  * 這是一個**偏好，不是承諾**：選了不會寫進任何地方。票 09 的送單把它當 body 送，
  * `media.default_route_id` 由送單成功時寫成「上次用的」。為了一個下拉的初值多一支

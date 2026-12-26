@@ -25,7 +25,7 @@
 - `BEFORE_M3` 現在有 **41 個模組**（`tests/unit/test_command_marks.py:31` 起；腳本解析 frozenset 得 41）。plan §11.6 寫的是 42，少一個，但表裡沒有任何一個模組被補完而移除；差一個的原因我沒追（`git log -S` 只找到建表的 `4b167c67`，之後沒有人從表中拿掉過名字，更可能是 plan 當時數錯）。
 - 41 個模組：`auth bench claims clients complete deeplink deletion discover downloads duplicates events health health_issues hints importer inventory issues jellyfin jellyfin_access jellyfin_images jobs media plan plan_review plan_view qbittorrent reconcile reimport rematch resolve_schedule resolver routes search settings setup steps tmdb tracking watch watch_area watching`。其中 `deletion`、`rematch`、`reimport`、`duplicates`、`reconcile`、`claims`、`routes` 是 M2 才長出來的，所以「豁免」其實也涵蓋了 M2 新模組，不只 M3 之前就在的。
 - M3 以後新增的 service 模組（`rss`、`oneshot`、`first_batch`、`ledger_rebuild`、`notify`、`waiting`、`weekly`、`sweep` 等）不在表內，已被守；`services/` 目前共約 60 個檔，`@command` 標記共 81 處。
-- 閘門漏洞（M4 票 126 發現，不在 M0–M3 範圍但直接影響 M5）：`test_command_marks` 用 `inspect.iscoroutinefunction`，**包過 `@asynccontextmanager` 的公開函式不標也不紅**（`.scratch/m4/issues/126-downloading-notice.md`），閘門未修。
+- 閘門漏洞（M4 票 126 發現，不在 M0–M3 範圍但直接影響 M5）：`test_command_marks` 用 `inspect.iscoroutinefunction`，**包過 `@asynccontextmanager` 的公開函式不標也不紅**（`docs/tickets/227-m4-126-downloading-notice.md`），閘門未修。
 
 ### 2.2 plan §11.6 點名的標記
 

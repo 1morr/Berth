@@ -366,7 +366,7 @@ primary、uptime 儀表板的折線圖與綠色勾勾牆、訊息塊左緣的粗
 ## Layout
 
 **外框。** 頁首是一條 `border-b-2 border-rule-strong` 的重橫線帶：應用名與副標、主導覽，靠右是助理開關與帳號選單
-（M5.5 票 07，`.scratch/m5.5/navigation-shape.md`）。頁首是 `@container`：它自己窄於 `56rem`（`@4xl`）時主導覽自己一整列
+（M5.5 票 07，`docs/specs/m5.5/navigation-shape.md`）。頁首是 `@container`：它自己窄於 `56rem`（`@4xl`）時主導覽自己一整列
 （`order-last basis-full`）、放不下就換行，不收進漢堡選單：每一項與它的件數都看得到；應用名、助理與帳號留在第一列。
 看頁首的寬而不是視窗（M5.5 票 19）：1280 寬打開側面板時頁首只剩約 51rem，照視窗排會讓助理與帳號鍵單獨掉到第二列、
 英文時三列。窄版（`sm` 以下）另收起副標。`main` 不設寬度上限：泊位板是整寬橫幅，每一頁自己決定內文欄寬。
@@ -376,7 +376,7 @@ primary、uptime 儀表板的折線圖與綠色勾勾牆、訊息塊左緣的粗
 **泊位板橫幅。** 五格等寬，格與格之間是 1px `gap-px`（底色 `rule-strong` 透出來當線，不是 border）。
 窄螢幕 `grid-cols-2`（2+2+1），`sm`（640px）以上 `grid-cols-5` 一列五格。欄數寫死，因為泊位就是那幾個。
 格數是奇數時最後一格橫跨整列（窄版 `col-span-2`；票 06d 的 shape），不留一個空洞。
-**精靈的窄版收成一列摘要**（M4 票 30，`.scratch/m4/wizard-navigation-shape.md`）：390 寬時 2+2+1 加上底部固定列
+**精靈的窄版收成一列摘要**（M4 票 30，`docs/specs/m4/wizard-navigation-shape.md`）：390 寬時 2+2+1 加上底部固定列
 把首屏吃光，一進頁幾乎只看到板。窄版的板頂端是一顆整列的展開鍵（`aria-expanded`）：五個帶泊位號的 `size-6`
 小色塊（同一套塗裝，目前那一格同一條 inset 底線，`aria-hidden`）＋目前那一格的泊位碼、名稱、狀態字＋「展開 ▾」，
 紅了的其他格另起一行 `.label text-blocked-ink`「阻擋 BTH 2」。展開就地推下內容、畫出原本的 2+2+1，換頁就收起、
@@ -400,7 +400,7 @@ primary、uptime 儀表板的折線圖與綠色勾勾牆、訊息塊左緣的粗
 
 **提單（Media 詳情）。** 上方身分帶（海報 `7rem` / `sm` 以上 `11rem` + 標題與一行識別值，主按鈕、簡介與新鮮度在
 `sm` 以上接在右欄、窄版整寬；底下一條 `border-b-2 border-rule-strong`），下方整寬堆疊：**觀看**（作品在 Jellyfin 裡、
-這個人看得到時才有）→ 搜尋 → RSS 訂閱（只有 admin；M3 票 19，與搜尋同是「怎麼把它弄進來」，所以緊接在後）→ 季集與入庫 → 檔案與版本 → TMDB 標示（M1.5 票 08，`.scratch/m1.5/media-detail-shape.md`）。
+這個人看得到時才有）→ 搜尋 → RSS 訂閱（只有 admin；M3 票 19，與搜尋同是「怎麼把它弄進來」，所以緊接在後）→ 季集與入庫 → 檔案與版本 → TMDB 標示（M1.5 票 08，`docs/specs/m1.5/media-detail-shape.md`）。
 **後一票往區塊裡填，不重排這個順序**。整寬是為了五欄的結果表——它在一個 5:7 的右欄裡讀不完。
 
 **節奏。** 內部間距只有幾階：色塊 `0.375rem 0.5rem`、列與面板 `0.75rem 1rem`、頁面外緣 `1.5rem`、
@@ -447,7 +447,7 @@ flex / grid 子項的最小寬度，一串沒有空格的發佈名在 390px 上�
 HTTP 狀態、端點、errno、inode 不當標題：人話由後端的封閉代碼選 i18n 文案（`components/failures.ts`），原文收進
 `TechnicalDetails`——原生 `<details>`、預設收起、`summary` 是 `.label`「技術細節」，內容是 `.value text-xs wrap-anywhere`
 的機器字串，底是 `hull` 加 `border-2 border-rule`。通過的那一列放在行尾（收著時是一個小標籤，展開換到自己一整行），
-失敗的那一列放在補法之後（M4 票 21，`.scratch/m4/error-layers-shape.md`）。`web/eslint.config.js` 擋把 `.error` /
+失敗的那一列放在補法之後（M4 票 21，`docs/specs/m4/error-layers-shape.md`）。`web/eslint.config.js` 擋把 `.error` /
 `.message` 直接畫成子節點。
 
 **The Focus Follows The Confirm Rule（確認就地展開，焦點跟著走）。** 確認不是 dialog，瀏覽器不會替它管焦點，
@@ -746,7 +746,7 @@ Prowlarr 已經有站時不給。結果一句摘要（唯一的 live 區）、�
   （牆的標題是 `h2`）。**整格連結的名字是作品名**（`aria-label`），類型年份與狀態、看到哪、盤點是 `aria-describedby`：
   整格的字串起來是「無海報 TV 2022 …」，控制項清單裡每一條都從代號念起。繼續觀看與下一集、集卡的名字是「作品名 S01E04 集名」。
 - **媒體庫牆:**（M1.5 票 03 起一個 Jellyfin 媒體庫一頁；M2 票 13 起一頁 50 部——100 部的牆量到 1,700 個 DOM 節點、
-  222 個 Tab 停留點，`.scratch/m1.5/library-shape.md`）
+  222 個 Tab 停留點，`docs/specs/m1.5/library-shape.md`）
   Jellyfin 裡的作品顯示 Jellyfin 的名稱、沒有第二行，海報是 Berth 代理的 Jellyfin Primary 圖（票 04）；Berth 經手的才有狀態色塊，依 The Usual Stays Unpainted Rule
   （失敗 `blocked`、待審核 `assigned`、下載中 `working`，完整 / 部分 / 空是中性），有待確認檔案時另一塊 `assigned`；
   盤點行（「已入庫 N / 已播出 M」或版本數）在沒經手的作品上留空但保留高度。還沒進 Jellyfin 的 Berth 作品是牆上方
@@ -777,7 +777,7 @@ Prowlarr 已經有站時不給。結果一句摘要（唯一的 live 區）、�
 
 ### 時間表（`SchedulePage` / `ScheduleDay` / `ScheduleCardRow`，M5.5 票 09）
 
-`.scratch/m5.5/schedule-shape.md`。版面照 AutoBangumi Calendar（週一到週日分欄），但預設列全部：這一頁是找新番的。
+`docs/specs/m5.5/schedule-shape.md`。版面照 AutoBangumi Calendar（週一到週日分欄），但預設列全部：這一頁是找新番的。
 
 - **欄:** 頁面這一欄 `60rem` 以上七欄（`@container` + `@min-[60rem]:grid-cols-7 gap-3`，The Column Decides Rule：開著側面板的 1280 寬
   是一次一天），每欄一個 `<section>`，`<h2>` 是 `.label` 星期 + `.value` 日期 + 部數。
@@ -798,7 +798,7 @@ Prowlarr 已經有站時不給。結果一句摘要（唯一的 live 區）、�
 
 ### 追更（`KeepingUpPage` / `tracking/TrackedRows`，M5.5 票 12）
 
-`.scratch/m5.5/tracking-shape.md`。頁寬 `max-w-[80rem]`（清單）。
+`docs/specs/m5.5/tracking-shape.md`。頁寬 `max-w-[80rem]`（清單）。
 
 - **三段:** 要你動手、準時各一個 `SectionHeading` 加作品；斷更很久是 `CollapsibleRow`（原生 `<details>`，預設收起，摘要列寫部數）。沒有作品的段不畫；要你動手沒有時一行 `ink-dim`「訂閱的作品都按時」。
 - **同一份資料畫兩次:** `lg` 以上一張 `table-fixed` 的 `<table>`（`caption` 是段名、`sr-only`；欄頭 `.label` + `scope="col"`，作品格是 `th scope="row"`，列之間 `border-b-2 border-rule`，`align-baseline`）；以下一部一塊 `well` + `border-2 border-rule`：作品名、狀態，下面三條 `.label` 欄名 + 值的 `dl`（`grid-cols-[auto_1fr] items-baseline`：欄名寬照最長的那一個，英文的 IMPORTED UP TO 不折行）。
@@ -808,7 +808,7 @@ Prowlarr 已經有站時不給。結果一句摘要（唯一的 live 區）、�
 
 ### 橫卡（`WatchingRows`，繼續觀看與下一集）
 
-M1.5 票 07（`.scratch/m1.5/watching-shape.md`）。**橫放的貨櫃**：16:9 的圖是塗裝（`aspect-video`，Berth 代理的 Jellyfin
+M1.5 票 07（`docs/specs/m1.5/watching-shape.md`）。**橫放的貨櫃**：16:9 的圖是塗裝（`aspect-video`，Berth 代理的 Jellyfin
 Thumb / Backdrop / 劇照），下方同一條標識帶，框與底同牆卡片（`border-2 border-rule` + `well`、hover 換 `rule-strong`）。
 - **只在媒體庫頁**（M3 票 06：探索頁只放 TMDB 牆，登入後落在媒體庫；M1.5 票 07 原本在首頁搜尋列之上攤開）：在切換列與
   「還沒進 Jellyfin」之間，**收成一行「接著看 N 項」**（M2 票 14：`NAV_BOX` 小一號的開關、`aria-expanded`，展開才畫兩列、換頁面不記住；讀取中照
@@ -1012,7 +1012,7 @@ Feed Item（沒有 Feed 時不畫）。每一段的 `h2` 是 `SectionHeading`：
   `.value text-xs wrap-anywhere` 的那一串）、「將送出 N 集」→ Mikan 多一格「同時補下載舊集」（預設勾）→ `CONFIRM_ACTIONS`：
   沒選好之前主要鍵那一格留空（取消不移位），選好了主要鍵說「綁定並送出 N 集 / 綁定、送出 N 集並補舊集」。
   `Choices` 的一個選項是整行的按鈕：`border-2 border-rule`、`px-3 py-2`、`.value text-sm`，選中 `aria-pressed` + 重線 + `deck` 底。
-- **綁好的 RSS Series（`SeriesSection`，M4 票 13，`.scratch/m4/rss-series-shape.md`）:** **作品一塊、字幕組一列**。作品塊是
+- **綁好的 RSS Series（`SeriesSection`，M4 票 13，`docs/specs/m4/rss-series-shape.md`）:** **作品一塊、字幕組一列**。作品塊是
   `border-2 border-rule` 的 `article`，標題帶 `deck` 底：作品名 `h3`（跟著 UI 語言）+ 右側 Route（`.value text-xs ink-dim`）；
   塊內的列 `well` 底、`gap-px` 透出 `rule`。一列：字幕組 `h4`（`.value`）+ 來源連結（`text-xs ink-dim` 底線，字是 Mikan 的
   番組名）→ 一行 `Dot` 分隔的件數（已入庫 · 在路上 · 排除，`.value`、中性；「在路上」與 `/jobs` 同一組）與「最近 E12 · `Timestamp`」（最近**發佈**的那一筆，
@@ -1082,7 +1082,7 @@ Feed Item（沒有 Feed 時不畫）。每一段的 `h2` 是 `SectionHeading`：
 
 ### 側面板（`agent/AgentPanel`，M5 票 12）
 
-`.scratch/m5/side-panel-shape.md`。頁首「助理」是一顆開關（`NAV_BOX`，打開時 `NAV_BOX_ACTIVE`，`aria-expanded` + `aria-controls`），
+`docs/specs/m5/side-panel-shape.md`。頁首「助理」是一顆開關（`NAV_BOX`，打開時 `NAV_BOX_ACTIVE`，`aria-expanded` + `aria-controls`），
 放在導覽之後、登出之前——它不換頁，所以不在 `<nav>` 裡。
 - **版面**：`lg` 以上外框變成兩欄，右欄是 `26rem` 寬、`sticky top-0 h-dvh` 的面板（`border-l-2 border-rule-strong`、`hull` 底），
   頁面讓位、兩邊都能操作；以下 `fixed inset-0` 蓋滿視窗，是 `role="dialog" aria-modal`，底下那一頁 `inert`。
@@ -1157,7 +1157,7 @@ Feed Item（沒有 Feed 時不畫）。每一段的 `h2` 是 `SectionHeading`：
 
 ### AI 用量頁與每輪步驟頁（`UsagePage` / `RunPage`，M5 票 21）
 
-`.scratch/m5/usage-and-run-shape.md`。**只有數字表，不畫圖**（拒絕的類別預設是折線圖儀表板）。
+`docs/specs/m5/usage-and-run-shape.md`。**只有數字表，不畫圖**（拒絕的類別預設是折線圖儀表板）。
 - **用量頁**（`/settings/usage`，設定分頁「AI」之後的「用量」）：提醒（`assigned` 的 `Notice`）→ 今天與 30 天的 `Cutaway` →
   每日提醒值（就地的數字欄 + Ghost「儲存」，`noValidate`，負數由頁面說成一句話）→ 逐日表 → 防護與工具呼叫的兩張 `Cutaway`（0 的也列，`muted`）→
   最近的輪 → 「費用怎麼算」的 `ink-dim` 小字清單。

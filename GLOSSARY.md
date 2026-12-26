@@ -106,7 +106,7 @@ _Avoid_: mode, service type
 使用者選「套件內」的服務：這套 compose 起的那一台（容器名 `berth-*`，Berth 以 compose 服務名連它）。
 Berth 在它上面做的與 Existing service 同一條——只建立與管理 Berth 擁有的物件——差別只在 Berth 讓它有人登得進去：
 Jellyfin 的管理員與初始設定（含伺服器名稱「Berth」）、qBittorrent 與 Prowlarr 的介面登入，以及讓 Berth 自己進得去的免密白名單與掛載的 API key。
-套件內 Jellyfin 的媒體庫照精靈的清單由 Berth 建，也算 Berth 擁有的物件。全域偏好不寫（[ADR-0013](docs/adr/0013-berth-manages-only-its-own-objects.md)）。
+套件內 Jellyfin 的媒體庫照精靈的清單由 Berth 建，也算 Berth 擁有的物件。全域偏好不寫（[ADR-0013](docs/decisions/0013-berth-manages-only-its-own-objects.md)）。
 套件內 Prowlarr 的「移除」只給 Berth 加的站（`added_sites`）；使用者自己加的、票 47 之前沒有紀錄的都不給（M4 票 66）。
 已經初始化過的（重裝保留 config）照樣是套件內，只是改成登入。
 _Avoid_: managed, built-in, ours

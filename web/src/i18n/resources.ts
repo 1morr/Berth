@@ -1234,7 +1234,7 @@ const zhHant = {
     late_one: '晚 {{count}} 天',
     late_other: '晚 {{count}} 天',
   },
-  // 追更頁（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）。
+  // 追更頁（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）。
   tracking: {
     title: '追更',
     readFailed: '讀不到追更。',
@@ -1377,7 +1377,7 @@ const zhHant = {
     elsewhere: '繼續觀看與下一集只列在第 1 頁、沒有篩選的時候。',
     toFirst: '到第 1 頁看',
   },
-  // 媒體庫頁（票 13、`.scratch/m1/library-shape.md`）。作品標題與 Route 名字不是文案，原樣顯示。
+  // 媒體庫頁（票 13、`docs/specs/m1/library-shape.md`）。作品標題與 Route 名字不是文案，原樣顯示。
   inventory: {
     title: '媒體庫',
     // 切換列的名字：這位使用者在 Jellyfin 看得到的媒體庫（M1.5 票 03）。
@@ -1649,7 +1649,7 @@ const zhHant = {
         },
       },
     },
-    // 這部作品的下載（M4 票 12，`.scratch/m4/media-downloads-shape.md`）。發佈名、檔名與字幕組不是文案。
+    // 這部作品的下載（M4 票 12，`docs/specs/m4/media-downloads-shape.md`）。發佈名、檔名與字幕組不是文案。
     downloads: {
       title: '下載',
       filters: '這部作品的下載篩選',
@@ -1754,7 +1754,7 @@ const zhHant = {
       },
     },
   },
-  // Media 詳情的觀看區（M1.5 票 08、`.scratch/m1.5/media-detail-shape.md`）。季名與集名是 Jellyfin 的，
+  // Media 詳情的觀看區（M1.5 票 08、`docs/specs/m1.5/media-detail-shape.md`）。季名與集名是 Jellyfin 的，
   // 不是文案。主按鈕開 Jellyfin 那一集的詳細頁——Jellyfin 沒有直接開始播放的網址（研究 §8）。
   watch: {
     title: '觀看',
@@ -1941,7 +1941,7 @@ const zhHant = {
       toSubscribe: '到 RSS 訂閱',
     },
   },
-  // 下載列表頁與送單（票 09、`.scratch/m1/jobs-shape.md`）。發佈名、hash、路徑、category
+  // 下載列表頁與送單（票 09、`docs/specs/m1/jobs-shape.md`）。發佈名、hash、路徑、category
   // 與 `client_state` 不是文案——它們是機器字串，原樣顯示（The Machine String Rule）。
   issues: {
     title: 'Issue',
@@ -2173,7 +2173,7 @@ const zhHant = {
     // 這一頁最好的狀態是沒有東西。
     empty: '沒有事在等你。',
     readFailed: '讀不到審核佇列。',
-    // 兩段：需要人動手的排前面（`.scratch/m2/review-shape.md`）。Issue 不在這一頁（M3 票 05），
+    // 兩段：需要人動手的排前面（`docs/specs/m2/review-shape.md`）。Issue 不在這一頁（M3 票 05），
     // 原位一行連到 `/issues`，0 件時不出現。
     section: {
       decide: '要你決定',
@@ -2181,7 +2181,7 @@ const zhHant = {
     },
     issues_one: '另有 {{count}} 件待處理',
     issues_other: '另有 {{count}} 件待處理',
-    // plan 那一類（M2 票 07，`.scratch/m2/plan-edit-shape.md`）：一份停在 review 的計劃，逐列可改。
+    // plan 那一類（M2 票 07，`docs/specs/m2/plan-edit-shape.md`）：一份停在 review 的計劃，逐列可改。
     plan: {
       label: '待審核',
       // 為什麼停下來，**下一步**那一種（PRODUCT 原則 4）。
@@ -2501,7 +2501,7 @@ const zhHant = {
     title: '下載',
     count_one: '{{count}} 筆',
     count_other: '{{count}} 筆',
-    // 四個篩選（M4 票 04，`.scratch/m4/jobs-paging-shape.md`）。「在路上」＝還沒入庫也沒被移走，需要人的也在裡面。
+    // 四個篩選（M4 票 04，`docs/specs/m4/jobs-paging-shape.md`）。「在路上」＝還沒入庫也沒被移走，需要人的也在裡面。
     filters: '下載篩選',
     filter: {
       active_one: '在路上 {{count}}',
@@ -2554,7 +2554,7 @@ const zhHant = {
     waitingForAdmin: '等管理員審核',
     // admin 在停在 review 的那一列看到的是去處理它的路，不是「等」（M2 票 07）。
     toReview: '到審核佇列處理',
-    // Job 詳情頁 `/jobs/:hash`（M2 票 12、`.scratch/m2/job-detail-shape.md`）。
+    // Job 詳情頁 `/jobs/:hash`（M2 票 12、`docs/specs/m2/job-detail-shape.md`）。
     detail: {
       open: '下載詳情',
       back: '回下載列表',
@@ -3186,7 +3186,7 @@ const zhHant = {
       kept: '這一把測不過，沒有換掉——探索與入庫照舊用原本那一把。',
       failed: '測試沒有走完。',
     },
-    // 設定 → AI（M5 票 09，`.scratch/m5/ai-settings-shape.md`）。不是泊位。
+    // 設定 → AI（M5 票 09，`docs/specs/m5/ai-settings-shape.md`）。不是泊位。
     aiPage: {
       title: 'AI 設定',
       lede: 'Berth 用你自己的模型服務 key。開關關著就沒有 AI，其餘功能照常。',
@@ -3978,7 +3978,7 @@ const zhHant = {
       same_torrent: '同一個 torrent 已經送過了（另一個 Feed 或手動送單）',
       in_library: '媒體庫裡已經有同一個版本：{{known}}',
     },
-    // 新 Feed 的第一輪（票 11，`.scratch/m3/preview-shape.md`）。
+    // 新 Feed 的第一輪（票 11，`docs/specs/m3/preview-shape.md`）。
     first: {
       title: '等你決定：新 Feed 的第一輪',
       chip_one: '{{count}} 個等你決定',
@@ -4083,7 +4083,7 @@ const zhHant = {
       },
     },
   },
-  // 側面板的助理（M5 票 12，`.scratch/m5/side-panel-shape.md`）。
+  // 側面板的助理（M5 票 12，`docs/specs/m5/side-panel-shape.md`）。
   agent: {
     toggle: '助理',
     title: '助理',
@@ -4438,7 +4438,7 @@ const zhHant = {
       },
     },
   },
-  // AI 用量頁與每一輪的步驟頁（M5 票 21，`.scratch/m5/usage-and-run-shape.md`）。
+  // AI 用量頁與每一輪的步驟頁（M5 票 21，`docs/specs/m5/usage-and-run-shape.md`）。
   usage: {
     title: 'AI 用量',
     lede: '近 30 天，依伺服器的時區分日。費用是照價目估的，不是帳單。',

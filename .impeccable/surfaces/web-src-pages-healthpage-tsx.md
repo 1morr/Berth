@@ -7,8 +7,8 @@ related_targets: ["web/src/pages/JellyfinSettingsPage.tsx","web/src/pages/Qbitto
 
 ## Scope
 
-健康頁 `/health` 與設定頁 `/settings/*`（票 06i 起一格泊位一頁，見 `.scratch/m3/settings-shape.md`）。**Visitor mode: Operate。** 完整規格
-（讀者、狀態、量級、修正建議、開放決定）在 `.scratch/m0/health-shape.md`，不在此重複。
+健康頁 `/health` 與設定頁 `/settings/*`（票 06i 起一格泊位一頁，見 `docs/specs/m3/settings-shape.md`）。**Visitor mode: Operate。** 完整規格
+（讀者、狀態、量級、修正建議、開放決定）在 `docs/specs/m0/health-shape.md`，不在此重複。
 票 10 建這兩頁；M2 的 Reconciler 結果與 Issue 清單會接在健康頁下方。
 
 ## Audience and job

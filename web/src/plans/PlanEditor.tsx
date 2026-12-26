@@ -20,7 +20,7 @@ import { planRefusalText } from './planRefusal'
 import { Reasons } from './Reasons'
 
 /**
- * 一份停在 review 的 Plan，逐列可改（M2 票 07、`.scratch/m2/plan-edit-shape.md`）。
+ * 一份停在 review 的 Plan，逐列可改（M2 票 07、`docs/specs/m2/plan-edit-shape.md`）。
  *
  * **要人看的列攤在最前**：待審核、對不到、有錯誤的、改過的。一包 39 個檔案裡說不清楚的通常只有一到五列，
  * 其餘照 `/jobs` 的分組收著（處置 × 季 × 信心），展開一樣逐列改得動。

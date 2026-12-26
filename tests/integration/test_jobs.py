@@ -1436,7 +1436,7 @@ async def _of_series(session: AsyncSession, job_hash: str, title_raw: str) -> No
 
 
 class TestAWorksDownloads:
-    """作品頁的「下載」段（M4 票 12、`.scratch/m4/media-downloads-shape.md`）。
+    """作品頁的「下載」段（M4 票 12、`docs/specs/m4/media-downloads-shape.md`）。
 
     這部作品的 Job，預設是還沒了結的。
     """

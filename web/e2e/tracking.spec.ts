@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { CREW, signIn } from './login.ts'
 import { shot } from './shot.ts'
 
-// 追更（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`），`tracking` 情境：四部訂閱的作品——藥師少女
+// 追更（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`），`tracking` 情境：四部訂閱的作品——藥師少女
 // 第 5 集四天前播、下載停滯（要你動手），我獨自升級預先綁定、一集都還沒收到（要你動手，票 12b），
 // 芙莉蓮跟上了（準時），一部最後一集缺集播出滿 60 天（斷更很久）。沒有人接 Discord，管理員打開時
 // 頁首說遲到只會顯示在這裡。桌機是表格、窄版一部一塊，同一份資料畫兩次、各自 `hidden`。

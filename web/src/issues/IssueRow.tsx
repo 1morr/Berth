@@ -25,7 +25,7 @@ import { sentenceGap } from '../i18n/list'
 import { WorkPicker } from './WorkPicker'
 
 /**
- * 待處理清單上的一列（`.scratch/m2/issues-shape.md`，M2 票 05）。
+ * 待處理清單上的一列（`docs/specs/m2/issues-shape.md`，M2 票 05）。
  *
  * **一列一件事**：一個型別色塊、一句話、一組按得下去的動作。骨架是 `QueueRow`（票 06 抽出來的，
  * 那時手上有這一列與 `AuditRow` 兩個真實案例）。M3 票 05 起只在 `/issues`：`/review` 不再列 Issue，

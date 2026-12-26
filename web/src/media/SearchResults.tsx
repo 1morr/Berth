@@ -9,7 +9,7 @@ import { estimate, formatCount, formatSize, tagTokens, type SortKey } from './se
 import { SubmitAction } from './SubmitAction'
 
 /**
- * 一張裝船清單（`.scratch/m1/search-results-shape.md` §3）。
+ * 一張裝船清單（`docs/specs/m1/search-results-shape.md` §3）。
  *
  * **一份 DOM，兩種版面**：桌機是真表格，390px 上第 2–6 欄整欄不畫，那五個值改成發佈名底下
  * 的一行中點分隔（使用者 2026-09-10 拍板「窄版改成堆疊列」）。用 `hidden` 而不是兩份標記，

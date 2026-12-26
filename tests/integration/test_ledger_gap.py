@@ -1,4 +1,4 @@
-"""重裝之後在畫面上把帳本找回來（M4 票 60、`.scratch/m4/ledger-rebuild-shape.md`）。
+"""重裝之後在畫面上把帳本找回來（M4 票 60、`docs/specs/m4/ledger-rebuild-shape.md`）。
 
 `rebuild_ledger` 本身在 `test_claims.py`；這裡驗的是畫面那一顆要的兩件事：
 

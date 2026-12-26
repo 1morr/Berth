@@ -36,7 +36,7 @@ import { RecheckAllButton } from '../settings/RouteRecheck'
 import { BerthVersion } from '../settings/SettingsFrame'
 
 /**
- * Route 設定頁 `/settings/routes`（票 14、`.scratch/m1/route-settings-shape.md`）。只有 admin 進得來。
+ * Route 設定頁 `/settings/routes`（票 14、`docs/specs/m1/route-settings-shape.md`）。只有 admin 進得來。
  *
  * 每條 Route 一列，形狀與健康頁的 Route 列相同——同一件事不該有兩種畫法。**綠燈收起，紅燈或
  * 停用的就地展開**（使用者拍板）：需要人的那幾條不必再按一下才看得到斷在哪裡。

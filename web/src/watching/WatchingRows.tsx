@@ -16,7 +16,7 @@ import { jellyfinDetailsUrl } from '../inventory/jellyfinLink'
 import { rememberRows, rememberedRows, type RowShape } from './rememberedRows'
 
 /**
- * 媒體庫頁上方的繼續觀看與下一集（M1.5 票 07、`.scratch/m1.5/watching-shape.md`）：只含這個媒體庫的，**收成一行
+ * 媒體庫頁上方的繼續觀看與下一集（M1.5 票 07、`docs/specs/m1.5/watching-shape.md`）：只含這個媒體庫的，**收成一行
  * 「接著看 N 項」、就地展開**（M2 票 14，2026-09-22 拍板的二選一；M1.5 critique P1：兩列把 390px 上的第一張卡推到
  * y=889，而這一頁的工作是瀏覽媒體庫）。這兩列只在媒體庫頁：探索頁只放 TMDB 牆（brief §19，M3 票 06）。
  *

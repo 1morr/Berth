@@ -50,6 +50,8 @@ dev = [
 
 [tool.ruff]
 line-length = 100
+# 帶進來的檔，要和來源逐字相同才比得出有沒有落後。
+extend-exclude = ["scripts/docs_check.py"]
 target-version = "py313"
 
 [tool.ruff.lint]
@@ -63,6 +65,7 @@ known-first-party = ["berth"]
 [tool.mypy]
 python_version = "3.13"
 files = ["berth", "tests", "scripts"]
+exclude = ["^scripts/docs_check\\.py$"]
 strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]

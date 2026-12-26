@@ -16,7 +16,7 @@ import { preselect } from './preselect'
 import { Choices, type Pickable } from './WorkChoices'
 
 /**
- * 待綁定那一列的「綁定」（`.scratch/m3/rss-shape.md` §3）：就地展開，不是 dialog。
+ * 待綁定那一列的「綁定」（`docs/specs/m3/rss-shape.md` §3）：就地展開，不是 dialog。
  *
  * 搜作品（探索頁同一支 `/discover/search`，搜尋框預填從發佈名讀出的作品名）→ 挑一部 → 讀它的
  * 詳情（`GET /media/{id}` 讓那一列長出來，資料夾名與收得下它的 Route 都在裡面）→ 挑 Route →

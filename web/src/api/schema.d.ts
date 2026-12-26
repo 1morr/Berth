@@ -4333,7 +4333,7 @@ export interface components {
          * InventoryLibraryOut
          * @description 這位使用者看得到、Berth 瀏覽得了的一個媒體庫。
          *
-         *     切換列只畫名稱（`.scratch/m1.5/library-shape.md`）；兩個篩選的數字在牆上（`InventoryOut`）。
+         *     切換列只畫名稱（`docs/specs/m1.5/library-shape.md`）；兩個篩選的數字在牆上（`InventoryOut`）。
          */
         InventoryLibraryOut: {
             /** Id */
@@ -4365,7 +4365,7 @@ export interface components {
         };
         /**
          * InventoryStatus
-         * @description 媒體庫牆上一格的狀態（票 13、`.scratch/m1/library-shape.md` §5）。
+         * @description 媒體庫牆上一格的狀態（票 13、`docs/specs/m1/library-shape.md` §5）。
          *
          *     **宣告順序就是優先序**：一部作品常常同時是好幾件事（第一季入庫了、第二季在下載、
          *     有一包停在待審），而一格只說一件——需要人的那一件排前面。
@@ -4735,7 +4735,7 @@ export interface components {
         };
         /**
          * JobFilter
-         * @description 下載列表的篩選（M4 票 04，`.scratch/m4/jobs-paging-shape.md`；`open` 是票 12 作品頁的）。
+         * @description 下載列表的篩選（M4 票 04，`docs/specs/m4/jobs-paging-shape.md`；`open` 是票 12 作品頁的）。
          *
          *     分組不改排序（最新在前）；每一組各是哪幾個狀態在 `services/jobs.py`。
          * @enum {string}
@@ -4880,7 +4880,7 @@ export interface components {
         };
         /**
          * KeepingUpSection
-         * @description 追更頁的一段（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）。
+         * @description 追更頁的一段（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）。
          *
          *     **宣告順序就是頁上的順序**。
          * @enum {string}
@@ -5282,7 +5282,7 @@ export interface components {
         };
         /**
          * NameKind
-         * @description 作品搜尋用的一個名字是哪一種（M4 票 84，`.scratch/m4/search-choose-shape.md`）。
+         * @description 作品搜尋用的一個名字是哪一種（M4 票 84，`docs/specs/m4/search-choose-shape.md`）。
          *
          *     搜尋面板上一顆名字 chip 帶它當標記；開關**以種類為單位全域記住**（`SearchSettings`），所以在一部
          *     作品開了中文名，下一部打開時中文名也開著。別名不記：快照裡的別名沒有語言，記住「別名」等於下一部
@@ -6391,7 +6391,7 @@ export interface components {
          * @description `/rss` 的一個命令在做出任何改變之前就停下來了（`services/rss.py`、M3 票 08）。
          *
          *     綁定之後的送單被拒**不在這裡**：綁定本身成立，那幾筆 Feed Item 留在 `matched` 帶著原文，
-         *     下一輪輪詢再送（`.scratch/m3/rss-shape.md` §3）。
+         *     下一輪輪詢再送（`docs/specs/m3/rss-shape.md` §3）。
          * @enum {string}
          */
         RssRefusal: "feed_missing" | "feed_unsupported" | "feed_duplicate" | "series_missing" | "series_bound" | "media_missing" | "route_missing" | "route_disabled" | "route_kind_mismatch" | "route_required" | "rule_invalid" | "feed_primed" | "feed_unreachable" | "feed_unread" | "feed_not_rss" | "item_missing" | "item_not_excluded" | "series_unbound" | "feed_unprimed" | "interval_unsupported" | "bangumi_not_found" | "bangumi_without_subgroups" | "subgroup_not_found" | "bangumi_required" | "subgroups_not_found";
@@ -6675,7 +6675,7 @@ export interface components {
         };
         /**
          * SearchVerdict
-         * @description 作品搜尋的一筆歸到哪一類（M4 票 83，`.scratch/m4/search-filter-shape.md`）。
+         * @description 作品搜尋的一筆歸到哪一類（M4 票 83，`docs/specs/m4/search-filter-shape.md`）。
          *
          *     照 Sonarr 互動搜尋的慣例：被拒的照樣列出、每一筆說得出理由，使用者自己決定抓不抓。一筆只歸
          *     一類：判斷是排了先後的粗篩（`services/search.py` 的 `_judge`），第一條命中的就是那一筆的歸類——
@@ -7567,7 +7567,7 @@ export interface components {
         /**
          * WatchAreaOut
          * @description Media 詳情最上面的觀看區（`services/watch_area.py`、
-         *     `.scratch/m1.5/media-detail-shape.md`）。
+         *     `docs/specs/m1.5/media-detail-shape.md`）。
          */
         WatchAreaOut: {
             /** Item Id */

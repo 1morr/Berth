@@ -20,7 +20,7 @@ import { PROGRESS_INTERVAL_MS, useRecheckRoutes } from '../settings/recheckRoute
 import { RecheckAllButton } from '../settings/RouteRecheck'
 
 /**
- * 健康頁 `/health`（票 10、`.scratch/m0/health-shape.md`）。
+ * 健康頁 `/health`（票 10、`docs/specs/m0/health-shape.md`）。
  *
  * 這一頁的讀者只在兩種時刻打開它：有東西壞了，或剛改了什麼想確認。所以第一個 viewport
  * 就是那塊泊位板——與精靈同一塊板、同一組四個泊位，只是問題從「接上了沒」變成「還繫著嗎」。
@@ -113,7 +113,7 @@ export function HealthPage() {
         </div>
 
         {/* 下載迴圈排在四項服務之後、Route 之前：它問的是「Berth 自己的迴圈還在跑嗎」，
-            比 Route 的每一條纜繩上游（`.scratch/m1/live-jobs-shape.md` §6）。 */}
+            比 Route 的每一條纜繩上游（`docs/specs/m1/live-jobs-shape.md` §6）。 */}
         <div className="mt-8">
           <PollerCard poller={report.poller} />
         </div>

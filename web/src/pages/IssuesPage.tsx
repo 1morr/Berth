@@ -15,7 +15,7 @@ import { WAITING } from '../nav/sections'
 import { SectionTabs } from '../nav/SectionTabs'
 
 /**
- * 待處理頁 `/issues`（`.scratch/m2/issues-shape.md`，M2 票 05）。
+ * 待處理頁 `/issues`（`docs/specs/m2/issues-shape.md`，M2 票 05）。
  *
  * **獨立的一頁而不是健康頁的一段**（plan §11.3 決定 3）：健康頁是唯讀診斷，這一頁要按動作。
  *

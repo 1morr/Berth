@@ -4,7 +4,7 @@ import type { Schemas } from '../api/schemas'
 import { sortRows, type SortKey } from './searchResult'
 
 /**
- * 搜尋結果的篩選按鈕與分組（M4 票 83，`.scratch/m4/search-filter-shape.md`）。
+ * 搜尋結果的篩選按鈕與分組（M4 票 83，`docs/specs/m4/search-filter-shape.md`）。
  *
  * 純函式、沒有 JSX：按鈕上的數字、表格的分組、每一組的上限說明要說同一件事。
  */
@@ -26,7 +26,7 @@ const VERDICTS: readonly [Verdict, ...Verdict[]] = [
 ]
 
 /**
- * 自己打關鍵字時的兩類（M4 票 83b，`.scratch/m4/search-typed-filter-shape.md`）：只判發佈名對不對得上
+ * 自己打關鍵字時的兩類（M4 票 83b，`docs/specs/m4/search-typed-filter-shape.md`）：只判發佈名對不對得上
  * 打的字（或這部作品的某個名字），不判是不是這部作品（票 08）。與上面那幾類不會出現在同一次搜尋。
  */
 const TYPED_VERDICTS: readonly [Verdict, ...Verdict[]] = ['typed_match', 'typed_miss']

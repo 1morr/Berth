@@ -29,7 +29,7 @@ import { formatSize } from './searchResult'
 const FILTERS: readonly MediaJobFilter[] = ['open', 'all']
 
 /**
- * 作品頁的「下載」段（M4 票 12，`.scratch/m4/media-downloads-shape.md`）：這部作品的每一筆 Job。
+ * 作品頁的「下載」段（M4 票 12，`docs/specs/m4/media-downloads-shape.md`）：這部作品的每一筆 Job。
  *
  * 季表說的是貨架上有什麼，這一段是還在海上的那幾艘船與它們的艙單。**預設是還沒了結的**（使用者拍板）：
  * 在路上的，加上已入庫而還有檔案等人確認的；其餘在「全部」。一列與下載列表同一種（`JobSummary`），

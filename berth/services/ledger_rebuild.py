@@ -8,7 +8,7 @@
 檔案。住在 `claims` 外面是因為它要寫 Issue，而 `services/issues` 反過來要呼叫 `claims`。
 
 畫面上的那一顆（M4 票 60）按的也是 `rebuild_ledger`；`read_ledger_gap` 決定要不要給它
-（`.scratch/m4/ledger-rebuild-shape.md`）。
+（`docs/specs/m4/ledger-rebuild-shape.md`）。
 """
 
 from __future__ import annotations

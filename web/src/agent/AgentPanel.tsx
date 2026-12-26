@@ -41,7 +41,7 @@ import {
 } from './panelWidth'
 
 /**
- * 頁首的「助理」鍵（M5 票 12，`.scratch/m5/side-panel-shape.md`〈與頁面的關係〉）。打開時是當前導覽
+ * 頁首的「助理」鍵（M5 票 12，`docs/specs/m5/side-panel-shape.md`〈與頁面的關係〉）。打開時是當前導覽
  * 那一種方塊（重線 + `deck`），不靠顏色；焦點跟著進面板。
  */
 export function AgentToggle() {

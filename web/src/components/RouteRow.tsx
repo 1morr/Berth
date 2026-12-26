@@ -7,7 +7,7 @@ import { CHECK_LABEL } from './routeChecks'
 import { isSettled } from './steps'
 
 /**
- * 一條 Route 收成一列（M4 票 08，`.scratch/m4/route-berth-shape.md`）：精靈頁 3、健康頁、Route 設定頁
+ * 一條 Route 收成一列（M4 票 08，`docs/specs/m4/route-berth-shape.md`）：精靈頁 3、健康頁、Route 設定頁
  * 共用——同一件事不該有三種畫法。摘要是身分帶、寫入目標與「6 / 6 通過」，展開的內容由那一頁給。
  *
  * **紅的自己打開**（呼叫端給 `attention`）：需要人的那一條不必再按一下才看得到斷在哪裡，全綠的時候沒有人要讀

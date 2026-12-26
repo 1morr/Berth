@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 import type { WaitingCounts } from '../api/waiting'
 
 /**
- * 頁首一個導覽項管一個區塊（M5.5 票 07，`.scratch/m5.5/navigation-shape.md`）：區塊裡任一頁都算
+ * 頁首一個導覽項管一個區塊（M5.5 票 07，`docs/specs/m5.5/navigation-shape.md`）：區塊裡任一頁都算
  * 當前，連結本身只指向區塊的第一頁。帳號選單裡的那幾頁同一個道理，觸發鍵在它們上面畫成當前。
  *
  * **一個區塊的設定只在這裡一份**（票 07 / 09 的 code-review 留下、票 12 收）：頁首的 `SectionLink`

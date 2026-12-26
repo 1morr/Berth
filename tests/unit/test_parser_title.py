@@ -544,7 +544,7 @@ class TestAmpersand:
 
 class TestTypedFits:
     """自己打的關鍵字：發佈名對不對得上使用者問的東西（M4 票 83b，
-    `.scratch/m4/search-typed-filter-shape.md`）。
+    `docs/specs/m4/search-typed-filter-shape.md`）。
 
     兩條任一成立就對得上：含打的那串字，或含這部作品的某個名字。不判「是不是這部作品」（票 08）。
     """

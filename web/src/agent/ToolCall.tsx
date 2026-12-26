@@ -67,7 +67,7 @@ function pretty(value: unknown): string {
 }
 
 /**
- * 助理叫的一個工具，收成一行（M5 票 12，`.scratch/m5/side-panel-shape.md`〈面板結構〉）。
+ * 助理叫的一個工具，收成一行（M5 票 12，`docs/specs/m5/side-panel-shape.md`〈面板結構〉）。
  *
  * 執行中是 `working` 色塊；完成是常態，不塗漆；沒成功也不塗紅——助理自己會看那個結果，不是擋住你的事，
  * 框換成重線（The Heavier Line Rule）。展開看參數與結果的原文。

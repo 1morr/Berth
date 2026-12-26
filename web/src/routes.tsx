@@ -430,7 +430,7 @@ const reviewRoute = createRoute({
 })
 
 /**
- * RSS `/rss`（M3 票 08，`.scratch/m3/rss-shape.md`）。與 `/issues` 同一個規則：**只有管理員**
+ * RSS `/rss`（M3 票 08，`docs/specs/m3/rss-shape.md`）。與 `/issues` 同一個規則：**只有管理員**
  * （後端 `ADMIN_PREFIXES` 的 `/rss`）——聚合 feed 的網址帶 token，綁定會替整個家送單。
  */
 const rssRoute = createRoute({
@@ -453,7 +453,7 @@ interface ScheduleSearch {
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /**
- * 時間表 `/schedule`（M5.5 票 09，`.scratch/m5.5/schedule-shape.md`）：「新番」區塊的第一頁，**每個人**
+ * 時間表 `/schedule`（M5.5 票 09，`docs/specs/m5.5/schedule-shape.md`）：「新番」區塊的第一頁，**每個人**
  * 都進得來（找新番不是管理動作）。卡片只帶狀態類別，字幕組與 Feed 在只有管理員的 `/rss`。
  */
 const scheduleRoute = createRoute({
@@ -477,7 +477,7 @@ const scheduleRoute = createRoute({
 })
 
 /**
- * 追更 `/schedule/tracking`（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）：「新番」區塊的第二頁，**只有
+ * 追更 `/schedule/tracking`（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）：「新番」區塊的第二頁，**只有
  * 管理員**（後端 `ADMIN_PREFIXES` 的 `/schedule/tracking`）——一列寫著字幕組與卡住的下載。
  */
 const keepingUpRoute = createRoute({

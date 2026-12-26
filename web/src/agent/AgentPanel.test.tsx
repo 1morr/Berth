@@ -10,7 +10,7 @@ import { AgentPanel, AgentToggle } from './AgentPanel'
 import { AgentProvider } from './AgentProvider'
 
 /**
- * 側面板（M5 票 12，`.scratch/m5/side-panel-shape.md`）：AI 沒開時兩種角色各自的說明、
+ * 側面板（M5 票 12，`docs/specs/m5/side-panel-shape.md`）：AI 沒開時兩種角色各自的說明、
  * 只送最後一則、工具收成一行、重新載入接回對話、送不出去時字放回輸入欄。
  */
 

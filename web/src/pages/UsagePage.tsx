@@ -25,7 +25,7 @@ import { endpointText, priceSourceText } from '../usage/prices'
 import { percent, tally, tokens, usd } from '../usage/numbers'
 
 /**
- * AI 用量頁（M5 票 21，`.scratch/m5/usage-and-run-shape.md`）：管理員看「用了多少、哪一天特別燒、
+ * AI 用量頁（M5 票 21，`docs/specs/m5/usage-and-run-shape.md`）：管理員看「用了多少、哪一天特別燒、
  * 燒在哪一輪」。只有數字表，不畫圖（DESIGN.md 拒絕的類別預設：折線圖儀表板）。
  *
  * **不知道的不當 0**：接口沒報的格子寫「—」，部分算不出來的費用接「+未知」，說明在表下。

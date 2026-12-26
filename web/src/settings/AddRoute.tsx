@@ -31,7 +31,7 @@ function freePaths(library: LibraryOption): string[] {
 }
 
 /**
- * 「新增 Route」（票 14、`.scratch/m1/route-settings-shape.md` §3）：清單下方的一顆鍵，按下去就地展開。
+ * 「新增 Route」（票 14、`docs/specs/m1/route-settings-shape.md` §3）：清單下方的一顆鍵，按下去就地展開。
  *
  * **按下去才向 Jellyfin 問**：這一頁多數時候是在看狀態。路徑一律用選的（brief §4.1）；已經有 Route
  * 的路徑列出來但選不了，並說是哪一條——同一個目標兩條 Route，帳本就認不出檔案是誰的。

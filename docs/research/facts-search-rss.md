@@ -62,7 +62,7 @@ fixture 在 `tests/fixtures/http/{mikan,nyaa,acgrip}/`（來源網址與去掉 t
 
 ### 20.13 公開站的請求限制：Prowlarr、Sonarr、AutoBangumi 的慣例（2026-09-26 查證，M3 票 20）
 
-研究檔 [`docs/research/request-budget.md`](request-budget.md)，逐條附原始碼或文件連結。M3 票 20 照這幾條定了一個站一份的請求預算（已拿掉，[ADR-0014](../adr/0014-no-site-request-budget.md)）；**M4 票 107 整個拿掉**（[ADR-0014](../adr/0014-no-site-request-budget.md)、plan §3.2），最後一條是拿掉的主要理由：
+研究檔 [`docs/research/request-budget.md`](request-budget.md)，逐條附原始碼或文件連結。M3 票 20 照這幾條定了一個站一份的請求預算（已拿掉，[ADR-0014](../decisions/0014-no-site-request-budget.md)）；**M4 票 107 整個拿掉**（[ADR-0014](../decisions/0014-no-site-request-budget.md)、plan §3.2），最後一條是拿掉的主要理由：
 
 - **Prowlarr 的 Query Limit 是滾動窗**（[§1](request-budget.md)）：數「過去 N 小時」的歷史（`Limits Unit` 只有 `Hour` 與預設的 `Day`），**RSS 與查詢算在同一份**，打滿時那一站那一次跳過；Grab Limit 是另一份。預設不限，要使用者自己填。
 - **Cardigann 定義的請求間隔**（[§2](request-budget.md)）：只有 `nyaasi.yml` 有 `requestDelay: 2`；`mikan.yml`、`dmhy.yml`、`acgrip.yml` 都沒有。
@@ -98,8 +98,8 @@ fixture 在 `tests/fixtures/http/{mikan,nyaa,acgrip}/`（來源網址與去掉 t
 
 - **被拒的發佈照樣列出**：每個 decision 都回傳，被拒的一列紅圖示、Popover 逐條列 `rejections`；後端與畫面**沒有筆數上限**（只有 Newznab 分頁 `PageSize = 100`）。預設篩選是「全部」（`all`、`season-pack`、`not-season-pack`）。
 - **片名比對是「季集記號前面那一段」清過之後完全相等**（不是包含）：`searchCriteria.Series.CleanTitle == SeriesTitle.CleanSeriesTitle()`，再退到 tvdbId / imdbId。找到別部是 `Wrong series`，整庫都找不到是 `Unknown Series`；`Law.and.Order.SVU.S28E01` 清成 `laworder svu`，與 `laworder` 不等而被拒（讀程式推得，沒實跑）。Radarr 對應 `Wrong movie` 與 `Unknown Movie. …`，年份不符沒有獨立拒絕字串。
-- **Berth 的做法**（`services/search.py` 的 `_judge`、`parser.title.misfit` / `partial_title`，`.scratch/m4/search-filter-shape.md`）：照 Sonarr 每一筆都送、都說得出理由；不同的是**一筆一類、一句話**（粗篩先後：名字對不上 → 成人分類 → 不是電影 → 年份不符 → 只對上部分名字 → 符合），**畫面預設只開「符合」**（The Pirate Bay 對查不到的字回熱門清單），每類各有上限（符合 100、其餘 50，逐站輪流取）。「只對上部分名字」取第一個記號（季集、字幕組集號、年份）前面那一段，但先照 `/`、`|`、括號與文字系統（CJK／非 CJK）切成一個個名字再比；有一個名字相等就算這一部，沒有相等但有一個包住這部作品的名字才算「部分」；讀不出記號時不判。
-- **自己打關鍵字的搜尋**（2026-10-14 補查，M4 票 83b）：Prowlarr 手動搜尋頁預設篩選只有 `all`，自訂篩選欄位有 `title`、`indexerId`、`seeders` 等，**沒有拿發佈名比對查詢的判斷**（The Pirate Bay 熱門清單照樣全列）。Berth 推翻票 83 的「自己打的關鍵字一律 `unjudged`」：只分**對得上**（`typed_match`：正規化後發佈名含打的字串，或含這部作品的某個名字，後者補繁簡）與**對不上**（`typed_miss`），預設只開對得上；仍不判是不是這部作品（票 08 的理由）。有 CJK 的字串不設長度下限，不到四個字的拉丁字要整詞相等（`parser.typed_fits`，`.scratch/m4/search-typed-filter-shape.md`）。`unjudged` 拿掉。
+- **Berth 的做法**（`services/search.py` 的 `_judge`、`parser.title.misfit` / `partial_title`，`docs/specs/m4/search-filter-shape.md`）：照 Sonarr 每一筆都送、都說得出理由；不同的是**一筆一類、一句話**（粗篩先後：名字對不上 → 成人分類 → 不是電影 → 年份不符 → 只對上部分名字 → 符合），**畫面預設只開「符合」**（The Pirate Bay 對查不到的字回熱門清單），每類各有上限（符合 100、其餘 50，逐站輪流取）。「只對上部分名字」取第一個記號（季集、字幕組集號、年份）前面那一段，但先照 `/`、`|`、括號與文字系統（CJK／非 CJK）切成一個個名字再比；有一個名字相等就算這一部，沒有相等但有一個包住這部作品的名字才算「部分」；讀不出記號時不判。
+- **自己打關鍵字的搜尋**（2026-10-14 補查，M4 票 83b）：Prowlarr 手動搜尋頁預設篩選只有 `all`，自訂篩選欄位有 `title`、`indexerId`、`seeders` 等，**沒有拿發佈名比對查詢的判斷**（The Pirate Bay 熱門清單照樣全列）。Berth 推翻票 83 的「自己打的關鍵字一律 `unjudged`」：只分**對得上**（`typed_match`：正規化後發佈名含打的字串，或含這部作品的某個名字，後者補繁簡）與**對不上**（`typed_miss`），預設只開對得上；仍不判是不是這部作品（票 08 的理由）。有 CJK 的字串不設長度下限，不到四個字的拉丁字要整詞相等（`parser.typed_fits`，`docs/specs/m4/search-typed-filter-shape.md`）。`unjudged` 拿掉。
 
 ### 20.21 季的搜尋記號：`Season N` 與 `SNN` 實跑比較（2026-10-13 實測，M4 票 84）
 

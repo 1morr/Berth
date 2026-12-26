@@ -14,7 +14,7 @@ const SLOTS: BoardSlot[] = [
 
 const WORDS = { expand: '展開', collapse: '收起', blocked: '阻擋' }
 
-/** 窄版的那一列摘要（M4 票 30，`.scratch/m4/wizard-navigation-shape.md`）。CSS 不在 jsdom 裡：
+/** 窄版的那一列摘要（M4 票 30，`docs/specs/m4/wizard-navigation-shape.md`）。CSS 不在 jsdom 裡：
  *  收起是 `hidden sm:grid`（窄版不畫、桌機照舊），所以看的是類名與 `aria-expanded`。 */
 describe('窄版的摘要列', () => {
   function summary() {

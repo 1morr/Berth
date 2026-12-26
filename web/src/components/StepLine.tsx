@@ -14,7 +14,7 @@ import { TechnicalDetails } from './TechnicalDetails'
  * 每個泊位的步驟集合不同，但形狀完全一樣：色塊 + 模板字狀態 + 名稱 + 關鍵值；失敗**就地**變紅並展開
  * 一句人話、補法與可複製的手動步驟，其餘已繫上的纜繩不動。
  *
- * **錯誤分三層**（M4 票 21，`.scratch/m4/error-layers-shape.md`）：人話由後端的代碼（`row.failure`）選，
+ * **錯誤分三層**（M4 票 21，`docs/specs/m4/error-layers-shape.md`）：人話由後端的代碼（`row.failure`）選，
  * 不是後端的英文；補法由呼叫端照代碼與來源給；端點、實測值與原文收進「技術細節」——通過的那一列
  * 放在行尾，失敗的那一列放在補法之後。
  */

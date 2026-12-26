@@ -15,7 +15,7 @@ import { planRefusalText } from '../plans/planRefusal'
 import type { Said } from './useConfirmAudits'
 
 /**
- * 一份停在 review 的 Plan（M2 票 07、`.scratch/m2/plan-edit-shape.md`）。
+ * 一份停在 review 的 Plan（M2 票 07、`docs/specs/m2/plan-edit-shape.md`）。
  *
  * **表格就地展開，不換頁**（使用者拍板）：審核在手機上要做得完（plan §7）。逐列的內容由
  * `GET /plans/{id}` 另外要——佇列那一支只帶摘要。

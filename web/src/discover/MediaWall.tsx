@@ -13,7 +13,7 @@ import { WALL_GRID } from '../components/wallGrid'
 const PLACEHOLDERS = 12
 
 /**
- * 一個 feed 的一面牆（`.scratch/m1/discover-shape.md` §6）。
+ * 一個 feed 的一面牆（`docs/specs/m1/discover-shape.md` §6）。
  *
  * 三種結局各有各的樣子，而且**每面牆各自結局**：趨勢拿不到不該讓熱門也變成一片空白，
  * 所以後端逐個 feed 回自己的 `problem`（`api/discover.py` 的 `DiscoverOut`）。

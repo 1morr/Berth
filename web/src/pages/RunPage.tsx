@@ -27,7 +27,7 @@ import { OUTCOME_TEXT, STOP_TEXT } from '../usage/labels'
 import { duration, maybeTokens, percent, tokens, usd } from '../usage/numbers'
 
 /**
- * 一輪的步驟（M5 票 21，`.scratch/m5/usage-and-run-shape.md`〈步驟頁〉）：側面板每一則回覆連過來。
+ * 一輪的步驟（M5 票 21，`docs/specs/m5/usage-and-run-shape.md`〈步驟頁〉）：側面板每一則回覆連過來。
  * 照時間列出每一次模型呼叫與它叫的工具，各自的 token、耗時、結果，最後是停止原因。被防護中止的
  * 那一輪也一樣有數字（每次模型呼叫之後當場記帳，brief §20.24）。還在跑的每 2 秒重問。
  */

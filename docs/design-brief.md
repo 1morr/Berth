@@ -37,9 +37,9 @@
 | --- | --- | --- |
 | 播放、轉碼、觀看紀錄的儲存、刮削圖片與簡介 | Jellyfin | 本系統讀取 Jellyfin 的媒體庫、項目、圖片與每位使用者的觀看紀錄來呈現媒體庫（§12）；唯一寫回的是已看 / 未看標記。播放一律深連結到 Jellyfin |
 | 下載協定、做種、限速、分享率、種子清理 | qBittorrent | 做種策略用 qBittorrent 的分類設定，本系統只處理「種子被移除後」的善後 |
-| 索引站接入 | 只支援 Prowlarr（套件內或既有；為什麼見 [ADR-0001](adr/0001-indexer-manager-prowlarr-only.md)） | 搜尋走 Prowlarr REST（`GET /api/v1/search`），加站、移除、測站也走它的 REST。開箱即用套件預設打包 Prowlarr（§16.3）。Jackett 與單站 Torznab 網址沒有路徑，要先裝 Prowlarr |
+| 索引站接入 | 只支援 Prowlarr（套件內或既有；為什麼見 [ADR-0001](decisions/0001-indexer-manager-prowlarr-only.md)） | 搜尋走 Prowlarr REST（`GET /api/v1/search`），加站、移除、測站也走它的 REST。開箱即用套件預設打包 Prowlarr（§16.3）。Jackett 與單站 Torznab 網址沒有路徑，要先裝 Prowlarr |
 | Metadata | TMDB | 第一階段唯一的 provider，見 §10 |
-| 同一集多版本的合併顯示 | Jellyfin（12 起原生合併；本系統只支援 12 以上） | 本系統只保證命名讓 Jellyfin 能合併；不裝 MergeVersions（§7.7、[ADR-0002](adr/0002-jellyfin-12-minimum-pinned-image.md)） |
+| 同一集多版本的合併顯示 | Jellyfin（12 起原生合併；本系統只支援 12 以上） | 本系統只保證命名讓 Jellyfin 能合併；不裝 MergeVersions（§7.7、[ADR-0002](decisions/0002-jellyfin-12-minimum-pinned-image.md)） |
 
 刻意不做的事（第一階段）：品質檔案自動升級替換（Sonarr 的 quality profile upgrade）、內嵌播放器、多人審批、非影片媒體。巡檢與通知、AI 核心、側面板與外部對話排在 M4–M7（§14、§17）。見 §18。
 
@@ -255,7 +255,7 @@ Event 是 Job 頁時間線的資料來源，也是未來 AI 理解「發生了�
 
 - 不用單一浮點數黑箱。每個 Plan item 帶 `confidence ∈ {high, medium, low}` 與 `reasons[]`。
 - **high**：Media 由上下文或「標題 + 年份精確命中」決定；每個影片檔都有顯式季/集或資料夾提示；季/集都存在於 TMDB；無衝突；批次一致性通過。
-- **medium**：Media 確定，但季/集靠推論（絕對編號換算、air_date offset、標題季名比對），或批次一致性只部分通過（少數檔案例外）。絕對編號換算要**沒有反證**才是 medium（[ADR-0003](adr/0003-remove-route-profile.md)）：集號超過第一季的集數，而且檔名若帶播出日就要與換算出的那一集相同（§6.4）。
+- **medium**：Media 確定，但季/集靠推論（絕對編號換算、air_date offset、標題季名比對），或批次一致性只部分通過（少數檔案例外）。絕對編號換算要**沒有反證**才是 medium（[ADR-0003](decisions/0003-remove-route-profile.md)）：集號超過第一季的集數，而且檔名若帶播出日就要與換算出的那一集相同（§6.4）。
 - **low**：Media 不確定、有衝突、影片數量與 TMDB 集數明顯不符，或絕對編號換算有反證（§6.4 的兩條）。
 - **high 與 medium 都自動入庫**（所有 Route 預設開啟；可在 Route 上關閉 medium）。medium 入庫的檔案帶 `audit` 旗標，在審核佇列以「已入庫待確認」列出，一鍵撤銷（拆鏈接、清帳本）或確認。硬鏈接讓撤銷幾乎零成本，這是敢於自動入庫 medium 的前提。
 - low 進 review，並在啟用 AI 時觸發 §6.10。
@@ -317,7 +317,7 @@ Event 是 Job 頁時間線的資料來源，也是未來 AI 理解「發生了�
 
 ### 6.10 AI 的角色【決定】
 
-目標是「AI native，出錯幾乎不需要人工處理」（§14、[ADR-0008](adr/0008-ai-autonomy-and-optional-ai.md)）。AI 解析是 M5 的第一種 AI 任務。
+目標是「AI native，出錯幾乎不需要人工處理」（§14、[ADR-0008](decisions/0008-ai-autonomy-and-optional-ai.md)）。AI 解析是 M5 的第一種 AI 任務。
 
 - **三層漏斗**：規則層（解析器、比對）是主力——免費、確定、有 benchmark 守著；AI 只接規則層的例外；人只處理 AI 交上來的與不可撤銷的。AI 掛掉或碰到防護上限時退回沒有 AI 的行為，系統照樣能用。
 - **規則層自己知道沒把握的**（信心 low、Unmatched、目標衝突、RSS Series 待綁定）→ 開一個 AI 任務，而不是直接進審核。
@@ -332,7 +332,7 @@ Event 是 Job 頁時間線的資料來源，也是未來 AI 理解「發生了�
 - **執行**：通過驗證、且這個決定點的開關在 AI → 直接套用（入庫可撤銷：硬鏈接，原檔在 complete）。AI 的結果照樣走上面的程式檢查，不通過的不套用、交給人。
 - **修正回流**：人或 AI 的改正寫回結構化的地方（RSS Series 的季號與 offset、標題別名、排除條件），規則層下一次就用得到；改正過的案例進 benchmark 的候選語料，讓例外慢慢變成規則層的常態。
 - 快取鍵：`torrent hash + 解析器版本 + prompt 版本`；同一 torrent 不重複付費。
-- 每次呼叫記錄 model、tokens、快取命中與估計費用（`ai_runs` / `ai_calls` / `ai_tool_calls`）。不以總花費切斷 AI，沒有月預算上限（[ADR-0016](adr/0016-ai-agent-architecture.md)）；改用防護：每次呼叫的 `max_tokens`、每個任務的往返與 token 上限、同一呼叫重複偵測、背景任務的並發與冷卻、provider 斷路器。花費只做可見與提醒（§14）。
+- 每次呼叫記錄 model、tokens、快取命中與估計費用（`ai_runs` / `ai_calls` / `ai_tool_calls`）。不以總花費切斷 AI，沒有月預算上限（[ADR-0016](decisions/0016-ai-agent-architecture.md)）；改用防護：每次呼叫的 `max_tokens`、每個任務的往返與 token 上限、同一呼叫重複偵測、背景任務的並發與冷卻、provider 斷路器。花費只做可見與提醒（§14）。
 - 花費提醒有兩種（`domain/spend.py`）：
   - 今天的估計費用到了管理員設的每日提醒值。
   - 今天是近 14 天（不含今天）**有用量那幾天**的日中位數 5 倍以上；那樣的日子少於 3 天不比。家用幾天才問一次，沒用的日子算 0 的話中位數常是 0。
@@ -388,7 +388,7 @@ NCOP/NCED、PV、CM、Menu、預告、花絮等**可辨識**的非正片內容�
 
 `Title` = TMDB 英文 `name`；英文缺或與 `original_name` 相同時用 `original_name`。資料夾名決定後凍結（§4.5）。
 
-**畫面上的顯示用標題、簡介與海報跟著 UI 語言走**（[ADR-0005](adr/0005-display-title-follows-ui-language.md)）：`zh-Hant` 取 TMDB `zh-TW` 那一輪，`en` 取 `en-US` 那一輪。海報也分語言，中文標題配英文海報是兩個來源拼出來的東西，所以一起跟。
+**畫面上的顯示用標題、簡介與海報跟著 UI 語言走**（[ADR-0005](decisions/0005-display-title-follows-ui-language.md)）：`zh-Hant` 取 TMDB `zh-TW` 那一輪，`en` 取 `en-US` 那一輪。海報也分語言，中文標題配英文海報是兩個來源拼出來的東西，所以一起跟。
 
 - 這一條只管畫面；檔名、資料夾名與季名比對用的字串不跟 UI 走。
 - **媒體庫牆上已在 Jellyfin 裡的作品例外**，顯示 Jellyfin 的名稱：牆上多數作品不是 Berth 經手的，Berth 手上沒有它們的 TMDB 快照，而 Jellyfin 的名稱與使用者在 Jellyfin 裡看到的一致。還沒進 Jellyfin 的卡片照樣跟著 UI 語言。
@@ -402,7 +402,7 @@ NCOP/NCED、PV、CM、Menu、預告、花絮等**可辨識**的非正片內容�
 ### 7.7 多版本並存
 
 - 同一集不同 tags 的檔案並存在同一季資料夾。**Jellyfin 12.0 起原生合併**：同一個季資料夾裡解析出同一個 `S/E` 的檔案就是同一集的版本，本系統的命名不裝插件就合併成 1 個 Episode、多個 MediaSource（對 12.0.0 / 12.1.0 實測，§20.9）。
-- **本系統只支援 Jellyfin 12 以上，不裝 MergeVersions**（[ADR-0002](adr/0002-jellyfin-12-minimum-pinned-image.md)）：10.10 / 10.11 原生不可靠（實測會變成兩個重複的 Episode 條目，§20.6），得靠這個插件；而它在 12.x 上對本系統的樹是空跑，卻要多一次 Jellyfin 重啟、依賴 GitHub 下載，還會跨媒體庫誤併。
+- **本系統只支援 Jellyfin 12 以上，不裝 MergeVersions**（[ADR-0002](decisions/0002-jellyfin-12-minimum-pinned-image.md)）：10.10 / 10.11 原生不可靠（實測會變成兩個重複的 Episode 條目，§20.6），得靠這個插件；而它在 12.x 上對本系統的樹是空跑，卻要多一次 Jellyfin 重啟、依賴 GitHub 下載，還會跨媒體庫誤併。
 - 版本標籤：
   - **電影**是 tags 字串本身（` - ` 之後的部分）。
   - **劇集**是「去掉各版本檔名的共同前綴」剩下的部分（有集名時是 `集名 + tags`，沒有集名時是 `S01E01 + tags`；算法跟標點有關，12.0 與 12.1 也不同，§20.9）。所以 UI 不自己重算劇集的版本名，Jellyfin 收錄之後讀它回的 `MediaSources[].Name`。
@@ -608,10 +608,10 @@ Media 頁對某個檔案（已入庫或 Unmatched）選「改指派為 SxxEyy / 
 
 沿用 Seerr 做法：以 Jellyfin 帳號登入本系統。
 
-- 初次設定（[ADR-0012](adr/0012-owner-is-jellyfin-admin.md)）：輸入 Jellyfin 位址 → 以 Jellyfin **管理員**帳號登入 → 該帳號成為本系統 admin，並產生本系統用的 Jellyfin API key。
+- 初次設定（[ADR-0012](decisions/0012-owner-is-jellyfin-admin.md)）：輸入 Jellyfin 位址 → 以 Jellyfin **管理員**帳號登入 → 該帳號成為本系統 admin，並產生本系統用的 Jellyfin API key。
 - 其他 Jellyfin 使用者可登入，預設角色 `user`：
   - 可探索、可送單到指定 Route、可看自己的 Job。送單只能送這次搜尋記下的結果，不收網址，也拿不到索引站的 API key。
-  - 只有 admin 能改 Route、刪除、審核。Review Queue、Issue 的動作、rematch、刪除範圍、手動對帳一律只有 admin（plan §6 的門禁與 `api/gate.py`；[ADR-0006](adr/0006-review-and-issues-split.md)）。
+  - 只有 admin 能改 Route、刪除、審核。Review Queue、Issue 的動作、rematch、刪除範圍、手動對帳一律只有 admin（plan §6 的門禁與 `api/gate.py`；[ADR-0006](decisions/0006-review-and-issues-split.md)）。
   - `user` 送單的 Job 停在 review 時只能等，畫面上說「等管理員審核」。
 - 不自建密碼系統；本系統的 `users` 表只存 Jellyfin user id 與偏好。
 - 未來的審批、配額、通知都掛在這個角色模型上。
@@ -641,14 +641,14 @@ Media 頁對某個檔案（已入庫或 Unmatched）選「改指派為 SxxEyy / 
 | 頁面 | 目的 | 關鍵內容 |
 | --- | --- | --- |
 | 設定精靈 | 首次啟動（只管第一次，跑完之後導向設定） | Jellyfin、qBittorrent、Prowlarr 各一頁，每頁由使用者選套件內或既有、選完當場測試（不偵測）。順序：Jellyfin → 以它的管理員成為擁有者（套件內或還沒初始化的那一台由擁有者建）→ qBittorrent → 媒體庫路徑與 Route（建立並跑檢查）→ Prowlarr 與索引站 → TMDB → 完成。兩種來源都只建 Berth 擁有的物件（§16.3、§16.4） |
-| 探索（首頁 `/`） | 找東西 | **只放 TMDB 牆**（[ADR-0004](adr/0004-library-browsing-and-discovery.md)）：趨勢 / 熱門 / 搜尋。繼續觀看與下一集只在媒體庫頁。登入後預設落在媒體庫；媒體庫裡還沒有 Berth 入庫的東西時落在這裡。卡片顯示狀態（未追蹤 / 部分 / 完整 / 下載中），**四種都由 Job 與帳本推導** |
+| 探索（首頁 `/`） | 找東西 | **只放 TMDB 牆**（[ADR-0004](decisions/0004-library-browsing-and-discovery.md)）：趨勢 / 熱門 / 搜尋。繼續觀看與下一集只在媒體庫頁。登入後預設落在媒體庫；媒體庫裡還沒有 Berth 入庫的東西時落在這裡。卡片顯示狀態（未追蹤 / 部分 / 完整 / 下載中），**四種都由 Job 與帳本推導** |
 | Media 詳情 | 決策中心與觀看入口 | 探索與媒體庫點進的是**同一頁**。作品已在 Jellyfin 裡時最上面是**觀看區**：繼續看 / 下一集的深連結、選季選集、各集劇照與已看標記。其下依序：TMDB 資訊、各季各集入庫狀態、**搜尋 torrent**、選 Route 送單、RSS 訂閱、**這部作品的下載**、檔案清單（含 Unmatched 與 rematch）、版本並存清單。細節見下表 |
 | 媒體庫 | 瀏覽與修正 | 像 Jellyfin 那樣瀏覽**整個 Jellyfin 媒體庫**（不只 Berth 經手的）：一個 Jellyfin 媒體庫一頁、只列這位使用者在 Jellyfin 看得到的；繼續觀看、下一集、卡片牆附已看 / 未看、依類型或年份排序。Berth 經手的作品疊上入庫狀態，還沒進 Jellyfin 的（下載中、待審）也在牆上。篩選：待審 / 對不到（只給 admin）。不放「有 Issue」篩選：`/issues` 是獨立頁 |
 | 下載與活動 | 全域狀態 | 所有 Job 列表：狀態、進度、Route、trigger；點入 Job 頁 |
 | Job 詳情 | 可觀測性 | **獨立頁 `/jobs/:hash`**：**時間線**（§5.2）、檔案清單與各檔決策、Plan 歷史、動作（重新解析、重新入庫、刪除範圍） |
 | 頁首 | 到處去 | 主導覽：探索、新番（M5.5 票 09 起每個人）、媒體庫、下載、待處理（admin）；外面是助理開關與帳號選單（名字與角色、設定、健康、週報（admin）、語言、登出）。待處理與新番帶件數（只有 admin 看得到）：待處理是審核加 Issue、新番是待綁定的 RSS Series，加起來是「有 N 件等你處理」的 N。待處理區塊的分頁是審核 `/review`、Issue `/issues`（兩頁仍分開，ADR-0006），新番區塊是時間表 `/schedule`（每個人）、追更 `/schedule/tracking`（admin）與訂閱 `/rss`（admin） |
-| 時間表（`/schedule`） | 找當季新番 | 這一週 TMDB 上播的動畫（brief §20.3），週一到週日分欄、今天標出，窄版一次一天；預設列全部（含長壽、兒童節目與國產動畫，篩不篩等用過再定），可切「只看已訂閱」。一集一張卡：小海報、顯示用標題、季集、放送時刻（AniList，只有未來的）、狀態（已入庫 / 已訂閱，未訂閱不畫）、Bangumi 評分；時刻與評分只在原文名對得上時顯示（§20.3），來源失敗只少這兩格；點進 Media 詳情走現有的訂閱流程；那一集晚了時是「晚 N 天」（中性色塊，票 12）。一般使用者看得到狀態類別，看不到字幕組與 Feed（`.scratch/m5.5/schedule-shape.md`） |
-| 追更（`/schedule/tracking`） | 訂閱的作品有沒有按時入庫（admin） | 一部作品一列：字幕組、已播到、已入庫到、狀態（「為什麼沒入庫」的結論，下載停滯另外說；晚的寫「晚 N 天」，從播出日算，換輪的說「可能是下一輪」）。分要你動手、準時、斷更很久（最後一集缺集播出滿 60 天，預設收起）三段，桌機是表格、窄版一部一塊。對象與判定同遲到提醒。沒接 Discord 的管理員頁首看得到「遲到只會顯示在這裡」，連到通知設定（不另做其他通知管道，ADR-0015；`.scratch/m5.5/tracking-shape.md`） |
+| 時間表（`/schedule`） | 找當季新番 | 這一週 TMDB 上播的動畫（brief §20.3），週一到週日分欄、今天標出，窄版一次一天；預設列全部（含長壽、兒童節目與國產動畫，篩不篩等用過再定），可切「只看已訂閱」。一集一張卡：小海報、顯示用標題、季集、放送時刻（AniList，只有未來的）、狀態（已入庫 / 已訂閱，未訂閱不畫）、Bangumi 評分；時刻與評分只在原文名對得上時顯示（§20.3），來源失敗只少這兩格；點進 Media 詳情走現有的訂閱流程；那一集晚了時是「晚 N 天」（中性色塊，票 12）。一般使用者看得到狀態類別，看不到字幕組與 Feed（`docs/specs/m5.5/schedule-shape.md`） |
+| 追更（`/schedule/tracking`） | 訂閱的作品有沒有按時入庫（admin） | 一部作品一列：字幕組、已播到、已入庫到、狀態（「為什麼沒入庫」的結論，下載停滯另外說；晚的寫「晚 N 天」，從播出日算，換輪的說「可能是下一輪」）。分要你動手、準時、斷更很久（最後一集缺集播出滿 60 天，預設收起）三段，桌機是表格、窄版一部一塊。對象與判定同遲到提醒。沒接 Discord 的管理員頁首看得到「遲到只會顯示在這裡」，連到通知設定（不另做其他通知管道，ADR-0015；`docs/specs/m5.5/tracking-shape.md`） |
 | 審核佇列 | 人工介入 | 低信心 Plan（逐檔可改）、已入庫待確認（medium 自動入庫的 audit 清單，可一鍵撤銷；同一個 Job 一組一顆「全部確認」、整段一顆，收起時說出為什麼是 medium）、Unmatched、重複版本；批次核准。**Issue 不在這裡**：只在 `/issues`，這一頁原位一行「另有 N 件待處理」連過去。**一列一件事的清單，不是牆**：篩出來常常只有一兩件，卡片牆說不出「有幾件事在等你」。只有 admin 進得來 |
 | 訂閱（RSS，`/rss`） | 自動化 | Feed 清單、RSS Series 清單（待綁定排最前、就地綁定作品與 Route）、最近的 Feed Item、一次性 RSS 連結、新 Feed 的第一輪預覽（§15） |
 | 健康與問題 | 維運 | 服務連線、Route 硬鏈接檢查、Reconciler 結果、磁碟空間 |
@@ -678,7 +678,7 @@ Media 詳情各塊的規則：
   - 每一種 AI 任務都有同一個命令的人工版本。
   - 不需要 AI 的檢查（Jellyfin 回驗、片長驗證、每日程式檢查）與通知是核心功能，不綁在 AI 上。
   - 沒有 AI 時要靠規則、批次動作與通知把人工降到最少。
-- **三層漏斗**（[ADR-0008](adr/0008-ai-autonomy-and-optional-ai.md)）：規則層 → AI → 人（§6.10）。沒有 AI 時是兩層：播出日比對、片長驗證與 Jellyfin 回驗（M3），加上每日檢查與通知（M4），都不靠 AI。
+- **三層漏斗**（[ADR-0008](decisions/0008-ai-autonomy-and-optional-ai.md)）：規則層 → AI → 人（§6.10）。沒有 AI 時是兩層：播出日比對、片長驗證與 Jellyfin 回驗（M3），加上每日檢查與通知（M4），都不靠 AI。
 - **自主權看可不可以撤銷**：每個命令在**命令登錄表**裡標明副作用等級（讀取 / 可逆 / 不可逆）與反向命令。
   - 可逆的（綁定作品、改季號與 offset、核准或改寫計劃、rematch、確認 audit、重試、recheck、重新反查、在 torrent 數與磁碟門檻內補下載）通過驗證後 AI 自己做。
   - 不可逆的（刪 complete 檔案、移除 torrent、purge）與改設定、Route **永遠要人**，做成 Proposal。判斷是 `services/commands.py` 的 `needs_person`：標記是 `irreversible`，或帶「連到新位址」「對外發訊息」「改設定」任一個旗標。
@@ -692,7 +692,7 @@ Media 詳情各塊的規則：
 
 | 里程碑 | 內容 | 為什麼在這個位置 |
 | --- | --- | --- |
-| **M4 巡檢與通知** | 每日程式檢查加每週週報；`events` 的訂閱者加 channel adapter（第一個是 Discord，[ADR-0015](adr/0015-notifications-discord-dm.md)）加每人的訂閱設定；「可以看了」「有 N 件等你處理」 | 不需要 AI；平常不打開 Berth 的前提是有事時它會說，所以排在 AI 之前 |
+| **M4 巡檢與通知** | 每日程式檢查加每週週報；`events` 的訂閱者加 channel adapter（第一個是 Discord，[ADR-0015](decisions/0015-notifications-discord-dm.md)）加每人的訂閱設定；「可以看了」「有 N 件等你處理」 | 不需要 AI；平常不打開 Berth 的前提是有事時它會說，所以排在 AI 之前 |
 | **M5 AI 地基與對話 agent** | 命令登錄表與執行器、Proposal（兩者不需要 AI 也成立）；provider（Anthropic 與 OpenAI 相容，各自可設 base URL 與 key）、防護與記帳、觀測頁；每一頁都叫得出的側面板對話：工具、確認卡、外部資料（AniList 當季清單、Bangumi 放送表、網搜）、skills、上下文壓縮、斜線指令 | 有人在場的對話最適合讓核心第一次碰到真實模型；確認卡就是 Proposal 的第一個介面 |
 | **M6 人工接管開關** | 以決定點為單位的人 / AI 開關；背景 AI 任務（規則層 low 的 Plan、Unmatched 與待綁定猜作品、offset 修正、audit 確認或撤銷、可疑入庫）；AI 評估；AI 活動頁與撤銷 | 要等核心在 M5 穩了，AI 才有可靠的規則層與執行器可接 |
 | **M6.5 Issue 與巡檢交給 AI** | Issue 的各型別（可逆的自動、刪檔與放棄追蹤做成 Proposal，含 `episodes_overdue`）、重複版本、每週巡檢交給 AI、修正回流 | 沿用 M6 的開關與 AI 評估；從 M6 拆出（2026-11-10），讓 M6 早點收尾 |
@@ -722,7 +722,7 @@ Media 詳情各塊的規則：
 
 ## 15. RSS 設計要點
 
-以 RSS Series 為單位（[ADR-0007](adr/0007-rss-series-model.md)）。使用者在 Mikan 上選好作品與字幕組，聚合 feed 裡出現的就是要的（Mikan 的 `MyBangumi` 實測：同一部作品訂兩個字幕組是常態）。Berth 的工作是**認出每一筆是哪部作品**，不再挑一次字幕組。
+以 RSS Series 為單位（[ADR-0007](decisions/0007-rss-series-model.md)）。使用者在 Mikan 上選好作品與字幕組，聚合 feed 裡出現的就是要的（Mikan 的 `MyBangumi` 實測：同一部作品訂兩個字幕組是常態）。Berth 的工作是**認出每一筆是哪部作品**，不再挑一次字幕組。
 
 ### Feed 與 RSS Series
 
@@ -921,7 +921,7 @@ RSS 依賴解析器與管線，因此排在 M3 而非 M1（§17）。
 
 目標：新手使用者下載 compose 範本、`docker compose up`、開瀏覽器，之後所有設定都在 Berth 的精靈裡完成，不需要分別打開 qBittorrent、Jellyfin、Prowlarr 的介面。做法是「預置設定檔 + Berth 透過各服務 API 代為設定」，兩者都冪等，可重複按。
 
-**唯一要離開 Berth 的一步是 TMDB 憑證**【決定，閘門見 [ADR-0011](adr/0011-wizard-accepted-frictions.md)】：使用者得先去 themoviedb.org 註冊、在「設定 → API」申請一把 key，貼進精靈的 TMDB 泊位。Berth **不內建任何 provider 的 API key**——不替所有使用者背一把共用憑證（Seerr 內建了一把，§20.7）。代價是「開箱即用」缺了這一角，這是知情且接受的；TMDB 與 §10 評估過的 TVDB 在「使用者自備 key」上是對稱的。
+**唯一要離開 Berth 的一步是 TMDB 憑證**【決定，閘門見 [ADR-0011](decisions/0011-wizard-accepted-frictions.md)】：使用者得先去 themoviedb.org 註冊、在「設定 → API」申請一把 key，貼進精靈的 TMDB 泊位。Berth **不內建任何 provider 的 API key**——不替所有使用者背一把共用憑證（Seerr 內建了一把，§20.7）。代價是「開箱即用」缺了這一角，這是知情且接受的；TMDB 與 §10 評估過的 TVDB 在「使用者自備 key」上是對稱的。
 
 | 服務 | 預置（compose 範本） | Berth 一鍵設定（API） | 使用者仍需自己做 |
 | --- | --- | --- | --- |
@@ -940,7 +940,7 @@ RSS 依賴解析器與管線，因此排在 M3 而非 M1（§17）。
 
 規則：
 
-- **每個服務由使用者選來源，不偵測**（[ADR-0010](adr/0010-wizard-manual-service-selection.md)）：Jellyfin、qBittorrent、Prowlarr 各一頁，頁首二選一「套件內」/「既有」。
+- **每個服務由使用者選來源，不偵測**（[ADR-0010](decisions/0010-wizard-manual-service-selection.md)）：Jellyfin、qBittorrent、Prowlarr 各一頁，頁首二選一「套件內」/「既有」。
   - Seerr 連 Jellyfin、加 Sonarr / Radarr，Sonarr / Radarr 加下載器，全都是手動填位址與憑證、按 Test，沒有自動偵測（§20.14）。
   - 選擇存下來，從此「套件內 / 既有」由它決定：套件內的連 compose 主機名，既有的填位址與憑證。
   - NAS 使用者常見的組合是既有 Jellyfin + 套件內 qBittorrent 與 Prowlarr。
@@ -954,7 +954,7 @@ RSS 依賴解析器與管線，因此排在 M3 而非 M1（§17）。
 - **表單跟著那一台的狀態走**：
   - 套件內但已經初始化過（重裝保留了 config、精靈中途中斷）時，Jellyfin 已有管理員就改成「用管理員登入」、不再建立；qBittorrent / Prowlarr 已設過介面登入同理，不強迫再設。連線測試時就讀到它設過的帳號，頁 2 測試通過即完成，不必再按一次「套用」（Prowlarr 那一頁的站另算）。
   - 選既有而那台 Jellyfin 還沒跑過初始精靈時，一樣由擁有者建管理員、跑完它的初始設定（語言與地區、遠端存取在畫面上問）——它上面沒有任何人的帳號可以蓋掉。這是既有服務唯一的 bootstrap。
-- compose 用 profiles（[ADR-0009](adr/0009-deploy-compose-and-env.md)）：`.env` 的 `COMPOSE_PROFILES=jellyfin,qbittorrent,prowlarr` 預設全起。
+- compose 用 profiles（[ADR-0009](decisions/0009-deploy-compose-and-env.md)）：`.env` 的 `COMPOSE_PROFILES=jellyfin,qbittorrent,prowlarr` 預設全起。
   - 選「既有」時精靈說出要從 `COMPOSE_PROFILES` 拿掉哪幾個（不叫人改 compose 檔）。那一行與停掉的指令照整份選擇在完成頁給一次；忘了拿掉也不致命。
   - 套件的容器名是 `berth-jellyfin` / `berth-qbittorrent` / `berth-prowlarr`（`berth` 維持；compose 服務名與 DNS 名不變）。同一台主機上既有的容器多半就叫 `jellyfin` / `qbittorrent` / `prowlarr`、用 8096 / 8080 / 9696 / 6881，沒有前綴時撞名會讓**整套**起不來（連 `berth`），所以加了前綴。撞 port 仍可能發生，只有撞到的那一個套件內容器起不來（實測見 §20.14）。
 - 預置只補設定檔裡沒有的鍵（缺鍵才補，§20.7），已經有值的不動，之後使用者在各服務介面改什麼都行——包括關掉白名單，那時重啟補不回來，補法在 qBittorrent 的 WebUI。沒有「建議設定」可漂移：Berth 不寫也不看 qBittorrent 的全域偏好。精靈的 qBittorrent 頁會列出「已預置的項目」。
@@ -983,7 +983,7 @@ RSS 依賴解析器與管線，因此排在 M3 而非 M1（§17）。
 
 允許接入既有服務；NAS 使用者是主要客群，Seerr 與 Sonarr 也都支援。問題只有一類：路徑與檔案系統邊界。
 
-**接管＝只建立與管理 Berth 擁有的物件**（[ADR-0013](adr/0013-berth-manages-only-its-own-objects.md)）。套件內與既有是同一條，差在套件內由 Berth 讓服務有人登得進去（§16.3）。理由是兩件實際發生過的事：使用者自己的 Prowlarr 被覆寫登入、既有 qBittorrent 的全域 `save_path` 被改成 Berth 的目錄；Sonarr / Radarr 對下載器同樣只用自己的分類、不碰全域。Berth 擁有的物件都是獨立的一件，刪掉它不動使用者原有的任何東西：
+**接管＝只建立與管理 Berth 擁有的物件**（[ADR-0013](decisions/0013-berth-manages-only-its-own-objects.md)）。套件內與既有是同一條，差在套件內由 Berth 讓服務有人登得進去（§16.3）。理由是兩件實際發生過的事：使用者自己的 Prowlarr 被覆寫登入、既有 qBittorrent 的全域 `save_path` 被改成 Berth 的目錄；Sonarr / Radarr 對下載器同樣只用自己的分類、不碰全域。Berth 擁有的物件都是獨立的一件，刪掉它不動使用者原有的任何東西：
 
 | 物件 | 套件內 | 既有 | 在 Berth 能撤回嗎 | 撤不回時怎麼辦 |
 | --- | --- | --- | --- | --- |
@@ -1084,7 +1084,7 @@ RSS 依賴解析器與管線，因此排在 M3 而非 M1（§17）。
   - 媒體庫掛 TVDB 插件（警告，一件 `library_uses_tvdb` Issue，§9.1）。
   - 每項附「哪個容器少了哪個掛載」的 compose 修正片段，**片段對著要改的那一台**：寫入目標看不到、Jellyfin 看不到探測檔是 jellyfin；qBittorrent 讀不到探測檔是 qbittorrent；Berth 看不到 qBittorrent 報的路徑與 `EXDEV` 才是 berth。既有服務的片段是「你原本那一份」要多加的一條 `/data`（compose、`docker run -v` 與 Unraid 模板，帶著 `DATA_ROOT` 的值），原本的掛載不動。
 - **跨主機驗證**：Berth 在 Route 目標寫一個探測檔，再以 `POST /Environment/ValidatePath` 請 Jellyfin 確認看得到同一路徑（§20.7）；Jellyfin 在別台機器而路徑不一致會立刻現形。
-- **不支援**：Jellyfin 10.x（只支援 12 以上，[ADR-0002](adr/0002-jellyfin-12-minimum-pinned-image.md)）；既有 qBittorrent 或 Jellyfin 與 Berth 不在同一台主機、或沒有把 Berth 的 `DATA_ROOT` 掛在容器路徑 `/data`（硬鏈接做不到）；remote path mapping（不做，§18）。
+- **不支援**：Jellyfin 10.x（只支援 12 以上，[ADR-0002](decisions/0002-jellyfin-12-minimum-pinned-image.md)）；既有 qBittorrent 或 Jellyfin 與 Berth 不在同一台主機、或沒有把 Berth 的 `DATA_ROOT` 掛在容器路徑 `/data`（硬鏈接做不到）；remote path mapping（不做，§18）。
 
 ---
 
@@ -1131,28 +1131,28 @@ RSS 依賴解析器與管線，因此排在 M3 而非 M1（§17）。
 
 ## 19. 決策紀錄與待決問題
 
-決定的「為什麼」在 `docs/adr/`（下表）；正文只寫現況。2026-09-07 起的 54 列決策紀錄原文封存在 `docs/archive/<里程碑>.md` 的 `## brief §19` 段，里程碑照列的日期。
+決定的「為什麼」在 `docs/decisions/`（下表）；正文只寫現況。2026-09-07 起的 54 列決策紀錄原文也在那裡。
 
 ### ADR 索引
 
 | 編號 | 決定 |
 | --- | --- |
-| [0001](adr/0001-indexer-manager-prowlarr-only.md) | 索引站只接 Prowlarr，不支援 Jackett 與通用 Torznab |
-| [0002](adr/0002-jellyfin-12-minimum-pinned-image.md) | 只支援 Jellyfin 12 以上，套件內 image 釘在 12.1 線 |
-| [0003](adr/0003-remove-route-profile.md) | 移除 Route profile，改由兩條證據決定絕對編號換算是否自動入庫 |
-| [0004](adr/0004-library-browsing-and-discovery.md) | 媒體庫像 Jellyfin 那樣瀏覽：一庫一頁、Berth 代理圖片、探索頁只放 TMDB 牆 |
-| [0005](adr/0005-display-title-follows-ui-language.md) | 顯示用標題跟著 UI 語言走，檔名只用英文 |
-| [0006](adr/0006-review-and-issues-split.md) | `/review` 只列入庫決定，Issue 只在 `/issues` |
-| [0007](adr/0007-rss-series-model.md) | RSS 以 RSS Series 為單位：全部接受只排除、補齊舊集、Feed 必選 Route |
-| [0008](adr/0008-ai-autonomy-and-optional-ai.md) | AI 對可撤銷的命令自己執行；沒有 AI 也完整可用 |
-| [0009](adr/0009-deploy-compose-and-env.md) | 部署只用 compose 檔加 `.env`，`.env` 只放主機端事實 |
-| [0010](adr/0010-wizard-manual-service-selection.md) | 精靈每個服務手動選「套件內」或「既有」；精靈只管第一次 |
-| [0011](adr/0011-wizard-accepted-frictions.md) | 精靈刻意保留的兩個摩擦：TMDB 閘門、建管理員的密碼只有一格 |
-| [0012](adr/0012-owner-is-jellyfin-admin.md) | 擁有者就是 Jellyfin 管理員，鎖在同一台 Jellyfin |
-| [0013](adr/0013-berth-manages-only-its-own-objects.md) | 接管只建立與管理 Berth 擁有的物件 |
-| [0014](adr/0014-no-site-request-budget.md) | 不做站點請求預算 |
-| [0015](adr/0015-notifications-discord-dm.md) | 通知走 Discord bot 私訊，用收件人自己的語言寫 |
-| [0016](adr/0016-ai-agent-architecture.md) | AI agent 架構：內建 agent 加匯出的 MCP、pydantic-ai、無月預算上限 |
+| [0001](decisions/0001-indexer-manager-prowlarr-only.md) | 索引站只接 Prowlarr，不支援 Jackett 與通用 Torznab |
+| [0002](decisions/0002-jellyfin-12-minimum-pinned-image.md) | 只支援 Jellyfin 12 以上，套件內 image 釘在 12.1 線 |
+| [0003](decisions/0003-remove-route-profile.md) | 移除 Route profile，改由兩條證據決定絕對編號換算是否自動入庫 |
+| [0004](decisions/0004-library-browsing-and-discovery.md) | 媒體庫像 Jellyfin 那樣瀏覽：一庫一頁、Berth 代理圖片、探索頁只放 TMDB 牆 |
+| [0005](decisions/0005-display-title-follows-ui-language.md) | 顯示用標題跟著 UI 語言走，檔名只用英文 |
+| [0006](decisions/0006-review-and-issues-split.md) | `/review` 只列入庫決定，Issue 只在 `/issues` |
+| [0007](decisions/0007-rss-series-model.md) | RSS 以 RSS Series 為單位：全部接受只排除、補齊舊集、Feed 必選 Route |
+| [0008](decisions/0008-ai-autonomy-and-optional-ai.md) | AI 對可撤銷的命令自己執行；沒有 AI 也完整可用 |
+| [0009](decisions/0009-deploy-compose-and-env.md) | 部署只用 compose 檔加 `.env`，`.env` 只放主機端事實 |
+| [0010](decisions/0010-wizard-manual-service-selection.md) | 精靈每個服務手動選「套件內」或「既有」；精靈只管第一次 |
+| [0011](decisions/0011-wizard-accepted-frictions.md) | 精靈刻意保留的兩個摩擦：TMDB 閘門、建管理員的密碼只有一格 |
+| [0012](decisions/0012-owner-is-jellyfin-admin.md) | 擁有者就是 Jellyfin 管理員，鎖在同一台 Jellyfin |
+| [0013](decisions/0013-berth-manages-only-its-own-objects.md) | 接管只建立與管理 Berth 擁有的物件 |
+| [0014](decisions/0014-no-site-request-budget.md) | 不做站點請求預算 |
+| [0015](decisions/0015-notifications-discord-dm.md) | 通知走 Discord bot 私訊，用收件人自己的語言寫 |
+| [0016](decisions/0016-ai-agent-architecture.md) | AI agent 架構：內建 agent 加匯出的 MCP、pydantic-ai、無月預算上限 |
 
 ### 待決問題
 

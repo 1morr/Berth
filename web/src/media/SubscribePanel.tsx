@@ -51,7 +51,7 @@ const SOURCES: readonly FeedKind[] = ['mikan', 'nyaa', 'acgrip']
 export const SUBSCRIBE_ANCHOR = 'media-subscribe'
 
 /**
- * 詳情頁的「RSS 訂閱」（M3 票 19、`.scratch/m3/subscribe-shape.md`、brief §15「從 Media 頁訂閱」）。
+ * 詳情頁的「RSS 訂閱」（M3 票 19、`docs/specs/m3/subscribe-shape.md`、brief §15「從 Media 頁訂閱」）。
  *
  * 次要入口：主要的仍是 `/rss` 貼 Mikan 聚合 feed。這一段做兩件事：列出已經綁在這部作品上的 RSS Series，
  * 以及就地展開的「新增訂閱」——選一個來源建一條 feed，並**預先綁定這部作品**：

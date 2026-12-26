@@ -20,7 +20,7 @@ import { monthDay, weekDays, weekday } from '../schedule/week'
 const COLUMNS = 'grid gap-3 @min-[60rem]:grid-cols-7'
 
 /**
- * 時間表 `/schedule`（M5.5 票 09，`.scratch/m5.5/schedule-shape.md`）：這一週 TMDB 上播的動畫，版面照
+ * 時間表 `/schedule`（M5.5 票 09，`docs/specs/m5.5/schedule-shape.md`）：這一週 TMDB 上播的動畫，版面照
  * AutoBangumi Calendar（brief §20.3）——週一到週日分欄、今天標出。與它不同的是**預設列全部**：這一頁是拿來
  * 找新番的，訂了的再切「只看已訂閱」。
  *

@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { CREW, signIn } from './login.ts'
 import { shot } from './shot.ts'
 
-// 時間表（M5.5 票 09，`.scratch/m5.5/schedule-shape.md`），`schedule` 情境：時鐘停在 2026-09-25 週五，
+// 時間表（M5.5 票 09，`docs/specs/m5.5/schedule-shape.md`），`schedule` 情境：時鐘停在 2026-09-25 週五，
 // 《与你相恋》第 12 集週四播（09-24），另外六部分在這一週。未訂閱的卡片點進作品頁，用 acg.rip 的
 // 「只追之後的」訂閱（一筆都不送，不會被入庫搶先變成「已入庫」），回到時間表那張卡就是「已訂閱」。
 // 接著換一般使用者：看得到時間表與狀態，看不到「訂閱」分頁，回應裡沒有字幕組與 Feed。

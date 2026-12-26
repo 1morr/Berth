@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { INLINE_LINK } from '../components/controls'
 
 /**
- * 助理回覆的 markdown（M5 票 12，`.scratch/m5/side-panel-shape.md`〈面板結構〉）。
+ * 助理回覆的 markdown（M5 票 12，`docs/specs/m5/side-panel-shape.md`〈面板結構〉）。
  *
  * **消毒**：原始 HTML 不渲染（`skipHtml`），網址走 react-markdown 預設的 `urlTransform`（`javascript:`
  * 這類換成空的）。**圖片不載入**：圖片網址是常見的外洩通道（brief §14、研究 C4 第 6 點）——模型被外部
@@ -74,7 +74,7 @@ function split(node: Node) {
 }
 
 /**
- * 白名單（`.scratch/m5/side-panel-shape.md`〈面板結構〉）：其餘（task list 的勾選框、註腳）拆掉外殼、留下字。
+ * 白名單（`docs/specs/m5/side-panel-shape.md`〈面板結構〉）：其餘（task list 的勾選框、註腳）拆掉外殼、留下字。
  * `img` 在名單上，是為了交給下面的 `BlockedImage` 說「沒有載入」，不是畫出來。
  */
 const ALLOWED = [

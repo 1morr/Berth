@@ -33,7 +33,7 @@ import { AIRING } from '../nav/sections'
 import { SectionTabs } from '../nav/SectionTabs'
 
 /**
- * RSS `/rss`（`.scratch/m3/rss-shape.md`，M3 票 08）。只有 admin。
+ * RSS `/rss`（`docs/specs/m3/rss-shape.md`，M3 票 08）。只有 admin。
  *
  * 單頁堆疊，由上而下：**等你決定**（新搜尋 feed 的第一輪，票 11）與**待綁定**（有才出現，需要你的事
  * 浮到最上面）→ Feed → 一次性 RSS 連結（票 18，不建 Feed，所以沒有 Feed 時也在）→ 全域的排除條件

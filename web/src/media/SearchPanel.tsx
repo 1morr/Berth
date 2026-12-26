@@ -36,7 +36,7 @@ export interface SearchHandle {
 }
 
 /**
- * 搜尋 torrent 與結果表（`.scratch/m1/search-results-shape.md`，票 08）。
+ * 搜尋 torrent 與結果表（`docs/specs/m1/search-results-shape.md`，票 08）。
  *
  * Media 詳情頁區塊序列的第 3 塊，往季集與檔案清單之間插進來，不重排前面兩區。
  *
@@ -60,7 +60,7 @@ export interface SearchHandle {
  * 缺的季放不下一批時**分批問**（M3 票 20）：一批問完，`BatchLine` 說這一批問了哪幾季、下一批是哪幾季，
  * 「問下一批」由人按——結果要人挑，背景自己問完也沒有人看。
  *
- * **問哪些名字、哪幾季由人開關**（M4 票 84，`.scratch/m4/search-choose-shape.md`）：`QueryChoices` 的 chip。
+ * **問哪些名字、哪幾季由人開關**（M4 票 84，`docs/specs/m4/search-choose-shape.md`）：`QueryChoices` 的 chip。
  * 還沒動過時（`choice` 是 `null`）照後端的預設畫；動過之後預覽、搜尋、搜缺的集都帶同一份選擇。名字的種類
  * 按下去當下就記住（`PUT /api/search/names`），下一部作品打開時照它開；別名與季不記。
  */

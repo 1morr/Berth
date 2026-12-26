@@ -1,5 +1,5 @@
 """時間表：這一週 TMDB 上播的動畫，一集一張卡（M5.5 票 09；spec〈範圍〉「時間表」、brief §20.3、
-`.scratch/m5.5/schedule-shape.md`）。
+`docs/specs/m5.5/schedule-shape.md`）。
 
 **主幹是 TMDB**（票 08 量過，這週有集的日本作品列得出九成以上）：`discover/tv` 列出這一週有一集播出
 的動畫，但每一筆沒有集與播出日，所以每一部再讀一次 `tv/{id}` 的上一集與下一集，落在這一週的就放進

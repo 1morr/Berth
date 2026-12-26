@@ -4,7 +4,7 @@
 
 ### 20.14 精靈手動選擇的慣例與既有服務的條件（2026-09-29 查證）
 
-§19「精靈改為每個服務手動選擇」那一列的依據，查證紀錄在 `.scratch/m4/wizard-manual-choice-decision.md`。
+§19「精靈改為每個服務手動選擇」那一列的依據，查證紀錄在 `docs/specs/m4/wizard-manual-choice-decision.md`。
 
 - **Seerr 連媒體伺服器與加 Sonarr / Radarr 全程手動**：填位址與金鑰 → Test → Save，沒有自動偵測。【[Seerr：Media Server](https://docs.seerr.dev/using-seerr/settings/mediaserver)、[Seerr：Services](https://docs.seerr.dev/using-seerr/settings/services)】
 - **Sonarr / Radarr 的 Download Client 也是手動**：Host、Port、Username、Password、Category，按 Test。【[Servarr Wiki：Sonarr System](https://wiki.servarr.com/sonarr/system)】

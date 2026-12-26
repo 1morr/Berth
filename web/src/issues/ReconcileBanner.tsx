@@ -16,7 +16,7 @@ import { RequestFailed } from '../components/RequestFailed'
 import { whenText } from '../components/queueText'
 
 /**
- * 待處理頁抬頭下面那一條（`.scratch/m2/issues-shape.md`，M2 票 05）。
+ * 待處理頁抬頭下面那一條（`docs/specs/m2/issues-shape.md`，M2 票 05）。
  *
  * 一顆「立刻對帳」，按下之後**同一條橫幅**就地展開四方的進度（使用者 2026-09-22 拍板）：
  * 不跳頁、不開面板。跑完收成一行摘要。

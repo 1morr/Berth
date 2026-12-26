@@ -10,7 +10,7 @@ import { SearchResults } from './SearchResults'
 import type { SortKey } from './searchResult'
 
 /**
- * 搜尋結果：筆數那一行、篩選按鈕、站別、結果表（M4 票 83，`.scratch/m4/search-filter-shape.md`）。
+ * 搜尋結果：筆數那一行、篩選按鈕、站別、結果表（M4 票 83，`docs/specs/m4/search-filter-shape.md`）。
  *
  * 照 Sonarr 互動搜尋的慣例：Berth 判斷不像這部作品的照樣送來，每一筆標上理由，使用者自己決定抓不抓。
  * 與 Sonarr 不同的是**預設只開「符合」**：The Pirate Bay 對查不到的字會回熱門清單，全開等於回到票 08

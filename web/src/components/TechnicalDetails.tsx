@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 /**
- * 「技術細節」：端點、實測值、服務回的原文（M4 票 21，`.scratch/m4/error-layers-shape.md`）。
+ * 「技術細節」：端點、實測值、服務回的原文（M4 票 21，`docs/specs/m4/error-layers-shape.md`）。
  *
  * **後端的字串只在這裡出現**：人話由代碼選 i18n 文案，掛在造成它的那一條上；原文、HTTP 狀態、
  * errno、inode 收進這個預設收起的原生 `<details>`——Windows / macOS 錯誤對話框的「詳細資訊」、

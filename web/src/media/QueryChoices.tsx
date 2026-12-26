@@ -10,7 +10,7 @@ import { ToggleChips, type ToggleChip } from '../components/ToggleChips'
 const ANY_SEASON = 'any'
 
 /**
- * 按搜尋之前，要拿哪幾個名字、哪幾季去問（M4 票 84，`.scratch/m4/search-choose-shape.md`）。
+ * 按搜尋之前，要拿哪幾個名字、哪幾季去問（M4 票 84，`docs/specs/m4/search-choose-shape.md`）。
  *
  * 一個名字一顆 chip，帶它是哪幾種（英文名、原名…）；別名三十幾個，收在一個展開區，摘要說有幾個、開了幾個。
  * 季是「不指定季」加逐季一顆，只在照作品名搜時畫：搜缺的集時缺的形狀決定問哪幾季（`seasons` 傳 `false`）。

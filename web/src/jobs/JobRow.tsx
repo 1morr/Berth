@@ -14,13 +14,13 @@ import { JobTimeline } from './JobTimeline'
 const LATEST_RUNS = 3
 
 /**
- * 船期表上的一列（`.scratch/m1/jobs-shape.md` §6）。
+ * 船期表上的一列（`docs/specs/m1/jobs-shape.md` §6）。
  *
  * **展開的是同一列，不是另一頁**（The Failure Expands In Place Rule）：`<details>` 就地展開，
  * 其他列不動。原生 `<details>` 而不是自己寫一個摺疊——全域焦點環已經涵蓋 `summary`，而原生的
  * 鍵盤行為不必重寫一次。
  *
- * **展開區只剩狀態與時間線摘要**（M2 票 12、`.scratch/m2/job-detail-shape.md`）：計劃、Plan 歷史與
+ * **展開區只剩狀態與時間線摘要**（M2 票 12、`docs/specs/m2/job-detail-shape.md`）：計劃、Plan 歷史與
  * 每一顆動作都在 `/jobs/:hash`。兩個地方各畫一份計劃的話，下一輪就會各長各的；刪除這種要二次確認
  * 的動作塞在列表裡，也說不清楚「哪一筆正在被刪」。
  *

@@ -12,7 +12,7 @@ afterEach(async () => {
 })
 
 /**
- * 時間線逐型別的那幾格（brief §5.2、`.scratch/m1/live-jobs-shape.md` §6）。
+ * 時間線逐型別的那幾格（brief §5.2、`docs/specs/m1/live-jobs-shape.md` §6）。
  *
  * 這裡不做通用的 key/value 傾印，所以每一種型別都要自己被釘住一次——少寫一種的後果是
  * 那一行只剩色塊與時間，而使用者看不出「Berth 那時候知道了什麼」。

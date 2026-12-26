@@ -23,7 +23,7 @@ import { SectionHeading } from '../components/SectionHeading'
 import { skipText } from './skip'
 
 /**
- * 等你決定：新 Feed 的第一輪（`.scratch/m3/preview-shape.md`，M3 票 11、brief §15）。
+ * 等你決定：新 Feed 的第一輪（`docs/specs/m3/preview-shape.md`，M3 票 11、brief §15）。
  *
  * 搜尋 feed（Nyaa、acg.rip）第一輪就帶著幾個月的歷史，所以 `primed_at` 還是 `null` 的 Feed 一筆都不送，
  * 停在這裡等使用者選「只追之後的」或「全部下載」。放在頁首（Needs-You Floats Up），選完那一塊消失。

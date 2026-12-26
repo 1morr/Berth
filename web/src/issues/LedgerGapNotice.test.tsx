@@ -11,7 +11,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// 重裝之後在畫面上把帳本找回來（M4 票 60，`.scratch/m4/ledger-rebuild-shape.md`）。
+// 重裝之後在畫面上把帳本找回來（M4 票 60，`docs/specs/m4/ledger-rebuild-shape.md`）。
 
 const GAP = 'GET /api/issues/rebuild-ledger'
 const REBUILD = 'POST /api/issues/rebuild-ledger'

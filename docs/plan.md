@@ -109,7 +109,7 @@ adapters ──► domain                  （不 import services、models；回
 
 ### 2.1 使用者與設定
 
-- `users`：`id`、`jellyfin_user_id`（unique）、`name`、`role`（`admin` / `user`）、`created_at`、`last_login_at`（稽核欄位：最近一次登入 Berth 的時間）。通知用的五欄（brief §16.2、[ADR 0015](adr/0015-notifications-discord-dm.md)）：
+- `users`：`id`、`jellyfin_user_id`（unique）、`name`、`role`（`admin` / `user`）、`created_at`、`last_login_at`（稽核欄位：最近一次登入 Berth 的時間）。通知用的五欄（brief §16.2、[ADR 0015](decisions/0015-notifications-discord-dm.md)）：
   - `discord_user_id`：收私訊的 Discord ID，空字串是沒填。
   - `notify_language`：通知用的語言，存 Discord ID 那一刻的介面語言。
   - `notify_kinds_json`：要收哪幾種通知（`NotificationKind` 的值），新使用者的預設依角色（`domain.default_notify_kinds`）。
@@ -123,7 +123,7 @@ adapters ──► domain                  （不 import services、models；回
   - `notify_sender`（送出迴圈的管道狀態）：`rejected_token`（Discord 回 `401` 的那把 token 的**指紋**；存指紋不存旗標，換了 token 就自己恢復）、`failures`、`resume_at`、`error`、`failed_at`、`last_sent_at`。
   - `notify_waiting`（「有 N 件等你處理」的看守）：`seen`（上一輪看到的那幾件的身分，`None` 是還沒看過；存身分不存數字，鍵的形狀在 `services.waiting`）與 `since`（每一件從何時開始等）。
   - `sweep`：`reminded`，「放太久」提醒過的那幾件與時刻，同一件 `sweep.REMIND_EVERY` 內不再提醒。
-  - `services.jellyfin` 另含 `public_url`（選填的對外網址，媒體庫深連結的主機；空的時候由 `services/deeplink.py` 推導——既有服務用 `base_url`、套件內用瀏覽器的主機名加 `base_url` 的 port，Seerr 的 `externalHostname` 慣例）、`api_key`、`metadata_fetchers`（鍵是套件內媒體庫的資料夾名，沒寫的依內容類型落回預設；值寫進 `LibraryOptions.TypeOptions[].MetadataFetchers`；brief §10 的 TVDB【研究】定案時改這裡而不是改程式）。沒有 MergeVersions 的任務 id：只支援 Jellyfin 12，12.x 原生合併多版本（[ADR 0002](adr/0002-jellyfin-12-minimum-pinned-image.md)、brief §20.9）。
+  - `services.jellyfin` 另含 `public_url`（選填的對外網址，媒體庫深連結的主機；空的時候由 `services/deeplink.py` 推導——既有服務用 `base_url`、套件內用瀏覽器的主機名加 `base_url` 的 port，Seerr 的 `externalHostname` 慣例）、`api_key`、`metadata_fetchers`（鍵是套件內媒體庫的資料夾名，沒寫的依內容類型落回預設；值寫進 `LibraryOptions.TypeOptions[].MetadataFetchers`；brief §10 的 TVDB【研究】定案時改這裡而不是改程式）。沒有 MergeVersions 的任務 id：只支援 Jellyfin 12，12.x 原生合併多版本（[ADR 0002](decisions/0002-jellyfin-12-minimum-pinned-image.md)、brief §20.9）。
   - `ai`：`enabled`（關著就沒有 AI）、`provider`（`anthropic` / `openai`，現在用的那一種）、`anthropic` 與 `openai` 各一組 `base_url` / `api_key` / `model` / `reasoning`（兩種各自保存；`reasoning` 是推理程度 `off` / `low` / `medium` / `high`，沒有這一格的舊資料是 `medium`，M5.5 票 17，切換不丟另一邊；`base_url` 空的是官方端點，Anthropic 存之前拿掉結尾的 `/v1`）、`tavily_api_key`（選填）、`card_downloads`（一張確認卡送出的 torrent 總數上限，預設 13；設定頁沒有這一格）、`daily_alert_usd`（每日花費提醒值，`null` 是不提醒；只提醒不停用）。**key 只進不出**：API 回 `has_key` / `has_tavily_key`；PUT 的 key 欄空著是不動，但存著的 key 只送到存它的端點：key 欄空著、`base_url` 與存著的經 `effective_base_url` 比對不同（留空與填官方網址算同一個）時，測試連線與 PUT 都回 `key_missing`，PUT 什麼都不存（M5.5 票 01，`services/ai.py` 的 `_key_for`）；清掉走 `DELETE /api/settings/ai/keys/{anthropic|openai|tavily}`（清的是現用接口的 key 時一併關掉 AI）。不從環境變數讀。
   - `rss`：排除條件的全域那一層——`exclude_not_single`（預設 `true`：不是單集的不自動下載）與 `exclude`（規則清單，格式同 `rss_feeds.exclude_json`）。另有遲到門檻 `overdue_days`（預設 2，0–30 天，訂閱頁全域區改；M5.5 票 10）。
   - `search`：搜尋面板記住的名字種類 `names`（`NameKind` → 開關；全域、存在伺服器；出廠值英文名與原名開、兩種中文名關；別名不記）。
@@ -189,7 +189,7 @@ Feed 長出 Item、Item 長出或找到 Series，**Series 不屬於任何一個 
   - `media_id` / `user_id`：從 Media 頁建的搜尋 feed 預先綁定的作品與建它的人，它長出的 RSS Series 直接以作品那一種的 Route 走 `bind_series`；綁不上時照一般的路去認作品；一般的 Feed 兩欄都是 `NULL`。
   - `tv_route_id` / `movie_route_id`：自動綁定送進的 Route，劇集、電影各一條（brief §15「綁定」）。那一種有啟用中的 Route 時加 Feed 必填，零條時存 `NULL`；從 Media 頁訂閱建的 Feed 把選的那一條寫在作品那一種的那一欄。Mikan 單一 feed 的另一欄，在那一種只有一條啟用中的 Route 時補上，否則留 `NULL` 給人選；搜尋 feed 的另一欄留空、永遠不讀（`services.rss._route_kinds`）。
   - `subgroup`：關鍵字搜尋 feed 只收這個字幕組的發佈——`parser.binding.of_group` 照發佈名裡的組名比，與 `title_key` 的組名同一種正規化；別組的不寫成 Item、不長 Series。空字串是每一組都收（一般的 Feed 與沒指定字幕組的關鍵字訂閱）；`rss.subscribe_search` 一定要給。
-- `rss_series`（[ADR 0007](adr/0007-rss-series-model.md)、brief §15）：`id`、`key`、`mikan_bangumi_id`、`mikan_subgroup_id`、`mikan_bangumi_name`、`mikan_subgroup_name`、`title_raw`、`media_id`（nullable = 待綁定）、`route_id`、`season`、`episode_offset`、`exclude_json`、`confirmed`、`bound_by`、`reasons_json`、`candidates_json`、`backfilled_at`、`overdue_days`（nullable，這個字幕組的遲到門檻，留空用全域；M5.5 票 11）、`created_at`。
+- `rss_series`（[ADR 0007](decisions/0007-rss-series-model.md)、brief §15）：`id`、`key`、`mikan_bangumi_id`、`mikan_subgroup_id`、`mikan_bangumi_name`、`mikan_subgroup_name`、`title_raw`、`media_id`（nullable = 待綁定）、`route_id`、`season`、`episode_offset`、`exclude_json`、`confirmed`、`bound_by`、`reasons_json`、`candidates_json`、`backfilled_at`、`overdue_days`（nullable，這個字幕組的遲到門檻，留空用全域；M5.5 票 11）、`created_at`。
   - `key`（unique）：Mikan 是 `mikan:<番組 id>:<字幕組 id>`，其他是 `title:<骨幹>:<字幕組>`，兩段都 `normalize_title` 過，骨幹有羅馬字那一個名字就取它——同一組的简日、繁日發佈中文名常常不同（`parser.binding.title_key`）。骨幹讀到第一個括號為止；搜尋與比對的骨幹（`skeleton`）會讀過後面接著 ` / ` 與下一個名字的括號註記，鍵不跟，免得既有的 Series 分裂。
   - `title_raw`：長出它的那一筆 Item 的標題（字幕組名已在裡面，沒有 `group` 欄）。
   - `exclude_json`：同 Feed 那一欄。
@@ -449,7 +449,7 @@ Feed 長出 Item、Item 長出或找到 Series，**Series 不屬於任何一個 
   - **完結就停**：完結照 `list_series` 同一份現況算（`parser.series_finished`，`rss._finished`），不是存下來的狀態，新的一筆出現時條件自己不成立、補漏跟著恢復。否則量隨綁過的部數線性長、永遠不停。
   - **完結後再補最後一次就停**（`rss._backfill_settled`）：現在已完結、而且上次補漏那一刻也已完結才跳過，兩個時間點用同一支 `_finished_now`。`QUIET_AFTER` 從最近一筆的發佈時間算、不是從停機算，停機跨過它時被聚合 feed 捲掉的最後幾集靠這一次接住；代價是每部作品完結後多讀一次單一 feed。
   - **不加開關**：問題是看不見，關掉的代價是停機期間被捲掉的集數補不回來而且察覺不到。畫面上 RSS Series 列說上次補漏、尚未補漏、已完結不再補漏（`SeriesOut.backfilled_at`）。
-- **沒有站點請求預算**（[ADR 0014](adr/0014-no-site-request-budget.md)，`docs/research/request-budget.md`）：輪詢、補漏、搜尋與人按的讀取都不共用「每站每小時 N 個」的窗。站點真的回 429 / 5xx 時，既有退路接得住：Feed、單集頁與單一 feed「讀不到、記 `poll_error` / `backfill_error`、下一輪再試」，自動綁定照下一節退避。**仍然沒做的兩件**：每秒幾個的節流（Cardigann 的 `requestDelay`）與以站台為單位的逐級退避（Sonarr 的 `EscalationBackOff`），沒有 repro。`.torrent` 的下載不設上限。
+- **沒有站點請求預算**（[ADR 0014](decisions/0014-no-site-request-budget.md)，`docs/research/request-budget.md`）：輪詢、補漏、搜尋與人按的讀取都不共用「每站每小時 N 個」的窗。站點真的回 429 / 5xx 時，既有退路接得住：Feed、單集頁與單一 feed「讀不到、記 `poll_error` / `backfill_error`、下一輪再試」，自動綁定照下一節退避。**仍然沒做的兩件**：每秒幾個的節流（Cardigann 的 `requestDelay`）與以站台為單位的逐級退避（Sonarr 的 `EscalationBackOff`），沒有 repro。`.torrent` 的下載不設上限。
 - **自動綁定暫時查不到時有限重認**（brief §15「綁定」）：
   - 番組頁或 TMDB 這一次讀不到，而且是**暫時的**（`adapters.http.is_transient`；**429 與 503 以外的 5xx 歸 `ServiceUnavailableError`**，不歸 `ProtocolMismatchError`，否則一次 502 就永遠待綁定），理由寫 `lookup_retry`：`site`（那一站的主機名）、`attempt`（已經算進上限的失敗次數）、`at`（下一次的時刻）、`detail`（原文）。
   - `rss._due_lookups` 在輪到帶著它的 Feed、而且過了 `at` 時再認。
@@ -847,7 +847,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 - `POST /setup/jellyfin/connect`：既有，以管理員帳密換 API key。
 - `POST /setup/jellyfin/libraries`：既有，勾了的「新建一個媒體庫」，`{libraries: [{name, collection_type}]}`，資料夾由伺服器算。同名已在就略過；Jellyfin 那一段失敗是 `libraries` 那一步紅；名稱只差大小寫或資料夾已被別的媒體庫用是 422 `BundledLibraryRefusal`；套件內是 422。
 - `POST /setup/jellyfin/libraries/paths`：同一個資料夾已經是別的媒體庫的路徑時那一個是 `path_taken`。
-- 沒有 `/setup/jellyfin/plugin`：只支援 Jellyfin 12，不裝任何插件（[ADR-0002](adr/0002-jellyfin-12-minimum-pinned-image.md)）。
+- 沒有 `/setup/jellyfin/plugin`：只支援 Jellyfin 12，不裝任何插件（[ADR-0002](decisions/0002-jellyfin-12-minimum-pinned-image.md)）。
 
 **qBittorrent（頁 2）**
 
@@ -922,7 +922,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 #### inventory
 
-名字叫 inventory 不叫 library：`GLOSSARY.md` 裡程式碼的 `library` 一律指 Jellyfin 那一端。判定規則全部在後端。背景見 [ADR-0004](adr/0004-library-browsing-and-discovery.md)。
+名字叫 inventory 不叫 library：`GLOSSARY.md` 裡程式碼的 `library` 一律指 Jellyfin 那一端。判定規則全部在後端。背景見 [ADR-0004](decisions/0004-library-browsing-and-discovery.md)。
 
 - `GET /inventory`：切換列。這位使用者 `UserViews` 裡的電影與劇集媒體庫，照他在 Jellyfin 排的順序，只有 id、名稱、類型與排序選單 `sorts`（照 jellyfin-web，劇集庫與電影庫不同），以及 `has_imports`（帳本至少一列落在指向它的 Route 底下，更深的 Route 底下的歸那一條；登入後落在哪一頁讀它）。不問 Jellyfin 的牆。
 - `GET /inventory/{library_id}/filters`：類型與年份篩選的選項（Jellyfin `/Items/Filters`），同樣先驗媒體庫。
@@ -979,7 +979,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
   - `issues`：開著的，限那幾筆 Job、那幾集帳本、相關 RSS Series、蓋到那幾集的 Feed Item 所在 Feed 的；磁碟、TVDB 這種整台 Berth 的不在這裡。
   - `rss`：綁到它的與待綁定而候選裡有它的 RSS Series，蓋到列出那幾集的 Feed Item 與照發佈名猜的季集，上限 50。
   - **誰蓋到哪一集**：Job 看它的計劃；計劃說不出 TMDB 認得的集時照發佈名猜（`plan.guess_from_title`）。猜不出集而發佈名寫了季的，算那幾季播出了的每一集；連季都沒寫、或寫的季 TMDB 沒有的，算整部播出了的每一集（第 0 季除外）。蓋不到任何一集的那一筆不會從回答裡消失。Feed Item 同一套；同一集一筆被拒、一筆下一輪就送時算在路上。
-  - **一般使用者**（[ADR-0016](adr/0016-ai-agent-architecture.md)）：`jobs` 與每一集的 Job hash 只有自己送的，`issues`、`rss` 是 `null`、Feed Item id 是空陣列；結論照全部的事實算（季表本來就對每個人說「下載中」「卡住」）。
+  - **一般使用者**（[ADR-0016](decisions/0016-ai-agent-architecture.md)）：`jobs` 與每一集的 Job hash 只有自己送的，`issues`、`rss` 是 `null`、Feed Item id 是空陣列；結論照全部的事實算（季表本來就對每個人說「下載中」「卡住」）。
   - 拒絕：404 `media_missing`（Berth 沒有這部作品）、422 `episode_incomplete`（季與集只給一個）、422 `not_a_series`（問電影的一集）。
 
 #### search
@@ -988,7 +988,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
   - **每一列沒有下載連結，只有送單用的 `source_id`**：Prowlarr 的代理連結帶著它的 API key，而 `/search` 一般使用者也打得到，連結記在伺服器上。
   - 每一筆帶歸到的那一類（`verdict`）與證據（`evidence`）；每一類各取一份送出，`counts` 報每類每站的總數（§8.4）。
   - **筆數加得起來**：`returned`（每個查詢回的筆數加總）＝`merged`（合併掉的重複）＋Σ`counts.total`，畫面照這一條說。
-  - 查詢一律問 Prowlarr 啟用中的每一站，沒有請求預算（[ADR-0014](adr/0014-no-site-request-budget.md)）。
+  - 查詢一律問 Prowlarr 啟用中的每一站，沒有請求預算（[ADR-0014](decisions/0014-no-site-request-budget.md)）。
   - 每一個查詢都被索引站拒絕（連不上、憑證被拒）時是 200 + `problem = unreachable / credential_rejected`；逾時是逐查詢的纜繩（service 層的與 HTTP 層的 `ServiceTimeoutError` 都是）。
 - `GET /search/queries?media=&missing=&season=&from_season=&name=&in_season=&any_season=`：按下搜尋之前先給看會拿哪幾個名字去問。不打索引站，只讀快照、記住的名字種類與這部作品的入庫狀態。規則只能有一份實作，前端不重算。
   - 回 `names`（每個名字一顆 chip：`name`、`kinds`、`on`）、`seasons`（逐季 chip，不含第 0 季）、`any_season`、`limit`（一次最多幾個查詢）。名字與季由人開關：帶了 `name`（可重複）就照它與 `in_season`、`any_season` 算，不帶是預設；兩支收同一組參數。
@@ -1036,7 +1036,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 #### review
 
-[ADR-0006](adr/0006-review-and-issues-split.md) 說明審核佇列與 Issue 為什麼分開。
+[ADR-0006](decisions/0006-review-and-issues-split.md) 說明審核佇列與 Issue 為什麼分開。
 
 - `GET /review`：低信心、audit、Unmatched、重複的統一佇列。**一支端點、一份清單、一列一件事**。
   - 每一列帶 `kind`（`plan` / `audit` / `unmatched` / `duplicate`）、指向它的物件（plan id / ledger id / item id）、一句封閉集合的理由與這一列能按的動作。列以 `kind` 區分形狀（pydantic discriminated union）。
@@ -1070,7 +1070,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 #### rss
 
-整組只有 admin。RSS Series 的模型見 [ADR-0007](adr/0007-rss-series-model.md)。拒絕是 `{reason, detail}`（`RssRefusal`）。
+整組只有 admin。RSS Series 的模型見 [ADR-0007](decisions/0007-rss-series-model.md)。拒絕是 `{reason, detail}`（`RssRefusal`）。
 
 **Feed**
 
@@ -1161,7 +1161,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 #### schedule
 
-登入就能讀（M5.5 票 09，`.scratch/m5.5/schedule-shape.md`）。`GET /schedule` 回這一週（容器時區的週一到週日）：`start`、`end`、`today` 與 `cards`，一張卡是一部作品的一集（`media_id`、兩輪的標題與海報、`air_date`、`season`、`episode`、`status`、`airs_at`、`score`、`votes`）。`status` 是 `imported`（帳本蓋到那一集）、`subscribed`（作品現在有一條訂閱，同 `rss.list_subscriptions` 的來源：刪掉 Feed 就不算）或 `unsubscribed`，每次照資料庫算；字幕組與 Feed 不送（比照 `why_not` 的範圍）。資料是 TMDB `discover/tv` 全部頁數加每部的 `tv/{id}`（brief §20.3），存程序內 6 小時，不寫 `media` 列。拿不到 TMDB 時照探索頁回 200 帶 `problem`。第二層（票 14）：`airs_at` 是 AniList 的放送時刻（帶時區，只給未來的），`score` / `votes` 是 Bangumi 的評分（條目開播日要與卡片那一季的開播日差一天以內）；原文名對不上（brief §20.3）就是 `null`。兩個來源與 TMDB 同時抓，失敗或 10 秒沒回只少那幾格，快取在各自的 adapter（AniList 6 小時、Bangumi 1 小時）。`status` 多一種 `late`（M5.5 票 12）：卡片那一集是作品遲到判定裡晚的集（同追更頁，`keeping_up.late_by_work`），卡片另帶 `late_days`（從播出日到今天的天數），已入庫仍優先。
+登入就能讀（M5.5 票 09，`docs/specs/m5.5/schedule-shape.md`）。`GET /schedule` 回這一週（容器時區的週一到週日）：`start`、`end`、`today` 與 `cards`，一張卡是一部作品的一集（`media_id`、兩輪的標題與海報、`air_date`、`season`、`episode`、`status`、`airs_at`、`score`、`votes`）。`status` 是 `imported`（帳本蓋到那一集）、`subscribed`（作品現在有一條訂閱，同 `rss.list_subscriptions` 的來源：刪掉 Feed 就不算）或 `unsubscribed`，每次照資料庫算；字幕組與 Feed 不送（比照 `why_not` 的範圍）。資料是 TMDB `discover/tv` 全部頁數加每部的 `tv/{id}`（brief §20.3），存程序內 6 小時，不寫 `media` 列。拿不到 TMDB 時照探索頁回 200 帶 `problem`。第二層（票 14）：`airs_at` 是 AniList 的放送時刻（帶時區，只給未來的），`score` / `votes` 是 Bangumi 的評分（條目開播日要與卡片那一季的開播日差一天以內）；原文名對不上（brief §20.3）就是 `null`。兩個來源與 TMDB 同時抓，失敗或 10 秒沒回只少那幾格，快取在各自的 adapter（AniList 6 小時、Bangumi 1 小時）。`status` 多一種 `late`（M5.5 票 12）：卡片那一集是作品遲到判定裡晚的集（同追更頁，`keeping_up.late_by_work`），卡片另帶 `late_days`（從播出日到今天的天數），已入庫仍優先。
 
 `GET /schedule/tracking`（M5.5 票 12，只有 admin，`ADMIN_PREFIXES`）是追更頁：訂閱的作品（對象同遲到提醒，`keeping_up.watched_works`）一部一列，`groups`、`aired`（TMDB 最新播出的一集）、`imported`（帳本最新的一集）、`conclusion`（基準之後已播、沒入庫的那幾集的 `domain.conclude` 取 `overall`；那一段沒有集是 `imported`（跟上了），一集都還沒播是 `unaired`，沒有快照是 `null`）、`stalled`（`domain.stalled`：路上的只有停滯的下載）、`section`（`action` / `on_time` / `dormant`）、`reason`、`late_days`（最早那一集晚的集從播出日算的天數）與 `late`（同 `episodes_overdue` 的 `detail_json.episodes`）。判定與巡檢共用 `keeping_up.watch_work` 與 `parser.overdue.watch_overdue`；只讀資料庫。
 
@@ -1171,7 +1171,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 
 #### agent
 
-登入就能用（[ADR-0016](adr/0016-ai-agent-architecture.md)）。
+登入就能用（[ADR-0016](decisions/0016-ai-agent-architecture.md)）。
 
 - `POST /agent/chat`：Vercel AI SDK 的 UI message stream，`VercelAIAdapter` 的子類別、`sdk_version=7`。
   - body 是 `useChat` 的 `{id, trigger, messages}` 加 `language`（介面語言，`zh-Hant` / `en`，停下來的說明照它寫）與按「繼續」時的 `continues`（停下的那一輪的 id，訊息是按鈕上的字）。**只取最後一則使用者訊息的字**，其餘以資料庫為準。
@@ -1225,7 +1225,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
   - **閘門只到形狀那一層**：每支端點只列它真的會回的哪幾個理由是慣例，沒有閘門。各端點各給一張小表（`api/routes.py` 的 `route_responses()`、`api/jobs.py` 的 `_refusals()`）；`REFUSAL_RESPONSES` 是 `routes/*` 五支的聯集，別套到別的模組（那五支自己共用它，是已知的過度宣告）。精靈的兩支 Route 命令照這個慣例是 `POST /setup/routes` 404 `route_missing`、`DELETE /setup/routes/{id}` 404 + 409 `route_in_use`。
   - 權限閘門那一組的 `responses=` 與 `except` 吃同一個例外 tuple，文件因此不會與處理的那幾種漂開。
 - **命令執行器**（`services/executor.py`）：API、AI 的工具、Proposal 與 Discord、MCP（M7）叫命令都走它。
-  - 它查登錄表、照命令的 `audience`（`@command(audience=)`，預設 `admin`；`user` 是讀取類與處理自己送單的那幾支，[ADR-0016](adr/0016-ai-agent-architecture.md)）擋角色、驗輸入。
+  - 它查登錄表、照命令的 `audience`（`@command(audience=)`，預設 `admin`；`user` 是讀取類與處理自己送單的那幾支，[ADR-0016](decisions/0016-ai-agent-architecture.md)）擋角色、驗輸入。
   - 它注入 session / client / hub / 喚醒訊號 / 來源快取、按的人（`actor`、`user_id`、`role`；Actor 寫法在 `domain/actor.py`，AI 是 `ai:<user id>`、角色照它替的那個人），以及**他看得到的 Jellyfin**（`JellyfinAccess`：照 actor 那一列使用者打開 `jellyfin_access`，`userId` 只從 Berth 的使用者表來）。`JellyfinAccess | None = None` 的命令問不到或沒有人時拿到 `None`，必填的照丟。
   - 事後（只讀的命令沒有）替結果裡的每一筆 Job 推一則 SSE 提示；停在 `completed` / `planning` 叫醒規劃器、`importing` 叫醒 importer。
   - 命令丟出它宣告的拒絕時換成 `CommandRefusedError`（`reason` 仍是那個模組的 enum），路由照舊翻成自己的 HTTP 形狀，OpenAPI 不變。執行器自己的 `unknown_command`、`admin_only` 到不了 HTTP。
@@ -1279,14 +1279,14 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 | `/jobs`、`/jobs/:hash` | 下載列表、Job 詳情 |
 | `/review` | 審核佇列。頁首「待處理」連這裡；與 `/issues` 共用一條分頁列（審核、Issue，各帶件數），兩頁仍分開（ADR-0006） |
 | `/schedule` | 時間表，每個人。「新番」區塊的第一個分頁、頁首「新番」連這裡（M5.5 票 09）：這一週週一到週日分欄、今天標出，窄版一次一天；預設列全部，可切「只看已訂閱」；卡片寫放送時刻與 Bangumi 評分（票 14，對得上才寫），點進 `/media/:id` 訂閱 |
-| `/schedule/tracking` | 追更，只有 admin。「新番」區塊的第二個分頁（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）：訂閱的作品一部一列（字幕組、已播到、已入庫到、狀態），分要你動手、準時、斷更很久（預設收起）三段；狀態是 `WhyNot` 的結論，下載停滯另外說，晚的寫「晚 N 天」（從播出日算）與「可能是下一輪」；收不到通知（沒有 bot、沒填 Discord ID、沒訂「等你處理」或 Discord 到不了）時頁首一句連到 `/settings/notifications` |
-| `/rss` | 只有 admin。「新番」區塊的「訂閱」分頁（M5.5 票 07）。由上而下：待綁定 → Feed → 綁好的 RSS Series → 最近的 Feed Item。綁定在待綁定那一列就地展開（設計理由：`.scratch/m3/rss-shape.md`、`.scratch/m4/rss-series-shape.md`）。綁好的 Series 作品一塊、字幕組一列，展開看它的 Item；Series 層排除條件在展開區的「進階」；完結的收在段尾預設收起的「已完結」。Feed Item 每一列說出 Feed 與 Series |
+| `/schedule/tracking` | 追更，只有 admin。「新番」區塊的第二個分頁（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）：訂閱的作品一部一列（字幕組、已播到、已入庫到、狀態），分要你動手、準時、斷更很久（預設收起）三段；狀態是 `WhyNot` 的結論，下載停滯另外說，晚的寫「晚 N 天」（從播出日算）與「可能是下一輪」；收不到通知（沒有 bot、沒填 Discord ID、沒訂「等你處理」或 Discord 到不了）時頁首一句連到 `/settings/notifications` |
+| `/rss` | 只有 admin。「新番」區塊的「訂閱」分頁（M5.5 票 07）。由上而下：待綁定 → Feed → 綁好的 RSS Series → 最近的 Feed Item。綁定在待綁定那一列就地展開（設計理由：`docs/specs/m3/rss-shape.md`、`docs/specs/m4/rss-series-shape.md`）。綁好的 Series 作品一塊、字幕組一列，展開看它的 Item；Series 層排除條件在展開區的「進階」；完結的收在段尾預設收起的「已完結」。Feed Item 每一列說出 Feed 與 Series |
 | `/issues` | Issue，屬於「待處理」區塊 |
 | `/weekly`、`/weekly/:reportId` | 週報（admin），入口在帳號選單 |
 | `/health` | 健康頁，唯讀診斷，一般使用者也進得去；入口在帳號選單 |
 | `/agent/runs/:runId` | 一輪的步驟；側面板每一則回覆連過來。登入就進得來，後端只給這個人自己的（管理員看得到全部） |
 | `/settings` | 管理員導向 `/settings/jellyfin`，一般使用者導向 `/settings/notifications`。帳號選單的「設定」連這裡，在每個設定頁上都是當前頁 |
-| `/settings/jellyfin`、`/qbittorrent`、`/routes`、`/indexers`、`/tmdb` | **一格泊位一頁，分頁照泊位板的順序**，共用一條子分頁列（對應表在 `components/berths.ts`；`.scratch/m3/settings-shape.md`） |
+| `/settings/jellyfin`、`/qbittorrent`、`/routes`、`/indexers`、`/tmdb` | **一格泊位一頁，分頁照泊位板的順序**，共用一條子分頁列（對應表在 `components/berths.ts`；`docs/specs/m3/settings-shape.md`） |
 | `/settings/notifications` | 通知；每一位登入的人都進得來（每個人有自己的那一半：Discord ID、要收的種類），bot 那一半由頁面照角色收起來，後端的 `/settings/notifications` 照樣 403 |
 | `/settings/ai`、`/settings/usage` | AI provider、AI 用量；不是泊位，只有管理員 |
 
@@ -1302,7 +1302,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 - **任何請求回 401**（讀資料或按鈕）都重跑守衛、同一條路送回登入頁，登入後回到原本那一頁（`router.ts`）。
 - `/settings/*` 只放行 `admin`（通知例外，見上表）。精靈完成後 `/setup` 把 `admin` 導向 `/settings`、其他人導向 `/`：**精靈只管第一次**。
 - 缺憑證、缺 Route、服務紅燈這類「去補上」的連結一律指設定頁的那一頁，只給 `admin`（`SettingsHint`）。
-- 頁首（M5.5 票 07，`.scratch/m5.5/navigation-shape.md`）：主導覽是探索、新番（票 09 起每個人，連 `/schedule`；分頁是時間表、追更（admin）、訂閱（admin），區塊設定一份在 `web/src/nav/sections.ts`）、媒體庫、下載、待處理（admin），外面是助理開關與帳號選單（名字與角色、設定、健康、週報（admin）、語言、登出）。新番與待處理帶件數（`GET /waiting`，只有 admin）：待處理是審核加 Issue、新番是待綁定，各歸點進去看得到的那一頁。前端隱藏不是安全機制，後端同時回 403。
+- 頁首（M5.5 票 07，`docs/specs/m5.5/navigation-shape.md`）：主導覽是探索、新番（票 09 起每個人，連 `/schedule`；分頁是時間表、追更（admin）、訂閱（admin），區塊設定一份在 `web/src/nav/sections.ts`）、媒體庫、下載、待處理（admin），外面是助理開關與帳號選單（名字與角色、設定、健康、週報（admin）、語言、登出）。新番與待處理帶件數（`GET /waiting`，只有 admin）：待處理是審核加 Issue、新番是待綁定，各歸點進去看得到的那一頁。前端隱藏不是安全機制，後端同時回 403。
 
 ### 資料與互動
 
@@ -1330,14 +1330,14 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 **`/jobs/:hash`**（brief §13 的 Job 詳情頁）
 
 - 內容：時間線、檔案清單與各檔決策、Plan 歷史、動作（重新解析、重試、重新入庫、刪除範圍）。
-- 刪除範圍是要二次確認的破壞性動作，塞在列表的展開區說不清楚「哪一筆正在被刪」，所以有自己的一頁（`.scratch/m2/job-detail-shape.md`）。
+- 刪除範圍是要二次確認的破壞性動作，塞在列表的展開區說不清楚「哪一筆正在被刪」，所以有自己的一頁（`docs/specs/m2/job-detail-shape.md`）。
 - `/jobs` 的展開區只留狀態、最近三段時間線與到詳情頁的連結；計劃與每一顆動作只在詳情頁。
 - **逐檔表格是唯讀的 `JobPlan`，不與 Review Queue 的 `PlanEditor` 共用**：編輯要有核准 / 拒絕流程包著，搬到詳情頁等於多一個審核入口（Plan 停在 `pending_review` 時 admin 在詳情頁看到到審核佇列的連結）。
 - **Plan 歷史是時間線上九種與 Plan 有關的事件**（`plans.job_hash` unique、重新規劃整份換掉，所以沒有舊的那幾份可列），畫法仍是時間線元件。
 
 ### 側面板
 
-設計理由：`.scratch/m5/side-panel-shape.md`。
+設計理由：`docs/specs/m5/side-panel-shape.md`。
 
 - 頁首一顆「助理」開關（`aria-expanded`）。開關記在這個分頁（`sessionStorage`），對話 id 記在這個瀏覽器（`localStorage`）。
 - **接上最近的一段**（M5.5 票 18）：記著的 id 讀不到（新瀏覽器沒有 id、換了帳號），又不是這個瀏覽器按「新對話」開的，就換到 `GET /agent/conversations` 的第一段；一段都沒有（或清單問不到）才開空白。「新對話」與 `/new` 在 `localStorage` 記下新 id（`berth.agent.fresh`），第一則送出去之後清掉：送出前重新整理仍是那段空白的。
@@ -1552,7 +1552,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 #### 語言與顯示
 
 - `en-US` 取英文標題，`name` 空時退回 `original_name`；另以 `zh-TW` 取一次顯示用標題與簡介給 UI（brief §7.5 的檔名仍用英文）。
-- **顯示用標題與簡介跟著 UI 語言走**（[ADR 0005](adr/0005-display-title-follows-ui-language.md)）：
+- **顯示用標題與簡介跟著 UI 語言走**（[ADR 0005](decisions/0005-display-title-follows-ui-language.md)）：
   - `zh-Hant` 介面顯示 `zh-TW` 那一輪（缺翻譯落回英文）。
   - `en` 介面顯示 `en-US` 那一輪（簡介缺就不印，不借中文）。
 - **API 兩輪都送、前端照 UI 語言挑**，後端不知道 UI 語言：
@@ -1840,7 +1840,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 | --- | --- | --- | --- |
 | `berth` | `ghcr.io/<owner>/berth` | `${CONFIG_ROOT}/berth:/config`、`${DATA_ROOT}:/data`、`${CONFIG_ROOT}/prowlarr:/ext/prowlarr:ro` | port `${BERTH_PORT}:8383`；環境變數 `PUID` / `PGID` / `TZ`、`JELLYFIN_PORT`（深連結的 port）、`QBITTORRENT_WEBUI_PORT`（套件內 qBittorrent 的位址，`config.py`）、`HOST_DATA_ROOT: ${DATA_ROOT}`（既有服務的補法印出它；`tests/unit/test_deploy_mounts.py` 守它與掛在 `/data` 的是同一個值）；唯讀掛 Prowlarr 設定以讀取其 API key |
 | `qbittorrent` | `lscr.io/linuxserver/qbittorrent` | `${CONFIG_ROOT}/qbittorrent:/config`、`${DATA_ROOT}:/data`；預置腳本以頂層 `configs` 寫進 `/custom-cont-init.d/10-berth.sh`（`mode: 0555`） | port `${QBITTORRENT_WEBUI_PORT}`（WebUI）、`${QBITTORRENT_BT_PORT}`（BT，TCP 與 UDP），**兩者都是內外兩側同一個號碼**，並設成 `WEBUI_PORT` / `TORRENTING_PORT`；預置腳本見 §9.2 |
-| `jellyfin` | `lscr.io/linuxserver/jellyfin:version-12.1ubu2604`（釘在 12.1 線，[ADR-0002](adr/0002-jellyfin-12-minimum-pinned-image.md)） | `${CONFIG_ROOT}/jellyfin:/config`、`${DATA_ROOT}:/data` | port `${JELLYFIN_PORT}:8096` |
+| `jellyfin` | `lscr.io/linuxserver/jellyfin:version-12.1ubu2604`（釘在 12.1 線，[ADR-0002](decisions/0002-jellyfin-12-minimum-pinned-image.md)） | `${CONFIG_ROOT}/jellyfin:/config`、`${DATA_ROOT}:/data` | port `${JELLYFIN_PORT}:8096` |
 | `prowlarr` | `lscr.io/linuxserver/prowlarr` | `${CONFIG_ROOT}/prowlarr:/config` | port `${PROWLARR_PORT}:9696` |
 
 **Image 與網路**
@@ -1852,7 +1852,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
 - image 是多階段 build：`node:24-slim` 產出前端靜態檔 → `python:3.13-slim` 用 uv 把 venv 建在 `/app/.venv` → runtime 只複製 venv 與 `dist`。
 - 非 root 執行：入口腳本以 root 起，用 `usermod` / `groupmod` 把內建的 `berth` 使用者對到 `PUID` / `PGID`，遞迴 chown `/config`，再 `setpriv` 降權 exec。`/data` 只在它還是空目錄時接手擁有者（Docker 替 bind mount 新建的目錄是 `root:root`），已經有內容的媒體根一律不碰。
 
-**`.env` 與 profile**（[ADR-0009](adr/0009-deploy-compose-and-env.md)）
+**`.env` 與 profile**（[ADR-0009](decisions/0009-deploy-compose-and-env.md)）
 
 - `.env.example` 的內容：`DATA_ROOT`、`CONFIG_ROOT`、`PUID=1000`、`PGID=1000`、`UMASK=022`、`TZ=Asia/Taipei`、五個對外 port（`BERTH_PORT=8383`、`JELLYFIN_PORT=8096`、`QBITTORRENT_WEBUI_PORT=8080`、`QBITTORRENT_BT_PORT=6881`、`PROWLARR_PORT=9696`）、`COMPOSE_PROFILES=jellyfin,qbittorrent,prowlarr`。沒有任何秘密要填。
 - compose 裡每個 port 變數都有同值的預設，舊的 `.env` 照樣能用；`tests/unit/test_deploy_ports.py` 守五個變數都在、都被用到、兩個傳給 `berth`、qBittorrent 內外一致。
@@ -1908,7 +1908,7 @@ WebUI\AuthSubnetWhitelist=172.28.0.2/32
 
 ### 9.3 精靈流程
 
-來源由使用者逐服務手動選，不偵測（brief §16.3、[ADR-0010](adr/0010-wizard-manual-service-selection.md)）。五頁加完成頁：
+來源由使用者逐服務手動選，不偵測（brief §16.3、[ADR-0010](decisions/0010-wizard-manual-service-selection.md)）。五頁加完成頁：
 
 | 頁 | 泊位 | 做什麼 | 要先有 |
 | --- | --- | --- | --- |
@@ -1921,7 +1921,7 @@ WebUI\AuthSubnetWhitelist=172.28.0.2/32
 
 - 每一頁都是冪等的 `services/setup.py` 命令；精靈跑完之後設定頁呼叫的是同一批命令。
 - **來源由使用者逐服務選**：三個服務每一個不是「套件內」就是「既有」，可任意組合。選擇存在 `settings.setup.choices`（§2.1），從此「套件內 / 既有」由它決定；沒有偵測判定、釘住、`POST /setup/detect` 與 `probe_targets`。
-- 既有服務不寫帳密、不改全域偏好（[ADR-0013](adr/0013-berth-manages-only-its-own-objects.md)）；站只在使用者按了加入時才加；**還沒選的服務，寫入它的命令一律拒絕**。
+- 既有服務不寫帳密、不改全域偏好（[ADR-0013](decisions/0013-berth-manages-only-its-own-objects.md)）；站只在使用者按了加入時才加；**還沒選的服務，寫入它的命令一律拒絕**。
 - 媒體庫與路徑維持在 qBittorrent 之後、Prowlarr 之前：它只依賴 Jellyfin 與 qBittorrent，掛載設錯是最常卡住的地方，越早知道越好。
 - Berth 沒有自己的帳號頁（brief §11）。
 
@@ -1929,7 +1929,7 @@ WebUI\AuthSubnetWhitelist=172.28.0.2/32
 
 **來源二選一**
 
-- 頁首二選一「套件內」/「既有」（Seerr 與 Sonarr / Radarr 都是手動填、按 Test，brief §20.14），**不預選**：猜錯正是要消滅的事（`.scratch/m4/service-pages-shape.md`）。
+- 頁首二選一「套件內」/「既有」（Seerr 與 Sonarr / Radarr 都是手動填、按 Test，brief §20.14），**不預選**：猜錯正是要消滅的事（`docs/specs/m4/service-pages-shape.md`）。
 - 點「套件內」就存下並測（唯讀；qBittorrent 的測試另外放一個當場收掉的探針）；點「既有」只展開表單，按「測試連線」才存下並測（頁 1 還沒有擁有者時是「連線並登入」）。
 - **送出那一刻就有回饋**：回來之前被點的那一格就是選中的、另一格停用（不送第二個）。套件內第一次選先畫一條與連線列同形的「測試中」，加一句「正在設定套件內 X，連線測試中…」，讀屏由同一個宣告區說；回來時同一個位置換成結果。
 - 「既有」旁說明條件與補法（brief §16.4）：
@@ -1968,7 +1968,7 @@ WebUI\AuthSubnetWhitelist=172.28.0.2/32
 
 **回頭改選擇**
 
-- **Jellyfin 在擁有者成立之後鎖住來源與伺服器**：擁有者是那一台上的帳號，換一台等於換擁有者（[ADR-0012](adr/0012-owner-is-jellyfin-admin.md)）；改來源後端回 409（`ChoiceRefusal.jellyfin_owned`）。
+- **Jellyfin 在擁有者成立之後鎖住來源與伺服器**：擁有者是那一台上的帳號，換一台等於換擁有者（[ADR-0012](decisions/0012-owner-is-jellyfin-admin.md)）；改來源後端回 409（`ChoiceRefusal.jellyfin_owned`）。
 - 位址換得了，**但只能換到同一台**：新位址先測，`/System/Info/Public` 的 `Id`（ServerId，brief §20.15）要與擁有者成立時記下的（`settings.setup.owner.jellyfin_server_id`）相同才存，然後以 Berth 的 key 打 `/Auth/Keys` 重驗。
   - 被撤了測試紅在 `auth_required`，擁有者就地重新登入換一把（頁 1 與設定頁都有那一格）。
   - 另一台是 409 `other_server`；既有的新位址不回答是測過才存的 400 `connection_failed`、標在位址欄；套件內 compose 位址換了而不回答、或原本那一台認不出（沒記 ServerId 的擁有者）是 409 `unverified`。都什麼都不存。
@@ -1981,7 +1981,7 @@ WebUI\AuthSubnetWhitelist=172.28.0.2/32
 
 #### 錯誤分三層
 
-照 Home Assistant config flow 與 *arr：已知的失敗用代碼、前端翻成人話、掛在造成它的那一條上（`.scratch/m4/error-layers-shape.md`）。
+照 Home Assistant config flow 與 *arr：已知的失敗用代碼、前端翻成人話、掛在造成它的那一條上（`docs/specs/m4/error-layers-shape.md`）。
 
 - **後端回封閉的代碼加少量參數**：
   - 纜繩是 `SetupStep.failure` / `params`（`StepFailure`，`services.steps.failure_of` 照 adapter 的例外分類；Berth 自己判斷的丟 `StepFailedError` 帶代碼）。
@@ -2004,7 +2004,7 @@ WebUI\AuthSubnetWhitelist=172.28.0.2/32
 
 ##### 1. Jellyfin（擁有者）
 
-Seerr 的慣例：先連媒體伺服器，它的管理員就是擁有者（brief §11、[ADR-0012](adr/0012-owner-is-jellyfin-admin.md)）。
+Seerr 的慣例：先連媒體伺服器，它的管理員就是擁有者（brief §11、[ADR-0012](decisions/0012-owner-is-jellyfin-admin.md)）。
 
 - 選來源、測試照上面的共同形狀。沒有「先探一下 Jellyfin」：選了才測。
 - **還沒跑過初始精靈**（`StartupWizardCompleted=false`）：「建立 Jellyfin 管理員」，帳號、密碼、再輸入一次（前端比對，Jellyfin 自己的啟動精靈也是），文案說明 Berth 沒有自己的帳號、之後登入 Berth 就用這一組。**已經有管理員**：「用你的 Jellyfin 管理員登入」，密碼一次（`SetupStatus.owner_signs_in`）。
@@ -2032,7 +2032,7 @@ Seerr 的慣例：先連媒體伺服器，它的管理員就是擁有者（brief
 
 ##### 2. qBittorrent
 
-**套件內**：設介面登入，全域偏好一個都不寫（[ADR-0013](adr/0013-berth-manages-only-its-own-objects.md)）——與既有那一台只差這一格。Berth 自己靠免密白名單連它（§9.2），用不到這組登入。
+**套件內**：設介面登入，全域偏好一個都不寫（[ADR-0013](decisions/0013-berth-manages-only-its-own-objects.md)）——與既有那一台只差這一格。Berth 自己靠免密白名單連它（§9.2），用不到這組登入。
 
 - **介面登入可「沿用 Jellyfin 帳密」**（brief §16.3、ADR-0010；不預設勾）：
   - 勾選時帳號是擁有者的名字，密碼請使用者**打一次**；Berth 先以 `POST /Users/AuthenticateByName` 向 Jellyfin 驗過這組帳密（不對就拒絕、不寫）再寫入。不勾就是自設：帳號預填擁有者的名字、密碼打兩次。
@@ -2080,7 +2080,7 @@ Seerr 的慣例：先連媒體伺服器，它的管理員就是擁有者（brief
 
 **既有 Jellyfin**：使用者勾選媒體庫，每個媒體庫從它回報的路徑裡選寫入目標。
 
-- 還沒有 Berth 路徑的，寫入目標多一個「新的 Berth 路徑」選項（§9.5），**按下「建立並檢查」時才加**、再建 Route：確認併進同一個動作，沒有「確認加入」那種做了一半、走得過去的狀態（`.scratch/m4/route-berth-shape.md`）。
+- 還沒有 Berth 路徑的，寫入目標多一個「新的 Berth 路徑」選項（§9.5），**按下「建立並檢查」時才加**、再建 Route：確認併進同一個動作，沒有「確認加入」那種做了一半、走得過去的狀態（`docs/specs/m4/route-berth-shape.md`）。
 - 預選的是 Berth 路徑（加過的話），否則只有一條路徑時是那一條（brief §4.3）。目標只能從那個媒體庫回報的路徑裡選，送別的路徑回 422。
 - 勾了卻還沒選目標、或一個都沒勾時，主鈕擋住並說出還差哪一步。
 
@@ -2090,7 +2090,7 @@ Seerr 的慣例：先連媒體伺服器，它的管理員就是擁有者（brief
 - 每個 Route 立即建立 qBittorrent category 並跑 §9.5 的每一項檢查；**每一條都綠燈**才走得到完成——紅的那個 Route 送單一定失敗（brief §4.4）。
 - 畫面：每條 Route 收成一列（`RouteRow`：健康、名稱、分類、寫入目標、「6 / 6 通過」），紅的那條自動展開、全過的收起；全過又沒有新的時，Route 列排在前、「重新檢查」降成次要排在後。健康頁與 Route 設定頁用同一個列元件。套件內的清單全部建好時收成一列（「媒體庫清單 · N 個已建立」），要加一個再展開。剖面只放 Route 列沒有的：兩個根目錄與這一輪將建立的 Route 寫到哪裡。
 
-**進這一頁不送任何寫入**（建媒體庫、加路徑、建分類、寫探測檔與硬鏈接測試檔都有副作用，由人按）。例外是**套件內什麼都還沒做的那一次**（brief §19 D7，`.scratch/m4/route-auto-run-shape.md`）：
+**進這一頁不送任何寫入**（建媒體庫、加路徑、建分類、寫探測檔與硬鏈接測試檔都有副作用，由人按）。例外是**套件內什麼都還沒做的那一次**（brief §19 D7，`docs/specs/m4/route-auto-run-shape.md`）：
 
 - 條件：清單是預設（`GET /setup/jellyfin` 的 `bundled_default`）、一個都還沒建、沒有 Route、建媒體庫那一步從沒跑過、版本夠新、這一頁還沒做完。進頁就照存下的清單送一次下面的整段（前端 `autoDock.startsOnItsOwn`；這一次不另外做進頁的重讀，整段自己先重讀），清單收起，工作面說一句為什麼沒按就開始了。
 - 跑過一次（哪怕紅了）、改過清單、既有 Jellyfin，一律等人按。
@@ -2151,7 +2151,7 @@ Seerr 的慣例：先連媒體伺服器，它的管理員就是擁有者（brief
   - 只缺幾站時主鍵照舊測找得到的，結論裡多一行缺的那幾站。
   - 既有的那一台一站都沒有、推薦站又一個都不在時，`NoSites` 不畫，由同一段說「這一台沒有站、Berth 搜不到」並多給「到 Prowlarr 自己加站後重新讀取」（兩段各有一顆「重新讀取」；`RecommendedSites.noRecommendedListed`）。
 
-**「進階」的加站**（`.scratch/m4/indexer-berth-shape.md`；結果逐列行內、推薦在上其他公開站用搜尋叫出來、「已加入」一段在上）：
+**「進階」的加站**（`docs/specs/m4/indexer-berth-shape.md`；結果逐列行內、推薦在上其他公開站用搜尋叫出來、「已加入」一段在上）：
 
 - 「加站」一段是推薦清單 Nyaa.si、dmhy、Anime Tosho、ACG.RIP、Mikan、1337x、YTS、EZTV、The Pirate Bay（AniDex 拿掉了，brief §20.7）與「其他公開站」——`indexer/schema` 裡 privacy = public 的 torrent 站（依 `definitionName` 去重，usenet 不收），輸入名稱或選語言才列出來。
 - **一站都不預勾，先測試通過才勾得起來**。「測試」是 `read` 命令 `indexer.verify_sites`（`POST /setup/indexers/test`，`indexer/test` 測還沒加入的定義，什麼都不建立，brief §20.7；一次最多 4 站併發），每一列一顆、推薦清單一顆「測試全部」。
@@ -2190,7 +2190,7 @@ Seerr 的慣例：先連媒體伺服器，它的管理員就是擁有者（brief
 使用者貼自己的 API key（v3 key 或 v4 token 都收），按「測試」。
 
 - **「前往下一個泊位」自己會先測**（Sonarr 的 Save 也會再測一次）：它是那張 key 表單的另一個送出鍵（`BerthNav` 的 `nextForm`），欄位裡有還沒測過的 key 就先測、通過才走，沒通過留在原地說為什麼；欄位空著而存下的那一把驗過了就直接走。「測試 TMDB」照留、降成次要。
-- **這一頁是必填的閘門**（[ADR-0011](adr/0011-wizard-accepted-frictions.md)）：`configuration` 綠燈才走得到完成，畫面同時要說得出去哪裡申請（themoviedb.org → 設定 → API）。完成那一頁再擋一次，閘門看的是存下來的那一條綠燈。
+- **這一頁是必填的閘門**（[ADR-0011](decisions/0011-wizard-accepted-frictions.md)）：`configuration` 綠燈才走得到完成，畫面同時要說得出去哪裡申請（themoviedb.org → 設定 → API）。完成那一頁再擋一次，閘門看的是存下來的那一條綠燈。
 - **測過才存**：測不過的那一把與它的紅燈只回給畫面，已經有一把驗過的在用就照舊在用（設定頁換 key 貼錯一把不該讓探索與入庫停擺），沒有就還是沒有。`GET /setup/tmdb` 的 `api_key_present` 因此與 `verified` 同真同假（欄位保留），沒有「已存下，沒通過驗證」。
 - 0.1.0 測不過也存下的舊 key 不寫 migration，讀的時候當作沒有，下一次測過就蓋掉。
 
@@ -2230,7 +2230,7 @@ Material Stepper 的 linear 模式，Jellyfin 自己的啟動精靈有「上一�
 - **回頭看的那一頁說出能改什麼、不能改的去哪裡**：每一頁都是冪等命令，回頭照樣重跑，做過的標「已經是這樣」。
 - **「重新測試」放在出問題的那一頁**：測試那一條是紅燈時才有（`POST /setup/services/{kind}/test` 帶 `restart`）。
 - **頁 3 是一個畫面**：套件內的清單與 Route 在同一頁，一顆「建立並檢查」做完。
-- **手機寬度（< 640px）泊位板收成一列摘要**（`.scratch/m4/wizard-navigation-shape.md`）：五個帶泊位號的小色塊＋目前那一格＋「展開」，紅了的其他格用字說出；按了就地展開整塊 2+2+1 板，換頁就收起、不記。桌機不變，健康頁的板不收。
+- **手機寬度（< 640px）泊位板收成一列摘要**（`docs/specs/m4/wizard-navigation-shape.md`）：五個帶泊位號的小色塊＋目前那一格＋「展開」，紅了的其他格用字說出；按了就地展開整塊 2+2+1 板，換頁就收起、不記。桌機不變，健康頁的板不收。
 - 「上一個 / 前往下一個泊位」有下一個時，不分寬度固定在工作面底部：頁 3 做完是四條 Route，1280 × 720 上它被擠出畫面（DESIGN.md 記了這個例外）。
 - 只管第一次設定：精靈跑完之後的修改由設定頁接手。跑完之後 `/setup` 導向 `/settings`，精靈沒有「從外面直接跳到某個泊位」的深連結。
 
@@ -2264,7 +2264,7 @@ Material Stepper 的 linear 模式，Jellyfin 自己的啟動精靈有「上一�
 6. `POST /Startup/Complete`。
 7. `POST /Users/AuthenticateByName` 取 token → **先 `GET /Auth/Keys` 找 `AppName == "Berth"`**，沒有才 `POST /Auth/Keys?app=Berth`，建完再列一次把 key 讀回來。那一支回 204 而且**不回傳 key**，也不檢查重複——按兩次就有兩把同名的（brief §20.7）。key 存入 `settings.services.jellyfin`，之後的請求改用它（與登入 token 同一個標頭形狀）。
 
-**不做的事**：加插件庫、裝 MergeVersions、重啟 Jellyfin。只支援 Jellyfin 12，12.x 原生合併多版本，那個插件在上面是空跑（[ADR-0002](adr/0002-jellyfin-12-minimum-pinned-image.md)、brief §20.9）。所以這個序列不重啟任何人的 Jellyfin，也不依賴 GitHub 下載得動。
+**不做的事**：加插件庫、裝 MergeVersions、重啟 Jellyfin。只支援 Jellyfin 12，12.x 原生合併多版本，那個插件在上面是空跑（[ADR-0002](decisions/0002-jellyfin-12-minimum-pinned-image.md)、brief §20.9）。所以這個序列不重啟任何人的 Jellyfin，也不依賴 GitHub 下載得動。
 
 ### 9.5 既有服務的接入（brief §16.4）
 
@@ -2316,7 +2316,7 @@ services:
 **勾選表**
 
 - **類型對得上的媒體庫預設勾選**（電影、劇集；`LibraryChoice.preselected`），寫入目標照舊預設 Berth 路徑。Route 刪掉之後那個媒體庫明確記成沒勾，不回到預設。
-- **缺某類型的媒體庫：勾選表最後一張「新建一個媒體庫」**（`.scratch/m4/existing-new-library-shape.md`）：
+- **缺某類型的媒體庫：勾選表最後一張「新建一個媒體庫」**（`docs/specs/m4/existing-new-library-shape.md`）：
   - 預設不勾；勾了展開類型（預設那台還沒有的那一種）、名稱（照類型與介面語言預填）、資料夾（`<library root>/<slug>`，只顯示）。
   - 建在 `_Runner._libraries`，與套件內同一條路徑，同名的已經在就略過（重按不長出 `電影2`）。
   - 名稱與已有的只差大小寫、資料夾已經是別的媒體庫的路徑，前端就地擋、後端 422。建成之後那一張收回成沒勾，新的媒體庫出現在清單上、已經有 Route。
@@ -2502,27 +2502,27 @@ services:
 
 ### 11.6b M5.5 新番與導覽
 
-已驗收（2026-11-04），內容在 `docs/archive/m5.5.md`，spec 在 `.scratch/m5.5/spec.md`。
+已驗收（2026-11-04），內容在 `docs/archive/m5.5.md`，spec 在 `docs/specs/m5.5/spec.md`。
 
 ### 11.6c M5.6 AI 對話精簡
 
-已驗收（2026-11-08），內容在 `docs/archive/m5.6.md`，spec 在 `.scratch/m5.6/spec.md`。
+已驗收（2026-11-08），內容在 `docs/archive/m5.6.md`，spec 在 `docs/specs/m5.6/spec.md`。
 
 ### 11.7 M6 人工接管開關
 
-開工於 2026-11-11，範圍、驗收與票序在 `.scratch/m6/spec.md`。
+開工於 2026-11-11，範圍、驗收與票序在 `docs/specs/m6/spec.md`。
 
 ### 11.7b M6.5 Issue 與巡檢交給 AI
 
-搬到 `docs/roadmap.md`〈M6.5 Issue 與巡檢交給 AI〉。
+搬到 `docs/ROADMAP.md`〈M6.5 Issue 與巡檢交給 AI〉。
 
 ### 11.8 M7 Discord 與 MCP
 
-搬到 `docs/roadmap.md`〈M7 Discord 與 MCP〉。
+搬到 `docs/ROADMAP.md`〈M7 Discord 與 MCP〉。
 
 ### 11.9 不排里程碑
 
-搬到 `docs/roadmap.md`〈不排里程碑〉。
+搬到 `docs/ROADMAP.md`〈不排進階段〉。
 
 ---
 

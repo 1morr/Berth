@@ -5,7 +5,7 @@
 
 同一件事有兩種切法，所以兩個入口住在一起、共用同一組分類：
 
-- **一個 Jellyfin 媒體庫的牆**（`read_wall`，`.scratch/m1.5/library-shape.md`）：牆上是
+- **一個 Jellyfin 媒體庫的牆**（`read_wall`，`docs/specs/m1.5/library-shape.md`）：牆上是
   Jellyfin 那一頁的每一部作品，包括不是 Berth 入庫的；分頁與排序照 Jellyfin。Berth 經手的作品
   （指向這個媒體庫的每一條 Route 上有 Job 的，加上帳本落在它們底下的）疊到牆上那一格；
   Jellyfin 裡還沒有的另列一份。讀 Jellyfin 一律經過權限閘門（`services/jellyfin_access.py`）。

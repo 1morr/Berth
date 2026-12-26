@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { CREW, signIn } from './login.ts'
 import { shot } from './shot.ts'
 
-// 頁首收斂（M5.5 票 07，`.scratch/m5.5/navigation-shape.md`）。`weekly` 情境：產品自己產生了最近兩週的
+// 頁首收斂（M5.5 票 07，`docs/specs/m5.5/navigation-shape.md`）。`weekly` 情境：產品自己產生了最近兩週的
 // 週報，而產生當下等著的那幾件（審核、Issue、待綁定）現在還等著，頁首有數字可看。
 
 /** 主導覽每一項的可存取名稱（帶件數的念成「待處理 3 件」）。 */

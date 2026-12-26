@@ -1,5 +1,5 @@
 """追更（Keeping up）：訂閱的作品有沒有按時入庫（M5.5 票 12，spec〈範圍〉「追更頁」、
-`.scratch/m5.5/tracking-shape.md`）。頁面在 `/schedule/tracking`；它不是 Tracked Media
+`docs/specs/m5.5/tracking-shape.md`）。頁面在 `/schedule/tracking`；它不是 Tracked Media
 （`services.tracking`）。
 
 **對象與遲到提醒同一群**（`watched_works`）：現在還訂著、帶著 Item 的綁好的 RSS Series 的作品，以及

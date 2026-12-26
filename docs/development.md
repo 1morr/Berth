@@ -80,25 +80,19 @@ ruff、mypy、import-linter，加上 `web/` 的 prettier、eslint 與 knip。CI�
   `tests/unit/test_commit_msg.py` 雙向驗它。歷史上有幾條超長的 commit，不回溯。
 - **搬文件要證明沒丟**：`uv run python scripts/docs_moved_lines.py <base-ref> <來源檔...> -- <目的檔...>` 列出
   `git diff <base-ref>` 從來源檔刪掉的每一行，檢查都在目的檔裡（去頭尾空白、略過空行與表格分隔列），
-  有遺失就 exit 1。封存里程碑（`docs/archive/`，見 `docs/agents/milestone.md`〈驗收票〉）與拆文件時用；
+  有遺失就 exit 1。封存里程碑（`docs/archive/`）與拆文件時用；
   `tests/unit/test_docs_moved_lines.py` 驗它。
-- **票上的紀錄**：`uv run python scripts/ticket_notes.py <里程碑的目錄名> [--archive | --changelog]` 印出各張票
-  `## Comments` 之後的 `Session 紀錄：`、`決定：`、`變更：` 行；`--archive` 印封存檔要貼的列與條，
-  `--changelog` 印要併進 `CHANGELOG.md`〈[Unreleased]〉的條目。`tests/unit/test_ticket_notes.py` 驗它。
-- **票、roadmap、封存檔與 CHANGELOG 的寫法**：`tests/unit/test_doc_formats.py`（規則在它的 docstring），連同
-  `test_progress_rules.py`、`test_scratch_specs.py`、`test_adr_rules.py` 由 pre-commit 的 `docs-rules` hook 每次跑。
+- **票、決定、現況與路線的格式**：`uv run python scripts/docs_check.py`（規則在它開頭的說明），pre-commit 每次跑。
 - **CI hygiene 的 `SKIP` 跟 `language: system` 的 hook 一致**：`tests/unit/test_hygiene_skip.py` 比
   `.pre-commit-config.yaml` 裡會在 pre-commit 階段跑的 `language: system` hook 與 ci.yml hygiene 那一步的
   `SKIP`；新增這類 hook 忘了加進 `SKIP`，這裡紅（不然 CI 的 hygiene 才紅）。
 - **CHANGELOG 已發版的段落不准改**：`tests/unit/test_changelog_released.py` 拿最近的 `v*` tag 上的
   `CHANGELOG.md` 對工作目錄的，tag 裡有的版本段必須原封不動；新條目寫在 `[Unreleased]`。找不到 git 或 tag
   時測試失敗而不是跳過，所以 CI 的 backend job 用 `fetch-depth: 0` 取回 tag。
-- **下一步**：`python3 scripts/next_step.py` 從 roadmap、票的 `Status:` 與 `等使用者：` 行、progress.md 最後一列
-  算出等使用者決定的事、現在要下的指令、後面排著什麼；只讀不寫。`tests/unit/test_next_step.py` 驗它。
 
 ## 閘門
 
-成熟專案從第一天就有的幾道檢查，`tests/unit/test_doc_formats.py` 守八列都在。「待補」的由 `.scratch/gates/issues/01-secret-and-dependency-gates.md` 補上。
+成熟專案從第一天就有的幾道檢查。「待補」的由 `docs/tickets/346-gates-01-secret-and-dependency-gates.md` 補上。
 
 | 閘門 | 指令或設定檔 | 擋什麼 |
 | --- | --- | --- |

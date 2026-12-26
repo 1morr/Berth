@@ -1,8 +1,8 @@
 # Berth
 
-[English](README.md) · **繁體中文**
-
 自架的媒體取得工具，終點是你的 Jellyfin 媒體庫。
+
+[English](README.md) · **繁體中文**
 
 ## 為什麼做 Berth
 
@@ -110,6 +110,21 @@ Berth 是**公開 beta**。
 - [Uninstalling Berth](docs/guide/uninstalling.md)：不用 Berth 時各服務要手動清什麼、硬鏈接怎麼釋放空間。
 - [CHANGELOG](CHANGELOG.md)：每一版改了什麼。
 - [開發](docs/development.md)：建置、測試與目錄結構。
+
+## 項目文件
+
+給開發 Berth 的人與 agent，以中文寫成。
+
+- [docs/STATUS.md](docs/STATUS.md)：現在做到哪、下一步
+- [docs/ROADMAP.md](docs/ROADMAP.md)：階段與目標
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：模組怎麼合作
+- [docs/WORKFLOW.md](docs/WORKFLOW.md)：一張票怎麼做、怎麼檢查
+- [docs/tickets/](docs/tickets/)：每張票一個檔
+- [docs/decisions/](docs/decisions/)：定了什麼、為什麼
+- [AGENTS.md](AGENTS.md)：agent 動手前先讀的
+- [PRODUCT.md](PRODUCT.md)：產品給誰用
+- [GLOSSARY.md](GLOSSARY.md)：統一的名詞
+- [DESIGN.md](DESIGN.md)：畫面的風格
 
 ## 授權與歸屬
 

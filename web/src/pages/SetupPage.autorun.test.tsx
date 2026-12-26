@@ -19,7 +19,7 @@ import { type RouteView } from '../api/schemas'
 import { SetupPage } from './SetupPage'
 
 /**
- * 頁 3 套件內進頁自動建立並檢查、顯示進度（M4 票 43，`.scratch/m4/route-auto-run-shape.md`）。
+ * 頁 3 套件內進頁自動建立並檢查、顯示進度（M4 票 43，`docs/specs/m4/route-auto-run-shape.md`）。
  *
  * 只在「什麼都還沒做」時自動送一次：清單是預設、沒有建好的媒體庫、沒有 Route、建媒體庫那一步從沒跑過。
  * 其餘一律是按鍵（票 08 的「進頁不送寫入」只留給既有與跑過一次之後）。

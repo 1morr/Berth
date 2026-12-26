@@ -16,7 +16,7 @@ import { displayRound } from '../i18n/displayRound'
 import { jellyfinDetailsUrl } from './jellyfinLink'
 
 /**
- * 六種狀態 → 漆（`.scratch/m1/library-shape.md` §3、The One Meaning Rule）。
+ * 六種狀態 → 漆（`docs/specs/m1/library-shape.md` §3、The One Meaning Rule）。
  *
  * **常態不塗漆，例外才塗**：一整面牆多半是已入庫的作品，塗成 `secured` 就是一面綠色勾勾牆
  * （DESIGN.md 拒絕的類別預設）。需要人的那幾格才有顏色，所以它們一眼就跳得出來。
@@ -31,7 +31,7 @@ const STATUS_SIGNAL = {
 } as const satisfies Record<NonNullable<InventoryCard['tracking']>['status'], Signal>
 
 /**
- * 媒體庫牆上的一格（票 13、M1.5 票 03、`.scratch/m1.5/library-shape.md` §5）。
+ * 媒體庫牆上的一格（票 13、M1.5 票 03、`docs/specs/m1.5/library-shape.md` §5）。
  *
  * 與探索牆的 `MediaTile` 是同一種貨櫃：海報 + 模板字標識帶、每一格自己的 `border-2`。外框、圖與底行是
  * `Tile`（與觀看區的集卡同一份，M2 票 14）；這裡決定填什麼。一格有兩種來歷，版面相同、由資料決定內容：

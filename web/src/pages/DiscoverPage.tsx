@@ -15,7 +15,7 @@ import { MediaWall } from '../discover/MediaWall'
 import { TmdbAttribution } from '../components/TmdbAttribution'
 
 /**
- * 探索頁 `/`（票 03、`.scratch/m1/discover-shape.md`）。**只放 TMDB 牆**（brief §19，M3 票 06）：繼續觀看與下一集
+ * 探索頁 `/`（票 03、`docs/specs/m1/discover-shape.md`）。**只放 TMDB 牆**（brief §19，M3 票 06）：繼續觀看與下一集
  * 只在媒體庫頁，登入後落在那裡；M1.5 票 07 放在這裡上方的那兩列拿掉了。
  *
  * 它是**找東西的地方**，不是「看它有沒有壞」的地方——健康頁留在導覽列上。整頁只有一個工作：辨認出一部作品。

@@ -9,7 +9,7 @@ related_targets: ["web/src/setup"]
 
 設定精靈 `/setup`。**Visitor mode: Operate。** 涵蓋 plan §9.3 的八步；票 05 建骨架與第 1–2 步，
 票 06 / 08 / 09 接上其餘泊位。完整規格（步驟、狀態、量級、錯誤、續行與跳過）在
-`.scratch/m0/wizard-shape.md`，不在此重複。
+`docs/specs/m0/wizard-shape.md`，不在此重複。
 
 ## Audience and job
 
@@ -70,7 +70,7 @@ React 19 + TS + Vite + Tailwind v4 + TanStack Router / Query + react-i18next。W
   Jellyfin 一個媒體庫都沒有，先在 Jellyfin 建一個再回來，Berth 才有地方寫入」，配 `assigned`
   色塊。Berth 不會替既有伺服器建媒體庫（brief §16.4 的紅線），所以這裡不能有動作按鈕。
   **M4 票 64 起**：紅線改成「勾了才建」，空狀態改說「在下面新建一個」，出路是勾選表最後一張「新建一個媒體庫」
-  （`.scratch/m4/existing-new-library-shape.md`）。
+  （`docs/specs/m4/existing-new-library-shape.md`）。
 - **兩條路徑的剖面不同**：套件內的剖面列「將會做什麼」（各步驟打哪一支端點），既有的剖面
   列「這台 Jellyfin 現在是什麼樣子」（位址、版本、API key、媒體庫數）。同一個 `Cutaway`
   元件，內容全部是實測值。**票 14b 之後**：序列剩七步（插件與重啟那兩步整段移除），剖面也
@@ -99,7 +99,7 @@ React 19 + TS + Vite + Tailwind v4 + TanStack Router / Query + react-i18next。W
 
 ## Resolved during build (票 06d)
 
-- **導覽**（`/impeccable onboard` shape，使用者確認，細節在 `.scratch/m0/wizard-shape.md` §8）：每個泊位做完停在結果上，
+- **導覽**（`/impeccable onboard` shape，使用者確認，細節在 `docs/specs/m0/wizard-shape.md` §8）：每個泊位做完停在結果上，
   「前往下一個泊位」接手主要動作；泊位板上走過的格子是按鈕；前置兩步住在板上方的前置列（證據即入口）；回頭看有
   「回到目前這一步」與「這裡能做 / 不在這裡做」的說明。原本 trail 的「改帳密」「重新探測」拿掉。
 - **Route 移到 qBittorrent 之後**（第 5 步、BTH 3），套件內走到就自動跑，沒有要按的鍵。
@@ -109,7 +109,7 @@ React 19 + TS + Vite + Tailwind v4 + TanStack Router / Query + react-i18next。W
 
 - **畫面上那一頁在網址上**（`/setup?step=N`）：瀏覽器的上一頁回到上一個看過的頁，重新整理留在原頁；取代「按下動作
   那一刻釘住」的覆寫。
-- **窄版泊位板收成一列摘要**（shape 三題照建議，`.scratch/m4/wizard-navigation-shape.md`）：五個小色塊＋目前那一格＋
+- **窄版泊位板收成一列摘要**（shape 三題照建議，`docs/specs/m4/wizard-navigation-shape.md`）：五個小色塊＋目前那一格＋
   展開，紅的另用字說；每次進頁收起。桌機與健康頁不變。
 - **只有 Berth 時的套件內卡片**：進頁只查主機名，解不到就在卡片內說「這套 compose 沒有起 X」（中性字，不塗紅），
   卡片下給加回的那一行；不預選、不停用。

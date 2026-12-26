@@ -33,7 +33,7 @@ import { IndexerActions } from '../setup/IndexerStep'
  *
  * 健康卡是 Prowlarr 那一張（plan §3.2）。
  *
- * **可以不用 Prowlarr**（M4 票 61，`.scratch/m4/prowlarr-optional-shape.md`）：就是精靈頁 4 的「之後再說」，
+ * **可以不用 Prowlarr**（M4 票 61，`docs/specs/m4/prowlarr-optional-shape.md`）：就是精靈頁 4 的「之後再說」，
  * 同一支 `POST /setup/indexers/skip`。不用時整頁收成一塊（`IndexerUnused`），在用時頁尾一區
  * （`IndexerSetAside`）。用不用讀健康那一列的 `unused`：它不連任何服務，而站的清單要現場問 Prowlarr——
  * 不用的時候不該問。

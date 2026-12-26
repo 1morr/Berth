@@ -105,7 +105,7 @@
 - 既有媒體庫加路徑 `POST /Library/VirtualFolders/Paths?refreshLibrary=`，body `MediaPathDto {Name, Path, PathInfo{Path}}`；移除 `DELETE /Library/VirtualFolders/Paths?name=&path=`。路徑驗證 `POST /Environment/ValidatePath`，body `{ValidateWritable, Path, IsFile}`；另有 `GET /Environment/DirectoryContents?path=`。兩組皆 `FirstTimeSetupOrElevated`（OpenAPI 直接查核，2026-09-07）。
 - **`ValidatePath` 看得到回 204、看不到回 404**：`IsFile: true` 走 `File.Exists`、`false` 走 `Directory.Exists`、不給則兩者皆否才算沒有（[EnvironmentController.cs](https://github.com/jellyfin/jellyfin/blob/master/Jellyfin.Api/Controllers/EnvironmentController.cs)，2026-09-08）。**404 是答案不是失敗**，adapter 翻成 `False` 不丟例外。Berth 不送 `ValidateWritable: true`（Jellyfin 會自己建暫存檔再刪）。
 - 需管理員（`RequiresElevation`）：`GET/POST /Repositories`（`{Name, Url, Enabled}`）、`POST /Packages/Installed/{name}?assemblyGuid=&version=&repositoryUrl=`、`POST /System/Restart`、`GET /ScheduledTasks`、`POST /ScheduledTasks/Running/{taskId}`。
-- MergeVersions：manifest `https://raw.githubusercontent.com/danieladov/JellyfinPluginManifest/master/manifest.json`、套件名 `Merge Versions`、GUID `f21bbed8-3a97-4d8b-88b2-48aaa65427cb`；排程任務 `Key` 為 `MergeMoviesTask` / `MergeEpisodesTask`（[RefreshLibraryTask.cs](https://github.com/danieladov/jellyfin-plugin-mergeversions/blob/master/Jellyfin.Plugin.MergeVersions/ScheduledTasks/RefreshLibraryTask.cs)）。**觸發要用 `GET /ScheduledTasks` 回的 `Id`，不是 `Key`**；`Id` 不跨安裝相同（實測那台 `MergeMoviesTask=fd957c84b0cfc2380becf2893e4b76fc`、`MergeEpisodesTask=dcaf151dd1af25aefe775c58e214477e`），一律現讀。本系統只支援 12 以上、不再安裝它（[ADR-0002](../adr/0002-jellyfin-12-minimum-pinned-image.md)、§20.9）。
+- MergeVersions：manifest `https://raw.githubusercontent.com/danieladov/JellyfinPluginManifest/master/manifest.json`、套件名 `Merge Versions`、GUID `f21bbed8-3a97-4d8b-88b2-48aaa65427cb`；排程任務 `Key` 為 `MergeMoviesTask` / `MergeEpisodesTask`（[RefreshLibraryTask.cs](https://github.com/danieladov/jellyfin-plugin-mergeversions/blob/master/Jellyfin.Plugin.MergeVersions/ScheduledTasks/RefreshLibraryTask.cs)）。**觸發要用 `GET /ScheduledTasks` 回的 `Id`，不是 `Key`**；`Id` 不跨安裝相同（實測那台 `MergeMoviesTask=fd957c84b0cfc2380becf2893e4b76fc`、`MergeEpisodesTask=dcaf151dd1af25aefe775c58e214477e`），一律現讀。本系統只支援 12 以上、不再安裝它（[ADR-0002](../decisions/0002-jellyfin-12-minimum-pinned-image.md)、§20.9）。
 
 **Jellyfin 精靈序列實測**（2026-09-07，票 06；`jellyfin/jellyfin:10.11.11`，Berth adapter 跑完 plan §9.4 全序列，fixture 在 `tests/fixtures/http/jellyfin/`；[細節](setup-api-facts.md#jellyfin-精靈序列實測)）
 
@@ -156,7 +156,7 @@
 **Jackett**（[repo](https://github.com/Jackett/Jackett)；[細節](setup-api-facts.md#jackett)）
 
 - API key 在 `ServerConfig.json` 的 `APIKey`；聚合 Torznab `/api/v2.0/indexers/all/results/torznab/api?t=search` 有文件（上限 1000 筆、站專屬分類不可用）；`GET/POST /api/v2.0/indexers/{id}/Config` 只是 UI 內部介面、無文件。有 `mikan.yml`、`dmhy.yml`、`nyaasi.yml`、`acgrip.yml`。
-- ~~結論維持原決定：套件預設 Prowlarr，Jackett 以 Torznab 端點接入。~~ **已不採用**（2026-10-06 D3、M4 票 37）：只支援 Prowlarr；以上留作紀錄（[ADR-0001](../adr/0001-indexer-manager-prowlarr-only.md)）。
+- ~~結論維持原決定：套件預設 Prowlarr，Jackett 以 Torznab 端點接入。~~ **已不採用**（2026-10-06 D3、M4 票 37）：只支援 Prowlarr；以上留作紀錄（[ADR-0001](../decisions/0001-indexer-manager-prowlarr-only.md)）。
 
 **compose 套件實測**（2026-09-07，Windows 11 + Docker Desktop 29.6.2，票 03；[細節](setup-api-facts.md#compose-套件實測)）
 
@@ -190,7 +190,7 @@
 - **外掛字幕**：`<stem>.CHT.zh.ass` 在 10.10 顯示 `CHT - Chi - ASS - 外部`、10.11 `CHT - Chinese - ASS - 外部`（繁簡分得出來）；`.default.` 兩版都生效；`zh-Hant`/`zh-Hans` **只有 10.11 認得**，10.10 顯示「未定義」→ 不採用。
 - 深連結 `#!/details?id=…&serverId=…` 兩版都開得到詳細頁。
 - **精靈**：`POST /Startup/User` 之前**必須先 `GET /Startup/User`**（它建立預設使用者），否則回 **500**（`Sequence contains no elements`）。`POST /Library/VirtualFolders` 的 body 是 `AddVirtualFolderDto`，`LibraryOptions` **要包一層**（`{"LibraryOptions": {...}}`），直接送一樣回 204 但整份設定被靜默丟掉。
-- **MergeVersions**：`POST /Packages/Installed/Merge%20Versions?assemblyGuid=…` 不必指定版本（10.10.7 裝到 `10.10.0.5`、10.11.11 裝到 `10.11.0.1`）；下載由 Jellyfin 連 GitHub，遇過 TLS 中斷回 500，要能重試。以上是 M0 對 10.x 的紀錄；本系統只支援 12 以上、不再安裝（[ADR-0002](../adr/0002-jellyfin-12-minimum-pinned-image.md)）。排程任務 `Name` 為 `Merge All Episodes` / `Merge All Movies`，`Category` 為 `Merge Versions`。
+- **MergeVersions**：`POST /Packages/Installed/Merge%20Versions?assemblyGuid=…` 不必指定版本（10.10.7 裝到 `10.10.0.5`、10.11.11 裝到 `10.11.0.1`）；下載由 Jellyfin 連 GitHub，遇過 TLS 中斷回 500，要能重試。以上是 M0 對 10.x 的紀錄；本系統只支援 12 以上、不再安裝（[ADR-0002](../decisions/0002-jellyfin-12-minimum-pinned-image.md)）。排程任務 `Name` 為 `Merge All Episodes` / `Merge All Movies`，`Category` 為 `Merge Versions`。
 - **重啟後不能只等 `/System/Info/Public`**：它在伺服器載入中就回 200，這時管理員 API（如 `/ScheduledTasks`）回 **503「Jellyfin 伺服器載入中」**；要輪詢真正要用的端點回 200 才算完成。
 - **`find_episodes` 陷阱**：10.11 第一次掃描後，已被 provider 認出的 Series，`/Items?parentId=<seriesId>` 與 `/Shows/{id}/Episodes` **都回 0**，再掃一次才正常；10.10、12.0.0 沒有（§20.8）。改用 `parentId=<library>&recursive=true` 再照 `Path` 前綴篩選，四種情況都對。
 
@@ -227,7 +227,7 @@
 
 全文與來源在 [`docs/research/deploy-and-jellyfin-identity.md`](deploy-and-jellyfin-identity.md)。
 
-> **2026-10-09 被取代、2026-10-13 部分恢復**：M4 票 71 把部署改成只用 compose 檔加 `.env`、不附檔案（zip 拿掉，見 §20.18 與 [ADR-0009](../adr/0009-deploy-compose-and-env.md)）；M4 票 97 恢復附件，但只附那兩個純文字檔 `docker-compose.yml`、`example.env`，不附 zip（[ADR-0009](../adr/0009-deploy-compose-and-env.md)）。下面講 `latest/download` 那一條裡的 zip 已不存在，其餘事實照用。
+> **2026-10-09 被取代、2026-10-13 部分恢復**：M4 票 71 把部署改成只用 compose 檔加 `.env`、不附檔案（zip 拿掉，見 §20.18 與 [ADR-0009](../decisions/0009-deploy-compose-and-env.md)）；M4 票 97 恢復附件，但只附那兩個純文字檔 `docker-compose.yml`、`example.env`，不附 zip（[ADR-0009](../decisions/0009-deploy-compose-and-env.md)）。下面講 `latest/download` 那一條裡的 zip 已不存在，其餘事實照用。
 
 - **開頭是 `.` 的附件名會被 GitHub 改掉**（2026-10-13 查證，M4 票 97）：REST API〈Upload a release asset〉——「GitHub renames asset filenames that have special characters, non-alphanumeric characters, and leading or trailing periods」，改成什麼沒有寫（[docs.github.com](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset)）；同名附件再傳是 422，要先刪（`gh release upload --clobber`）。所以 `deploy/.env.example` 照 Immich 以 `example.env` 上傳，release workflow 先把兩個檔 `cp` 成要的名字再傳。
 - **`https://github.com/<owner>/<repo>/releases/latest/download/<附件名>` 直接下載最新版本的同名附件**（[Linking to releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)）；每一版都要有同名附件，README 才能寫死連結。Immich 的安裝步驟就是這樣拿 compose 與 `example.env`（[docs.immich.app](https://docs.immich.app/install/docker-compose)）。
@@ -236,7 +236,7 @@
 
 ### 20.18 preseed 腳本內嵌進 compose：`configs.content` 加 `mode`（2026-10-09 查證＋實測，M4 票 70）
 
-全文、實測表與來源在 [`docs/research/deploy-and-jellyfin-identity.md`](deploy-and-jellyfin-identity.md)。部署要只剩 compose 檔加 `.env`（使用者 2026-10-09 拍板，推翻 [ADR-0009](../adr/0009-deploy-compose-and-env.md) 記的前一版決定），qBittorrent 的白名單腳本因此內嵌進 compose，不再是旁邊的 `preseed/` 目錄。
+全文、實測表與來源在 [`docs/research/deploy-and-jellyfin-identity.md`](deploy-and-jellyfin-identity.md)。部署要只剩 compose 檔加 `.env`（使用者 2026-10-09 拍板，推翻 [ADR-0009](../decisions/0009-deploy-compose-and-env.md) 記的前一版決定），qBittorrent 的白名單腳本因此內嵌進 compose，不再是旁邊的 `preseed/` 目錄。
 
 - **Docker 文件**：頂層 `configs` 的 `content` 從 Compose 2.23.1 起支援，內容會做變數展開（[configs](https://docs.docker.com/reference/compose-file/configs/)、[v2.23.1](https://github.com/docker/compose/releases/tag/v2.23.1)）；預設權限 0444，服務 `configs` 長語法的 `mode` 可覆寫（[services#configs](https://docs.docker.com/reference/compose-file/services/#configs)）。
 - **`mode` 是成敗關鍵**：linuxserver 的 init 只執行 `-x` 的檔（`/etc/s6-overlay/s6-rc.d/init-custom-files/run` 對 `/custom-cont-init.d/*` 做 `[[ -x ]]`），0444 的預設一定不會跑，log 只有 `10-berth.sh: is not an executable file`，qBittorrent 照常起來但沒有白名單，Berth 進不去。漏掉 `mode` 不會報錯。

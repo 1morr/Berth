@@ -1,4 +1,4 @@
-"""一個媒體庫的「待審 / 對不到」（M2 票 14，`.scratch/m2/review-shape.md`「媒體庫的子集」）。
+"""一個媒體庫的「待審 / 對不到」（M2 票 14，`docs/specs/m2/review-shape.md`「媒體庫的子集」）。
 
 媒體庫頁的那兩個篩選是 Review Queue 的子集：`plan` 與 `unmatched` 兩類、Job 的 Route 指向那個
 Jellyfin 媒體庫的。**列與 `/review` 是同一份**（同一支查詢、同一個形狀），所以起點照

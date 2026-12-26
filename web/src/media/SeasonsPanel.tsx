@@ -11,7 +11,7 @@ import { missingOf } from './missing'
 import { SeasonList } from './SeasonList'
 
 /**
- * 季集與入庫（Berth 的季表，Media 詳情區塊序列的第 3 塊，`.scratch/m1.5/media-detail-shape.md` §3）。
+ * 季集與入庫（Berth 的季表，Media 詳情區塊序列的第 3 塊，`docs/specs/m1.5/media-detail-shape.md` §3）。
  *
  * 它回答的是「TMDB 上有幾季幾集、磁碟上有哪幾集」——與上面的觀看區各說一件事，不合併
  * （合併要以季集號對齊兩個來源，Jellyfin 認錯編號時整列對歪）。

@@ -2,7 +2,7 @@ import type { LibraryChoice } from '../api/setup'
 import { pathUnder, slugOf } from './libraryRules'
 
 /**
- * 既有 Jellyfin 頁 3 的「新建一個媒體庫」那一列（M4 票 64，`.scratch/m4/existing-new-library-shape.md`）。
+ * 既有 Jellyfin 頁 3 的「新建一個媒體庫」那一列（M4 票 64，`docs/specs/m4/existing-new-library-shape.md`）。
  *
  * 規則與後端 `services.jellyfin.check_new_libraries` 是同一組；後端那一份是閘門，這一份讓畫面在按之前
  * 就說得出哪裡撞了。前端多擋一種：同名的。後端把同名當成「已經建好了」略過（重按不長出「電影2」），

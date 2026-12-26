@@ -688,7 +688,7 @@ async def test_a_show_past_its_first_season_opens_the_latest_season(
 
 
 class TestRememberedNames:
-    """名字的開關以種類為單位全域記住（M4 票 84，`.scratch/m4/search-choose-shape.md`）。"""
+    """名字的開關以種類為單位全域記住（M4 票 84，`docs/specs/m4/search-choose-shape.md`）。"""
 
     @pytest.mark.asyncio
     async def test_a_kind_turned_on_for_one_work_is_on_for_the_next(
@@ -1456,7 +1456,8 @@ class TestAmpersand:
 
 
 class TestVerdicts:
-    """每一筆歸到一類、說得出證據，每一類都送（M4 票 83，`.scratch/m4/search-filter-shape.md`）。"""
+    """每一筆歸到一類、說得出證據，每一類都送（M4 票 83，
+    `docs/specs/m4/search-filter-shape.md`）。"""
 
     @pytest.mark.asyncio
     async def test_a_movie_search_sorts_every_release_into_its_verdict(

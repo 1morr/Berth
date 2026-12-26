@@ -4,7 +4,7 @@ import type { RssSeries } from '../api/rss'
 import { displayRound } from '../i18n/displayRound'
 
 /**
- * RSS 頁以作品呈現 Series（M4 票 13，`.scratch/m4/rss-series-shape.md`）：作品一塊、字幕組一列；完結的
+ * RSS 頁以作品呈現 Series（M4 票 13，`docs/specs/m4/rss-series-shape.md`）：作品一塊、字幕組一列；完結的
  * （`finished`，後端照現況算）另成一份，收進預設收起的「已完結」。
  */
 export interface WorkGroup {

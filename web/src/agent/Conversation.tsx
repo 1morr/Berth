@@ -726,7 +726,7 @@ function Message({
 }
 
 /**
- * 防護停下的說明（M5 票 22，`.scratch/m5/side-panel-shape.md`〈面板結構〉）：Berth 說的，不是助理的話。
+ * 防護停下的說明（M5 票 22，`docs/specs/m5/side-panel-shape.md`〈面板結構〉）：Berth 說的，不是助理的話。
  * `assigned` 不是 `blocked`：這一輪已經結束，要人決定換個問法、再問，或按一次「繼續」。
  */
 function StopNote({

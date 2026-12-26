@@ -92,7 +92,7 @@ FACTORY_NAMES: dict[NameKind, bool] = {
 
 
 class SearchSettings(SettingsGroup):
-    """作品搜尋面板記住的名字種類（M4 票 84，`.scratch/m4/search-choose-shape.md`）。
+    """作品搜尋面板記住的名字種類（M4 票 84，`docs/specs/m4/search-choose-shape.md`）。
 
     **全域、在伺服器上**：換裝置、換一部作品都一樣，在一部作品開了中文名之後每一部都預設開著。
     別名（`NameKind.ALIAS`）不在這裡——快照的別名沒有語言，記住「別名」等於下一部作品三十幾個全開。

@@ -105,7 +105,7 @@ export function jobsQueryOptions(filter: JobFilter, page: number) {
   })
 }
 
-/** 作品頁「下載」段的兩組（M4 票 12，`.scratch/m4/media-downloads-shape.md`）：還沒了結的是預設。 */
+/** 作品頁「下載」段的兩組（M4 票 12，`docs/specs/m4/media-downloads-shape.md`）：還沒了結的是預設。 */
 export type MediaJobFilter = Extract<JobFilter, 'open' | 'all'>
 
 /**

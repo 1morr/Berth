@@ -118,7 +118,7 @@ class JobTrigger(StrEnum):
 
 
 class JobFilter(StrEnum):
-    """下載列表的篩選（M4 票 04，`.scratch/m4/jobs-paging-shape.md`；`open` 是票 12 作品頁的）。
+    """下載列表的篩選（M4 票 04，`docs/specs/m4/jobs-paging-shape.md`；`open` 是票 12 作品頁的）。
 
     分組不改排序（最新在前）；每一組各是哪幾個狀態在 `services/jobs.py`。
     """
@@ -131,7 +131,7 @@ class JobFilter(StrEnum):
     #: 包括移走的那兩種（`removed`、`client_removed`），它們只在這裡。
     ALL = "all"
     #: 還沒了結：在路上的，加上已入庫而 audit 還掛著的（還在等人看一眼）。作品頁的「下載」段
-    #: 預設看這一組（M4 票 12，`.scratch/m4/media-downloads-shape.md`）；`/jobs` 的篩選列沒有它。
+    #: 預設看這一組（M4 票 12，`docs/specs/m4/media-downloads-shape.md`）；`/jobs` 的篩選列沒有它。
     OPEN = "open"
 
 
@@ -624,7 +624,7 @@ class LedgerStatus(StrEnum):
 
 
 class InventoryStatus(StrEnum):
-    """媒體庫牆上一格的狀態（票 13、`.scratch/m1/library-shape.md` §5）。
+    """媒體庫牆上一格的狀態（票 13、`docs/specs/m1/library-shape.md` §5）。
 
     **宣告順序就是優先序**：一部作品常常同時是好幾件事（第一季入庫了、第二季在下載、
     有一包停在待審），而一格只說一件——需要人的那一件排前面。
@@ -797,7 +797,7 @@ class IndexerProblem(StrEnum):
 
 
 class NameKind(StrEnum):
-    """作品搜尋用的一個名字是哪一種（M4 票 84，`.scratch/m4/search-choose-shape.md`）。
+    """作品搜尋用的一個名字是哪一種（M4 票 84，`docs/specs/m4/search-choose-shape.md`）。
 
     搜尋面板上一顆名字 chip 帶它當標記；開關**以種類為單位全域記住**（`SearchSettings`），所以在一部
     作品開了中文名，下一部打開時中文名也開著。別名不記：快照裡的別名沒有語言，記住「別名」等於下一部
@@ -817,7 +817,7 @@ class NameKind(StrEnum):
 
 
 class SearchVerdict(StrEnum):
-    """作品搜尋的一筆歸到哪一類（M4 票 83，`.scratch/m4/search-filter-shape.md`）。
+    """作品搜尋的一筆歸到哪一類（M4 票 83，`docs/specs/m4/search-filter-shape.md`）。
 
     照 Sonarr 互動搜尋的慣例：被拒的照樣列出、每一筆說得出理由，使用者自己決定抓不抓。一筆只歸
     一類：判斷是排了先後的粗篩（`services/search.py` 的 `_judge`），第一條命中的就是那一筆的歸類——
@@ -1683,7 +1683,7 @@ class RssRefusal(StrEnum):
     """`/rss` 的一個命令在做出任何改變之前就停下來了（`services/rss.py`、M3 票 08）。
 
     綁定之後的送單被拒**不在這裡**：綁定本身成立，那幾筆 Feed Item 留在 `matched` 帶著原文，
-    下一輪輪詢再送（`.scratch/m3/rss-shape.md` §3）。
+    下一輪輪詢再送（`docs/specs/m3/rss-shape.md` §3）。
     """
 
     #: 沒有這個 id 的 Feed。多半是另一個分頁先刪了。
@@ -2107,7 +2107,7 @@ class ScheduleStatus(StrEnum):
 
 
 class KeepingUpSection(StrEnum):
-    """追更頁的一段（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）。
+    """追更頁的一段（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）。
 
     **宣告順序就是頁上的順序**。
     """

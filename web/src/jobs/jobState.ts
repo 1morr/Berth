@@ -3,7 +3,7 @@ import type { Signal } from '../components/signal'
 import { displayRound } from '../i18n/displayRound'
 
 /**
- * Job 狀態的讀法（`.scratch/m1/jobs-shape.md` §7）。
+ * Job 狀態的讀法（`docs/specs/m1/jobs-shape.md` §7）。
  *
  * 純函式、沒有 JSX：列上的色塊、就地展開區與 `aria-live` 的宣告說的是同一件事，
  * 而同一件事在三個元件裡各算一次遲早會分岔。

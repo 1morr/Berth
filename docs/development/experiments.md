@@ -70,7 +70,7 @@ uv run --env-file .env python scripts/experiments/air_date_lag.py    # 同上；
 ```
 
 第一批「證據夠強」的規則（M4 票 11）：語料那一段離線；`--online` 另跑 split-cour 模擬與上面那一套真的 RSS fixture
-（重用 `air_date_lag.py` 認作品的那一段，所以要同一把憑證）。結果記在 `.scratch/m4/issues/11-first-batch-skip-when-sure.md`：
+（重用 `air_date_lag.py` 認作品的那一段，所以要同一把憑證）。結果記在 `docs/tickets/105-m4-11-first-batch-skip-when-sure.md`：
 
 ```bash
 uv run python scripts/experiments/first_batch_rule.py                                  # 只跑語料，不連網
@@ -79,7 +79,7 @@ uv run --env-file .env python scripts/experiments/first_batch_rule.py --online  
 
 守衛「發佈時下一集已經播了就不擔保」套到照字面的列上的代價（M5.5 票 05 量；票 05b 只採用在累計編號上，所以
 累計編號那一行應是 0）：包住上面那一支，同樣三段，數守衛會多擋幾筆。結果記在
-`.scratch/m5.5/issues/05-first-batch-cumulative.md` 與 `05b-cumulative-next-aired-guard.md`：
+`docs/tickets/291-m5-5-05-first-batch-cumulative.md` 與 `05b-cumulative-next-aired-guard.md`：
 
 ```bash
 uv run --env-file .env python scripts/experiments/next_aired_guard.py --online          # 不加 --online 只跑語料
@@ -102,9 +102,9 @@ uv run --env-file .env python scripts/experiments/schedule_mapping.py --week 202
 ```
 
 前端 e2e `rss-subscribe` 的第一輪預覽為什麼慢（M4 票 13b）：起一台 `rss` 情境的演練 server，打那條 spec 同一串 API、
-逐步計時；不連網。結果記在 `.scratch/m4/issues/13b-rss-subscribe-e2e-preview.md`。預覽裡的「重複」為什麼時有時無
+逐步計時；不連網。結果記在 `docs/tickets/108-m4-13b-rss-subscribe-e2e-preview.md`。預覽裡的「重複」為什麼時有時無
 （M4 票 121b）用 `--watch`：建好 feed 之後反覆讀預覽與 `/jobs`，各狀態筆數、重複的理由或入庫集數一變就印一行，
-結果記在 `.scratch/m4/issues/121b-rss-subscribe-duplicate-count.md`：
+結果記在 `docs/tickets/222-m4-121b-rss-subscribe-duplicate-count.md`：
 
 ```bash
 uv run python scripts/experiments/rss_subscribe_timing.py                 # 訂閱 Mikan 之後馬上建 acg.rip 搜尋 feed
@@ -115,7 +115,7 @@ uv run python scripts/experiments/rss_subscribe_timing.py --watch 15      # 之�
 
 每日巡檢一輪佔用事件迴圈多久（M4 票 129；票 130 加上帳本、作品快照與 Feed，量 RSS 那三項）：暫時的資料庫上灌
 一份資料、跑 `sweep_once` 三輪，另一個 coroutine 每 1 ms 醒一次記下晚了多少。不連網；結果記在
-`.scratch/m4/issues/129-daily-patrol.md` 與 `130-rss-patrol.md`。第 1 輪多出的 ~400 ms 是行程裡第一次解析發佈名：
+`docs/tickets/230-m4-129-daily-patrol.md` 與 `130-rss-patrol.md`。第 1 輪多出的 ~400 ms 是行程裡第一次解析發佈名：
 
 ```bash
 uv run python scripts/experiments/sweep_loop_lag.py                                  # 400 個 Series × 12 筆 Job

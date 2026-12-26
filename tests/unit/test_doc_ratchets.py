@@ -3,7 +3,7 @@
 - 程式碼裡引用 brief / plan 章節號（`plan §3.2`、`brief §20`）的行數。引用了，節就不能
   重排（docs-diet 因此不能動編號）。新程式碼引 ADR 編號或直接寫出理由。
 - `docs/design-brief.md`、`docs/plan.md` 裡寫了票號（`票 12`）的行數。票號是歷史，
-  留在票、`docs/progress.md` 與 `docs/archive/`。
+  留在票與 `docs/archive/`。
 
 上限是現況；減少後把常數跟著調低，不調高。只數 git 追蹤的檔，Markdown、`docs/`、
 `.scratch/` 與本檔不算程式碼。
@@ -77,5 +77,5 @@ class TestTheCountsThemselves:
     def test_docs_and_markdown_are_not_code(self) -> None:
         assert is_code("berth/services/jobs.py")
         assert is_code("web/src/api/schemas.ts")
-        for path in ("docs/plan.md", "berth/README.md", ".scratch/m6/spec.md", NOT_CODE[-1]):
+        for path in ("docs/plan.md", "berth/README.md", "docs/specs/m6/spec.md", NOT_CODE[-1]):
             assert not is_code(path)

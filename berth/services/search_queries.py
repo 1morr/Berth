@@ -1,4 +1,4 @@
-"""作品搜尋要拿哪幾個字去問（plan §8.4、M4 票 84，`.scratch/m4/search-choose-shape.md`）。
+"""作品搜尋要拿哪幾個字去問（plan §8.4、M4 票 84，`docs/specs/m4/search-choose-shape.md`）。
 
 純函式：輸入是快照（與缺集時季表那一份 `SeasonView`）加上使用者開了哪些名字與季，
 輸出是查詢。`GET /search/queries` 的預覽與真的送出去的那幾個查詢都走這裡

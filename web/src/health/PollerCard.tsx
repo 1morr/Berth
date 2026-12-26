@@ -8,7 +8,7 @@ import { Timestamp } from '../components/Timestamp'
 import { shortHash } from '../jobs/jobState'
 
 /**
- * 健康頁的「下載迴圈」區塊（`.scratch/m1/live-jobs-shape.md` §3、票 10）。
+ * 健康頁的「下載迴圈」區塊（`docs/specs/m1/live-jobs-shape.md` §3、票 10）。
  *
  * 它回答的是四項服務檢查回答不了的一件事：**三個服務都綠著，而下載列表整片停住**。
  * `qbit_poller` 連不上 qBittorrent 時沒有任何一項會變紅——健康檢查五分鐘才問一次，

@@ -15,7 +15,7 @@ const NAME_PROBLEM = {
 
 /**
  * 既有 Jellyfin 頁 3 勾選表最後一張：「在這台 Jellyfin 新建一個媒體庫」（M4 票 64，
- * `.scratch/m4/existing-new-library-shape.md`）。預設不勾；勾了才展開類型、名稱與資料夾。
+ * `docs/specs/m4/existing-new-library-shape.md`）。預設不勾；勾了才展開類型、名稱與資料夾。
  *
  * 資料夾只顯示不給改：`<library root>/<slug>`，與「加入 Berth 路徑」同一個算法，寫入目標就是它。
  * 那個媒體庫伺服器上所有人都看得到，所以勾了才建，勾的時候就說。

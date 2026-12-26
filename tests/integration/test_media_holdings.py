@@ -1,6 +1,6 @@
 """Media 詳情的最後一塊：各集入庫狀態、檔案清單、多版本並存。
 
-票 13、`.scratch/m1/library-shape.md` §5。
+票 13、`docs/specs/m1/library-shape.md` §5。
 
 詳情頁回答的是**一部作品**的事，所以這裡跨 Route：同一部劇集可能一季進 TV、一季進 Anime。
 資料列直接擺進去，理由與 `test_inventory.py` 相同；那一份的安排在這裡照用。

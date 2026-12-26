@@ -1,5 +1,5 @@
 """時間表的命令（M5.5 票 09；spec〈範圍〉「時間表」、brief §20.3、
-`.scratch/m5.5/schedule-shape.md`）。
+`docs/specs/m5.5/schedule-shape.md`）。
 
 驗四件事：**放進哪一天、第幾集**（TMDB 每部的上一集與下一集，discover 本身沒有）、
 **快取**（同一週再打開不打 TMDB）、**狀態每次照資料庫算**（訂閱完下一次就變，不等快取過期），

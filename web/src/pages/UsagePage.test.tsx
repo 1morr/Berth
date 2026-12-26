@@ -7,7 +7,7 @@ import { HEALTHY, stubApi, type StubRoutes } from '../test/fetch'
 import { renderApp } from '../test/render'
 
 /**
- * AI 用量頁（M5 票 21，`.scratch/m5/usage-and-run-shape.md`）：不知道的不當 0、花費只提醒、
+ * AI 用量頁（M5 票 21，`docs/specs/m5/usage-and-run-shape.md`）：不知道的不當 0、花費只提醒、
  * 每一輪連到步驟頁。只有管理員進得來由 `router.test.tsx` 守著。
  */
 

@@ -26,7 +26,7 @@ const INLINE_LINK =
   'text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink'
 
 /**
- * Job 詳情 `/jobs/:hash`（brief §13、M2 票 12、`.scratch/m2/job-detail-shape.md`）。
+ * Job 詳情 `/jobs/:hash`（brief §13、M2 票 12、`docs/specs/m2/job-detail-shape.md`）。
  *
  * **另建一頁而不是展開區**（plan §11.3 決定 1）：刪除範圍是要二次確認的破壞性動作，確認區展開時
  * 畫面上方要是這一筆的名字，而不是清單裡擠進來的另一列。由上到下是「這是哪一筆 → 能對它做什麼 →

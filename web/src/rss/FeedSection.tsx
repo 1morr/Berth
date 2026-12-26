@@ -48,7 +48,7 @@ import { rssProblem } from './rssProblem'
 import { SectionHeading } from '../components/SectionHeading'
 
 /**
- * Feed 段（`.scratch/m3/rss-shape.md` §2 第 2 段）：新增表單與每一個 Feed。
+ * Feed 段（`docs/specs/m3/rss-shape.md` §2 第 2 段）：新增表單與每一個 Feed。
  *
  * 輪詢間隔在新增表單上選、在每一列就地改（M4 票 109，固定檔位、預設 15 分鐘）；改名與停用沒有消費者
  * 就不做（shape §6）。每一列有這個 Feed 那一層的排除條件（票 10）。

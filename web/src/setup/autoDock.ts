@@ -2,7 +2,7 @@ import type { JellyfinSetup, LibraryDraft, RouteSetup } from '../api/setup'
 import { checking } from '../components/routeChecks'
 
 /**
- * 頁 3 套件內進頁就自動建立並檢查嗎（M4 票 43，brief §19 D7，`.scratch/m4/route-auto-run-shape.md`）。
+ * 頁 3 套件內進頁就自動建立並檢查嗎（M4 票 43，brief §19 D7，`docs/specs/m4/route-auto-run-shape.md`）。
  *
  * **只在什麼都還沒做時**：清單是預設那三列、一個都還沒建、一條 Route 都沒有、建媒體庫那一步從沒跑過、
  * 版本夠新。跑過一次（哪怕紅了）之後一律回到按鍵：重新整理、回到這一頁都不再自動寫入。既有 Jellyfin

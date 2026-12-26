@@ -33,7 +33,7 @@ import {
 } from './seriesByWork'
 
 /**
- * 綁好的 RSS Series，以作品呈現（M4 票 13，`.scratch/m4/rss-series-shape.md`）：作品一塊、字幕組一列；
+ * 綁好的 RSS Series，以作品呈現（M4 票 13，`docs/specs/m4/rss-series-shape.md`）：作品一塊、字幕組一列；
  * 完結的收在段尾預設收起的「已完結」（紀錄照舊，新的一筆出現時後端說它沒完結，它就回到上面）。
  *
  * 一列說得出這個字幕組下了什麼（已入庫 / 下載中 / 排除）與最近發佈的是哪一集；展開看它的每一筆 Item。

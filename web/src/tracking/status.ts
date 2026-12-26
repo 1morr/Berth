@@ -4,7 +4,7 @@ import type { LateEpisode, TrackedWork } from '../api/keepingUp'
 import { formatCoverage } from '../components/episodes'
 
 /**
- * 狀態那一格的字（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）。結論是後端算好的（`domain.WhyNot`），
+ * 狀態那一格的字（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）。結論是後端算好的（`domain.WhyNot`），
  * 這裡只決定怎麼念：**下載停滯要說出來**——`WhyNot` 把它併進「下載中」，結論是下載中而有一集停滯時就只說
  * 「下載停滯」；結論是別的（更要人看的）時兩個都說。沒有 TMDB 快照時沒有結論。
  */

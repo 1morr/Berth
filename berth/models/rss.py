@@ -3,7 +3,7 @@
 三張表的關係是 **Feed 長出 Item、Item 長出（或找到）Series**，而 Series 不屬於任何一個 Feed：
 它是「一部作品 × 一個來源」（Mikan 的番組 × 字幕組），同一個組合出現在兩個 Feed 裡是同一個
 Series。所以刪 Feed 連它的 Item 一起刪（`CASCADE`），Series 與它的綁定留著
-（`.scratch/m3/rss-shape.md` §4）。
+（`docs/specs/m3/rss-shape.md` §4）。
 
 欄位只建用得到的（M3 票 08 起）：排除條件（`exclude_json`）與跳過理由（`skip_json`）在票 10；
 第一輪預覽（`primed_at`）與大小（`size`）在票 11；補舊集（`backfilled_at`）在票 12；第一批確認

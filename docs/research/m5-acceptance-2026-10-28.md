@@ -1,6 +1,6 @@
 # M5 驗收：真模型情境（2026-10-28）
 
-票：[`.scratch/m5/issues/23-m5-acceptance.md`](../../.scratch/m5/issues/23-m5-acceptance.md)（真模型的那一半）。
+票：[`docs/tickets/260-m5-23-m5-acceptance.md`](../../docs/tickets/260-m5-23-m5-acceptance.md)（真模型的那一半）。
 對照：[M5 prototype](m5-prototype-2026-10-27.md)〈結果：真模型〉的第三輪。
 這次打的是**產品**（`/agent/chat` 與 Proposal API），不是 prototype 的 Starlette 行程。
 驅動：`scripts/experiments/m5_acceptance_scenarios.py`；演練情境：`scripts/fake_setup_server.py --scenario agent-live`。
@@ -200,7 +200,7 @@ plan §11.6〈驗收〉的真模型那一條「情境 1、2、3 走完；Re:Zero
 
 ## 票 23b：兩條電視 Route、作品沒有預設，卡片上選 Route
 
-票：[`.scratch/m5/issues/23b-flag-seasons-and-ask-route.md`](../../.scratch/m5/issues/23b-flag-seasons-and-ask-route.md)。上面新發現第 3 點是起因：anthropic 在兩條電視 Route、作品沒有 `default_route_id` 時不問就選了 Anime。使用者決定多條可用就一律要人選，**由程式強制、做在確認卡上**：提出時把那一列的可選清單存進 Proposal（`preview.routes`），`decide` 只收清單裡的，沒選是 422 `route_required`；skill 第 8 步（與 `missing-episodes`、`new-season-picks` 的同一步）改成「不要在對話裡問，卡片會讓使用者選」。
+票：[`docs/tickets/261-m5-23b-flag-seasons-and-ask-route.md`](../../docs/tickets/261-m5-23b-flag-seasons-and-ask-route.md)。上面新發現第 3 點是起因：anthropic 在兩條電視 Route、作品沒有 `default_route_id` 時不問就選了 Anime。使用者決定多條可用就一律要人選，**由程式強制、做在確認卡上**：提出時把那一列的可選清單存進 Proposal（`preview.routes`），`decide` 只收清單裡的，沒選是 422 `route_required`；skill 第 8 步（與 `missing-episodes`、`new-season-picks` 的同一步）改成「不要在對話裡問，卡片會讓使用者選」。
 
 - **情境 S7**：「我想看《宝石の国》（Land of the Lustrous），幫我找來源下載，字幕組照你推薦的挑，直接出卡給我確認。」句子裡**不提 Route**。`agent-live` 有 TV、Anime 兩條電視 Route，每種接口一台全新的 Berth（作品沒送過單）。驅動按卡時，要人選的列照 `ANSWER` 選 Anime（`PICKED_ROUTES`）並寫進逐字稿。
 - **時間**：2026-10-28，模型與端點同上（DeepSeek `deepseek-flash`，兩種接口）。
@@ -218,7 +218,7 @@ plan §11.6〈驗收〉的真模型那一條「情境 1、2、3 走完；Re:Zero
 
 ## 票 23d：拿掉 Fribb 之後，Re:Zero 到出卡的每輪用量
 
-票：[`.scratch/m5/issues/23d-drop-fribb-and-franchise-walk.md`](../../.scratch/m5/issues/23d-drop-fribb-and-franchise-walk.md)。協調者要在發版前確認兩件事：長系列找種子那一輪不撞每輪 400K input 的上限；審查後收窄的 skill 那句（「TMDB 把這一段的某集放進特別篇」）仍讓無職轉生第二季整季標記。
+票：[`docs/tickets/263-m5-23d-drop-fribb-and-franchise-walk.md`](../../docs/tickets/263-m5-23d-drop-fribb-and-franchise-walk.md)。協調者要在發版前確認兩件事：長系列找種子那一輪不撞每輪 400K input 的上限；審查後收窄的 skill 那句（「TMDB 把這一段的某集放進特別篇」）仍讓無職轉生第二季整季標記。
 
 - **驅動**：`scripts/experiments/agent_sources_ab.py`（演練情境 `agent-live`，就是現在的產品），Re:Zero 只用 Anthropic 接口（伺服器端 `web_search`）跑到確認卡出現（不按），無職轉生兩種接口只到清單。每一輪的數字取自 `/api/agent/runs/{id}` 的每次呼叫（`per_turn`，這次加進驅動）。
 - **模型**：DeepSeek `deepseek-flash`，2026-10-28 UTC 08–10 時（尖峰）。

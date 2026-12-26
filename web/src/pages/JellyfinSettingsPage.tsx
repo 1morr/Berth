@@ -28,7 +28,7 @@ import { JellyfinSignIn } from '../setup/JellyfinExisting'
  * 同一批元件與命令），以及對外網址（票 13）。
  *
  * 套件內 Jellyfin 的媒體庫清單（06f）不在這裡：建好的媒體庫改名刪除在 Jellyfin，
- * Route 在媒體庫路徑那一頁（`.scratch/m3/settings-shape.md` 的「不做」）。
+ * Route 在媒體庫路徑那一頁（`docs/specs/m3/settings-shape.md` 的「不做」）。
  */
 export function JellyfinSettingsPage() {
   const { t } = useTranslation()

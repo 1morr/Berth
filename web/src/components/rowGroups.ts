@@ -2,7 +2,7 @@
 export type RowGroup<T> = { key: string; rows: T[]; held: boolean }
 
 /**
- * 依決定分組（檔案與版本、下載列的計劃，`.scratch/m1.5/long-lists-shape.md`）。
+ * 依決定分組（檔案與版本、下載列的計劃，`docs/specs/m1.5/long-lists-shape.md`）。
  *
  * 組照第一次出現的順序、組裡照原本的順序；**有一列需要人的組排到最前面**（The Needs-You Floats Up Rule）——
  * 收起來的一整份清單，第一眼看到的要是等你的那幾組。

@@ -11,7 +11,7 @@ import { ExistingForm, Fix } from '../setup/ServiceChoice'
 import { STATE_LABEL, reasonLabel, signalOf, testTarget } from '../setup/signals'
 
 /**
- * 設定頁的 Jellyfin 連線（M4 票 78，`.scratch/m4/settings-cleanup-shape.md`）：一張唯讀的摘要，不是精靈的
+ * 設定頁的 Jellyfin 連線（M4 票 78，`docs/specs/m4/settings-cleanup-shape.md`）：一張唯讀的摘要，不是精靈的
  * 二選一。擁有者成立之後來源換不了（擁有者與每個人的登入都是那一台上的帳號，M4 票 18），所以不畫一組
  * 選不了的卡片，只說現在接的是哪一台、還好嗎。
  *

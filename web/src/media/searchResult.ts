@@ -2,7 +2,7 @@ import type { SearchResult } from '../api/search'
 import { episodeCode, seasonCode } from '../components/episodes'
 
 /**
- * 結果表那幾格的讀法（`.scratch/m1/search-results-shape.md` §6）。
+ * 結果表那幾格的讀法（`docs/specs/m1/search-results-shape.md` §6）。
  *
  * 純函式、沒有 JSX：三個地方（桌機表格、窄版堆疊列、`aria-live` 的宣告）要說同一件事，
  * 而同一件事在三個元件裡各算一次遲早會分岔。

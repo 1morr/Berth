@@ -5,7 +5,7 @@ import type { SetupStep } from '../api/schemas'
 import type { InterfaceLogin } from '../api/setup'
 
 /**
- * 套件內 qBittorrent / Prowlarr 自己的介面登入（M4 票 07，`.scratch/m4/service-logins-shape.md`）。
+ * 套件內 qBittorrent / Prowlarr 自己的介面登入（M4 票 07，`docs/specs/m4/service-logins-shape.md`）。
  *
  * **「沿用 Jellyfin 帳密」**（M4 票 15，brief §16.3）：帳號是擁有者、密碼打一次，後端先向 Jellyfin
  * 驗過才寫。不勾是票 07 的三格：設一組新登入就是建立，所以密碼打兩次；兩格都必填。頁 1 帶過來的那一組

@@ -20,7 +20,7 @@ import { AIRING, WAITING } from './nav/sections'
  * 每一頁自己決定內文那一欄有多寬。
  *
  * 側面板（M5 票 12）在桌面是右邊的一欄，頁面讓位；窄版蓋滿整個視窗，底下這一頁 `inert`
- * （`.scratch/m5/side-panel-shape.md`）。
+ * （`docs/specs/m5/side-panel-shape.md`）。
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const { open } = usePanel()
@@ -98,7 +98,7 @@ function NavLink({ to, children }: { to: '/' | '/library' | '/jobs'; children: R
 }
 
 /**
- * 主導覽（M5.5 票 07，`.scratch/m5.5/navigation-shape.md`）：探索、新番、媒體庫、下載、待處理。
+ * 主導覽（M5.5 票 07，`docs/specs/m5.5/navigation-shape.md`）：探索、新番、媒體庫、下載、待處理。
  *
  * 新番連時間表、每個人都有（M5.5 票 09）；件數（待綁定）與待處理只有 admin（後端同時回 403）。件數各歸
  * 各頁：待處理是審核加 Issue、新番是待綁定，加起來就是 Discord「有 N 件等你處理」的 N。

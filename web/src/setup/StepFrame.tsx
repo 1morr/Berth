@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
 /**
- * 精靈每一步的版面：工作面與剖面（`.scratch/m0/wizard-shape.md` §6）。
+ * 精靈每一步的版面：工作面與剖面（`docs/specs/m0/wizard-shape.md` §6）。
  *
  * **DOM 裡工作面在前**（票 06h 的 critique 與 audit）：窄版第一屏是這一步的標題與動作，剖面
  * 接在後面——原本剖面在前，390 寬時標題要捲到 800–1500px 才出現；標題順序也因此是 h2（這一步）

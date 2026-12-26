@@ -9,7 +9,7 @@ import { useSignOut } from '../components/useSignOut'
 import { ACCOUNT_PAGES, inSection } from './sections'
 
 /**
- * 帳號選單（M5.5 票 07，`.scratch/m5.5/navigation-shape.md`）：名字與角色、設定、健康、週報（只有
+ * 帳號選單（M5.5 票 07，`docs/specs/m5.5/navigation-shape.md`）：名字與角色、設定、健康、週報（只有
  * admin）、語言、登出。Berth 的第一個下拉選單。
  *
  * **disclosure，不是 `role="menu"`**（WAI-ARIA APG 的 Disclosure Navigation Menu）：裡面是一般的連結與

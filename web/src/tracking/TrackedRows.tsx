@@ -11,7 +11,7 @@ import { monthDay } from '../schedule/week'
 import { lateSpans, statusWords, stuckJob } from './status'
 
 /**
- * 追更頁一段裡的作品（`.scratch/m5.5/tracking-shape.md`）。**同一份資料畫兩次**：`lg` 以上一張 `<table>`
+ * 追更頁一段裡的作品（`docs/specs/m5.5/tracking-shape.md`）。**同一份資料畫兩次**：`lg` 以上一張 `<table>`
  * （四欄對齊、掃得快），以下每部一塊、欄位上下疊（使用者 2026-11-04 定）。用 `hidden` 切而不是 CSS 把表格疊成
  * 塊：`display: block` 的表格在無障礙樹裡不再是表格，兩邊都要念得對。
  */

@@ -16,7 +16,7 @@ import { TrackedRows } from '../tracking/TrackedRows'
 import { unnotified } from '../tracking/unnotified'
 
 /**
- * 追更 `/schedule/tracking`（M5.5 票 12，`.scratch/m5.5/tracking-shape.md`）：訂閱的作品一部一列，看得出
+ * 追更 `/schedule/tracking`（M5.5 票 12，`docs/specs/m5.5/tracking-shape.md`）：訂閱的作品一部一列，看得出
  * 哪幾部晚了、晚幾天、卡在哪。只有管理員（後端 `ADMIN_PREFIXES` 同時 403）。
  *
  * 三段照後端排好的順序（`KeepingUpSection`）：要你動手、準時、斷更很久；斷更很久預設收起（它們已經不提醒了）。

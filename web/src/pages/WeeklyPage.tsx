@@ -14,7 +14,7 @@ import { ImportedSection } from '../weekly/ImportedSection'
 import { WaitingSection } from '../weekly/WaitingSection'
 
 /**
- * 週報 `/weekly`（最新一週）與 `/weekly/$reportId`（某一週）（M4 票 131，`.scratch/m4/weekly-report-shape.md`）。
+ * 週報 `/weekly`（最新一週）與 `/weekly/$reportId`（某一週）（M4 票 131，`docs/specs/m4/weekly-report-shape.md`）。
  *
  * 模式是讀一份寫好的報告：這一週入庫了什麼、修了什麼、產生當下還欠什麼。**整頁沒有信號色**——
  * 「等你處理」是過去某一刻的快照，不是現在需要你。報告產生之後不再改，所以這一頁沒有任何動作。
