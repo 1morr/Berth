@@ -343,13 +343,20 @@ def pick_route(ask: dict[str, Any] | None) -> int | None:
 
 
 def pick_subgroup(ask: dict[str, Any] | None) -> str | None:
-    """訂閱卡的字幕組：照 `ANSWER` 挑模型推薦的那一個（預選），沒有預選就挑第一個。"""
+    """訂閱卡的字幕組：照 `ANSWER` 挑模型推薦的那一個（預選），沒有預選就挑第一個。
+
+    卡片問是哪一季時（票 324）選開播最晚、有字幕組的那一頁：S1、S6 要的都是最新的一季。
+    """
     if ask is None:
         return None
     keys: list[str] = [str(option["key"]) for option in ask["options"]]
     preselected = ask.get("preselected")
     if isinstance(preselected, str) and preselected in keys:
         return preselected
+    for page in ask.get("bangumi") or []:
+        here = [str(one["key"]) for one in ask["options"] if one["bangumi_id"] == page["id"]]
+        if here:
+            return str(page["preselected"] or here[0])
     return keys[0] if keys else None
 
 
@@ -361,8 +368,13 @@ def subgroups_md(asks: list[dict[str, Any] | None], picks: list[str | None]) -> 
         names = {option["key"]: option["name"] for option in ask["options"]}
         lines.append(
             f"> 🟩 第 {index + 1} 列要選字幕組：{'、'.join(names.values())}；"
-            f"預選 {names.get(ask['preselected'], '無')}；腳本選 {names.get(pick)}"
+            f"預選 {names.get(ask['preselected'], '無')}；腳本選 {names.get(pick)}（{pick}）"
         )
+        if ask.get("bangumi"):
+            pages = "、".join(
+                f"{one['id']} {one['title']}（{one['premiere']}）" for one in ask["bangumi"]
+            )
+            lines.append(f"> 🟩 季：{pages}；卡片先選好的 {ask.get('season') or '無，要人選'}")
     return "\n".join(lines) + "\n"
 
 
@@ -431,6 +443,21 @@ def render(chunks: list[dict[str, Any]]) -> list[str]:
     return out
 
 
+def feeds_md(http: httpx.Client) -> str:
+    """做完之後每條 Feed 送了什麼（票 324）：舊集有沒有送出去，看送出的那幾筆最早是哪天發佈的。"""
+    lines = ["\n## 訂閱送出了什麼\n"]
+    for feed in http.get("/api/rss/feeds").json():
+        rows = http.get(f"/api/rss/feeds/{feed['id']}/preview").json()
+        sent = sorted(
+            (str(row["published_at"])[:10], row["title"])
+            for row in rows
+            if row["status"] == "downloaded"
+        )
+        lines.append(f"- {feed['kind']} {feed['name']}：{len(rows)} 筆，送出 {len(sent)} 筆")
+        lines.extend(f"  - {day} {title}" for day, title in (*sent[:2], *sent[2:][-1:]))
+    return "\n".join(lines) + "\n"
+
+
 def reply_text(chunks: list[dict[str, Any]]) -> str:
     return "".join(c["delta"] for c in chunks if c.get("type") == "text-delta")
 
@@ -451,6 +478,7 @@ def run_one(r: Runner, provider: str, sc: Scenario, cid: str) -> tuple[str, dict
         log.extend(render(chunks))
         runs.extend(run_ids(chunks))
         replies += r.approve_all(cid, chunks, log, runs)
+    log.append(feeds_md(r.http))
     details = [r.run(run_id) for run_id in dict.fromkeys(runs)]
     tools = [tool for run in details for step in run["steps"] for tool in step["tools"]]
     known_cost = [run["cost_usd"] for run in details if run["cost_usd"] is not None]
