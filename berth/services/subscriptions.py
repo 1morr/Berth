@@ -50,13 +50,12 @@ from berth.services.rss import (
     bind_in_round,
     default_name,
     delete_feed,
+    ever_read,
     feed_view_of,
     home_feed,
     kind_of,
-    only_later,
     parse_items,
     poll_feed,
-    prime_after_read,
     remember_names,
     routes_for,
     series_view,
@@ -235,6 +234,7 @@ async def _subscribe(
             url=url,
             kind=FeedKind.MIKAN,
             primed_at=moment,
+            first_round=PrimeMode.ALL,
             last_polled_at=moment,
         )
         set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=True))
@@ -624,7 +624,9 @@ async def _can_subscribe_search(
     字幕組也訂得了（還沒出第一集的），讓人挑的選項是這一次搜到的（`search_subgroups`）。"""
     await target(session, media_id, route_id)
     url = _search_url(kind, term)
-    if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is not None:
+    if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is None:
+        return
+    if await _unfinished(session, url, media_id) is None:
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url)
 
 
@@ -663,7 +665,7 @@ async def subscribe_search(
     Series 直接綁上（`_prebind`）。**當場讀一輪，第一輪也當場選**：第一批（作品頁或卡片上列出的
     發佈名）人看過了，`first_batch` 是他在那裡選的——「下載這些並追之後的」（`all`）或「只追
     之後的」（`later`，沒說就是它），
-    做的事同 RSS 頁第一輪（`prime_after_read`），不必再到 RSS 頁按。這一組的 RSS Series 別的 Feed
+    做的事同 RSS 頁第一輪（`prime_feed`），不必再到 RSS 頁按。這一組的 RSS Series 別的 Feed
     先長出、還在待綁定時一起綁上，它等著的舊集也照這個選擇送或略過。選 `all` 時這一輪
     綁上的 Series 記成第一批已確認（`confirmed`）：人看過的就是要入庫的那幾集；選 `later` 的入庫
     的是之後的集數，照一般規則走第一批。送出的是按下去那一刻 feed 上的，列出的那一份不是上限：
@@ -697,6 +699,26 @@ class KeywordSubscription:
     submitted: int
     #: qBittorrent 沒收下的幾筆。暫時的失敗之後自動再送（`jobs.retry_due`）。
     unsent: int
+    #: `submitted` 裡有幾筆是別的 Feed 剛抓到、不在這次清單上的新一集（票 324）。
+    elsewhere: int = 0
+
+
+#: 這個行程正在訂閱的 Feed：列已經寫下、第一次讀站還沒回來。重啟就空了，所以資料庫裡有、這裡沒有的
+#: 就是中斷過的（`_unfinished`）。
+_subscribing: set[int] = set()
+
+
+async def _unfinished(session: AsyncSession, url: str, media_id: str) -> RssFeed | None:
+    """同一個搜尋、同一部作品，上一次訂到一半就中斷的那一列；沒有是 `None`。
+
+    中斷的樣子：還沒讀到過站上，或還沒選過第一輪（0.5.2 以前先讀才選）。
+    """
+    feed: RssFeed | None = await session.scalar(select(RssFeed).where(RssFeed.url == url))
+    if feed is None or feed.media_id != media_id or feed.id in _subscribing:
+        return None
+    if feed.first_round is not None and await ever_read(session, feed):
+        return None
+    return feed
 
 
 async def _subscribe_search(
@@ -717,14 +739,15 @@ async def _subscribe_search(
     )
     chosen = subgroup.strip()
     url = _search_url(kind, term)
-    feed = RssFeed(
-        name=f"{default_name(url)} · {term.strip()} · {chosen}",
-        url=url,
-        kind=kind,
-        media_id=media_id,
-        user_id=user_id,
-        subgroup=chosen,
-    )
+    feed = await _unfinished(session, url, media_id)
+    if feed is None:
+        feed = RssFeed(url=url, kind=kind, media_id=media_id)
+    feed.name = f"{default_name(url)} · {term.strip()} · {chosen}"
+    feed.user_id = user_id
+    feed.subgroup = chosen
+    # 選了什麼在第一次讀站之前就寫下：中途重啟時背景輪詢照它接完。
+    feed.first_round = first_batch
+    feed.primed_at = now
     # 它只用得到作品那一種（`_route_kinds`）：另一格留空。
     set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=False))
     session.add(feed)
@@ -738,19 +761,14 @@ async def _subscribe_search(
             raise
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url) from exc
     feed_id = feed.id
-    if first_batch is PrimeMode.LATER:
-        only_later.add(feed_id)
+    _subscribing.add(feed_id)
     try:
         polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
     finally:
-        only_later.discard(feed_id)
+        _subscribing.discard(feed_id)
     if polled.failed:
         await delete_feed(session, feed.id)
         raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
-    # 選哪一個在讀之前就知道了：剛讀的那一輪就是「之前」，不必像 `prime_feed` 再讀一次。
-    primed = await prime_after_read(
-        session, factory, feed.id, mode=first_batch, user_id=user_id, now=now
-    )
     if first_batch is PrimeMode.ALL:
         await session.execute(
             update(RssSeries)
@@ -764,8 +782,9 @@ async def _subscribe_search(
     return KeywordSubscription(
         feed=await feed_view_of(session, feed.id),
         first_batch=first_batch,
-        submitted=polled.submitted + primed.submitted - polled.unsent - primed.unsent,
-        unsent=polled.unsent + primed.unsent,
+        submitted=polled.submitted - polled.unsent,
+        unsent=polled.unsent,
+        elsewhere=polled.elsewhere,
     )
 
 

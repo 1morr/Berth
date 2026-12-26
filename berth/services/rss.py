@@ -38,7 +38,7 @@ guid 是 info hash，聚合 feed 之後帶到同一集認得出見過）、同�
 `submit_waiting` 送出——不另開一條送單的路。綁定一律補，沒有不補的選項（brief §15、M4 票 78）。
 
 **訂閱在 `services.subscriptions`**（票 347）：它匯入本模組，本模組不匯入它。`bind_in_round`、
-`prime_after_read`、`backfill`、`submit_waiting` 這幾支標 `INTERNAL` 的公開函式是給它用的，收 ORM 列
+`backfill`、`submit_waiting`、`ever_read` 這幾支標 `INTERNAL` 的公開函式是給它用的，收 ORM 列
 或呼叫端那一輪，不進登錄表。
 """
 
@@ -118,7 +118,7 @@ from berth.parser.release import parse_release, tags_of
 from berth.services.clients import ServiceClientFactory
 from berth.services.commands import Effect, Flag, command
 from berth.services.discover import search_media
-from berth.services.downloading import DownloadRound, download_round
+from berth.services.downloading import NOT_SENT, DownloadRound, download_round
 from berth.services.first_batch import FirstBatchAsk
 from berth.services.first_batch import asks as first_batch_asks
 from berth.services.jobs import (
@@ -160,11 +160,13 @@ _TMDB_SITE = _site_of(TMDB_BASE_URL)
 #: 正在跑的那一輪（`poll_feed`）：Feed id → 做完時放進結果（沒做完就結束是 `None`）。
 _rounds: dict[int, asyncio.Future[PollOutcome | None]] = {}
 
-#: 正在訂閱、選了「只追之後的」的 Feed（`subscriptions._subscribe_search`）：第一輪綁上別的 Feed
-#: 先長出的 RSS Series 時，它等著的舊集略過、不送。放在這裡而不當參數傳，背景 poller 剛好先輪到它也
-#: 成立。
-#: **暫時的**：票 324 換成資料庫欄位。除了 `services.subscriptions`，別的模組不准用。
-only_later: set[int] = set()
+#: 選「只追之後的」時，發佈時間往前多留這麼久還算新的（票 324）：NAS 的時鐘不準、或站上晚一點才列出
+#: 的那一集，不該當成舊的漏掉。
+FOLLOW_GRACE = timedelta(days=1)
+
+#: 選了之後這麼快就讀到的，就是按下去那一刻的清單。背景 poller 剛好先輪到剛訂的 Feed 時，那一輪的
+#: 時刻比選的那一刻晚一點；中斷後重啟才讀的則晚得多。
+_SAME_MOMENT = timedelta(minutes=2)
 
 #: 綁好的 Mikan RSS Series 多久讀一次單一 feed 補漏（plan §3.2）。實際的間隔再加上聚合 Feed 的
 #: 輪詢間隔：補漏是輪到那個 Feed 時順手做的。
@@ -385,6 +387,8 @@ class PollOutcome:
     failed: str = ""
     #: `submitted` 裡 qBittorrent 沒收下的幾筆。
     unsent: int = 0
+    #: 送進 qBittorrent 的裡面，有幾筆是別的 Feed 裡等著的（這個 Feed 把它們的 RSS Series 綁上了）。
+    elsewhere: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -504,6 +508,7 @@ async def add_feed(
         kind=kind,
         interval_sec=interval_sec,
         primed_at=utcnow() if kind in _NO_PREVIEW else None,
+        first_round=PrimeMode.ALL if kind in _NO_PREVIEW else None,
         tv_route_id=tv_route_id,
         movie_route_id=movie_route_id,
         exclude_json=list(rules),
@@ -792,6 +797,12 @@ def _ever_read(feed: RssFeed, items: int) -> bool:
     return feed.last_polled_at is not None and (not feed.poll_error or items > 0)
 
 
+@command(Effect.READ, flags={Flag.INTERNAL})
+async def ever_read(session: AsyncSession, feed: RssFeed) -> bool:
+    """`_ever_read`，自己數 Item。給 `services.subscriptions` 認訂到一半中斷的 Feed。"""
+    return _ever_read(feed, await _items_of(session, feed.id))
+
+
 async def _items_of(session: AsyncSession, feed_id: int) -> int:
     items = await session.scalar(
         select(func.count()).select_from(RssItem).where(RssItem.feed_id == feed_id)
@@ -838,7 +849,8 @@ async def prime_feed(
     user_id: int | None = None,
     now: datetime | None = None,
 ) -> PrimeOutcome:
-    """新 Feed 的第一輪選「全部下載」或「只追之後的」，寫下 `primed_at`（brief §15、票 11）。
+    """新 Feed 的第一輪選「全部下載」或「只追之後的」，寫下 `primed_at` 與 `first_round`
+    （brief §15、票 11）。
 
     **「只追之後的」當場再讀一次 feed**：「之前」是選的那一刻已經在 feed 裡的每一筆。只看已經寫下的
     Item 的話，第一輪沒讀到 feed（連不上）或預覽之後才出現的那幾筆，下一輪就會被當成新的整批送出。
@@ -863,28 +875,10 @@ async def prime_feed(
         polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
         if polled.failed:
             raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
-    return await prime_after_read(session, factory, feed_id, mode=mode, user_id=user_id, now=now)
-
-
-@command(Effect.IRREVERSIBLE, flags={Flag.INTERNAL, Flag.DOWNLOADS})
-async def prime_after_read(
-    session: AsyncSession,
-    factory: ServiceClientFactory,
-    feed_id: int,
-    *,
-    mode: PrimeMode,
-    user_id: int | None,
-    now: datetime | None,
-) -> PrimeOutcome:
-    """只給本模組與 `services.subscriptions` 叫：呼叫端剛讀過這個 Feed，這裡不再讀；人在 RSS 頁選
-    第一輪用 `prime_feed`。
-
-    `prime_feed` 讀完之後的那一半：寫下 `primed_at`，現有的送出或略過。
-    """
     won = await session.execute(
         update(RssFeed)
         .where(RssFeed.id == feed_id, RssFeed.primed_at.is_(None))
-        .values(primed_at=now or utcnow())
+        .values(primed_at=now or utcnow(), first_round=mode)
     )
     if won.rowcount == 0:  # type: ignore[attr-defined]  # `execute(update)` 回 CursorResult，型別只說 Result
         await session.rollback()
@@ -1083,8 +1077,31 @@ async def _poll_round(
     await _backfill_due(session, factory, feed_id, moment)
     submitted += await submit_waiting(session, factory, RssItem.feed_id == feed_id, batch)
     return PollOutcome(
-        items=items, series=len(grown), bound=bound, submitted=submitted, unsent=batch.unsent
+        items=items,
+        series=len(grown),
+        bound=bound,
+        submitted=submitted,
+        unsent=batch.unsent,
+        elsewhere=await _elsewhere(session, feed_id, batch),
     )
+
+
+async def _elsewhere(session: AsyncSession, feed_id: int, batch: DownloadRound) -> int:
+    """這一輪送進 qBittorrent 的裡面，有幾筆是別的 Feed 裡等著的。"""
+    if not batch.sent:
+        return 0
+    found = await session.scalar(
+        select(func.count())
+        .select_from(RssItem)
+        .join(Job, Job.hash == RssItem.job_hash)
+        .where(
+            RssItem.job_hash.in_(batch.sent),
+            RssItem.feed_id != feed_id,
+            RssItem.status == FeedItemStatus.DOWNLOADED,
+            Job.state.not_in(NOT_SENT),
+        )
+    )
+    return int(found or 0)
 
 
 def _of_subgroup(feed: RssFeed, found: Sequence[FeedItem]) -> Sequence[FeedItem]:
@@ -1360,6 +1377,76 @@ async def _backfill_due(
     await session.commit()
 
 
+@dataclass(frozen=True, slots=True)
+class _Choice:
+    """一個 Feed 選過的第一輪，用來判斷一筆 Item 送不送。"""
+
+    first_round: PrimeMode | None
+    chosen_at: datetime | None
+    #: 這個 Feed 最早寫下 Item 的那一刻：第一次讀到的清單。
+    first_seen: datetime | None
+
+    def takes(self, item: RssItem) -> bool:
+        """這一筆照這個選擇可以送。「只追之後的」時它要是之後的：不在選的那一刻的清單上，而且發佈
+        時間說得出來、沒有早超過 `FOLLOW_GRACE`。"""
+        if self.first_round is PrimeMode.ALL:
+            return True
+        if self.first_round is None or self.chosen_at is None or item.published_at is None:
+            return False
+        if item.seen_at <= self.chosen_at:
+            return False
+        if item.seen_at == self.first_seen:
+            # 選了之後隔一陣子才第一次讀到（中斷過）：沒有當時的清單，只能看發佈時間。
+            if item.seen_at <= self.chosen_at + _SAME_MOMENT:
+                return False
+            return item.published_at >= self.chosen_at
+        return item.published_at > self.chosen_at - FOLLOW_GRACE
+
+
+async def _choice(session: AsyncSession, feed_id: int) -> _Choice:
+    first_round, chosen_at = (
+        (
+            await session.execute(
+                select(RssFeed.first_round, RssFeed.primed_at).where(RssFeed.id == feed_id)
+            )
+        )
+        .tuples()
+        .one()
+    )
+    first_seen = await session.scalar(
+        select(RssItem.seen_at).where(RssItem.feed_id == feed_id).order_by(RssItem.seen_at).limit(1)
+    )
+    return _Choice(first_round=first_round, chosen_at=chosen_at, first_seen=first_seen)
+
+
+async def _pass_old(session: AsyncSession, feed_id: int, held: Sequence[RssItem]) -> None:
+    """`feed_id` 這條訂閱把 RSS Series 綁上作品時，別的 Feed 裡已經等著的那幾筆（票 324）。
+
+    訂閱選了「只追之後的」時，它們也要對這條訂閱來說是之後的，否則略過：清單上有的（同一個 torrent
+    或同一個發佈名）照清單上那一筆判斷。只在綁定的這一刻判斷，之後各照自己那個 Feed 的選擇。還沒選過
+    第一輪的 Feed 不動，留給人在 RSS 頁選。
+    """
+    choice = await _choice(session, feed_id)
+    if choice.first_round is not PrimeMode.LATER:
+        return
+    listed = list(await session.scalars(select(RssItem).where(RssItem.feed_id == feed_id)))
+    old = [row for row in listed if not choice.takes(row)]
+    hashes = {row.info_hash for row in old if row.info_hash}
+    titles = {row.title for row in old}
+    chosen = set(await session.scalars(select(RssFeed.id).where(RssFeed.first_round.is_not(None))))
+    assert choice.chosen_at is not None
+    for item in held:
+        if item.feed_id == feed_id or item.feed_id not in chosen:
+            continue
+        if (
+            item.info_hash in hashes
+            or item.title in titles
+            or item.published_at is None
+            or item.published_at <= choice.chosen_at - FOLLOW_GRACE
+        ):
+            item.status = FeedItemStatus.PASSED
+
+
 @command(Effect.REVERSIBLE, flags={Flag.INTERNAL, Flag.DOWNLOADS})
 async def submit_waiting(
     session: AsyncSession,
@@ -1369,17 +1456,28 @@ async def submit_waiting(
 ) -> int:
     """把 `scope` 裡綁好而還沒送的 Item（`matched`）送出去，舊的先。回送成了幾筆。
 
-    **第一輪還沒選過的 Feed 不送**（`primed_at` 是 `NULL`）：三條送單的路（輪詢、綁定、自動綁定）
-    都經過這裡，擋一處就擋住全部。
+    **只有兩種 Feed 的送**（票 324）：選過「全部」的，與選了「只追之後的」而這一筆是之後的
+    （`_Choice`；不是的標成略過）。還沒選過的（`first_round` 是 `NULL`）不送。三條送單的路（輪詢、
+    綁定、自動綁定）都經過這裡，而它只看資料庫，所以重啟後照舊。
     """
     ids = list(
         await session.scalars(
             select(RssItem.id)
             .join(RssFeed, RssFeed.id == RssItem.feed_id)
-            .where(RssItem.status == FeedItemStatus.MATCHED, RssFeed.primed_at.is_not(None), scope)
+            .where(
+                RssItem.status == FeedItemStatus.MATCHED, RssFeed.first_round.is_not(None), scope
+            )
             .order_by(RssItem.published_at, RssItem.id)
         )
     )
+    choices: dict[int, _Choice] = {}
+    for row in list(await session.scalars(select(RssItem).where(RssItem.id.in_(ids)))):
+        if row.feed_id not in choices:
+            choices[row.feed_id] = await _choice(session, row.feed_id)
+        if not choices[row.feed_id].takes(row):
+            row.status = FeedItemStatus.PASSED
+            row.error = ""
+    await session.commit()
     sent = 0
     # 一筆一筆重讀：送單被拒時 `add_download` 可能 rollback（並行的兩輪搶同一個 torrent，
     # M5 票 24），同一個 session 裡先讀好的其餘幾列就全部過期，下一筆讀屬性會變成同步的
@@ -1835,7 +1933,7 @@ async def _prebind(
             bound_by=label_of(feed.user_id),
             moment=moment,
             batch=batch,
-            skip_held=feed_id in only_later,
+            subscription=feed_id,
         )
     except RssRejectedError as refusal:
         logger.info(
@@ -2249,7 +2347,7 @@ async def bind_in_round(
     bound_by: str,
     moment: datetime,
     batch: DownloadRound,
-    skip_held: bool = False,
+    subscription: int | None = None,
 ) -> SeriesView:
     """只給本模組與 `services.subscriptions` 叫：呼叫端已經開了一輪 `download_round`；單獨綁一個用
     `bind_series`。
@@ -2257,8 +2355,8 @@ async def bind_in_round(
     `bind_series` 的本體，送出的記在呼叫端那一輪（輪詢裡的自動綁定、訂閱）。`bound_by` 是
     `events.actor` 的寫法（`domain/actor.py`）。
 
-    `skip_held`：已經在等的不送，標成略過（訂閱時選了「只追之後的」）。第一輪還沒選的 Feed 的那幾筆
-    不動它的選擇：本來就不會送，留給人在 RSS 頁選。
+    `subscription` 是把它綁上的那條訂閱（預先綁定作品的 Feed）：別的 Feed 裡已經等著的，照它選過的
+    第一輪判斷要不要略過（`_pass_old`），與綁定同一個交易。
     """
     series = await session.get(RssSeries, series_id)
     if series is None:
@@ -2275,18 +2373,17 @@ async def bind_in_round(
     series.route_id = route.id
     series.bound_by = bound_by
     freeze(media, route)
-    waiting = await session.scalars(
-        select(RssItem).where(
-            RssItem.series_id == series.id, RssItem.status == FeedItemStatus.UNBOUND
+    waiting = list(
+        await session.scalars(
+            select(RssItem).where(
+                RssItem.series_id == series.id, RssItem.status == FeedItemStatus.UNBOUND
+            )
         )
     )
-    primed = (
-        set(await session.scalars(select(RssFeed.id).where(RssFeed.primed_at.is_not(None))))
-        if skip_held
-        else set()
-    )
     for item in waiting:
-        item.status = FeedItemStatus.PASSED if item.feed_id in primed else FeedItemStatus.MATCHED
+        item.status = FeedItemStatus.MATCHED
+    if subscription is not None:
+        await _pass_old(session, subscription, waiting)
     if home is not None and isinstance(season, mikan.SingleFeed):
         await backfill(session, home, series, season, moment)
     await session.commit()

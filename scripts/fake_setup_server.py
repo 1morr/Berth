@@ -148,6 +148,7 @@ from berth.domain import (
     PlanAction,
     PlanStatus,
     PlanSummary,
+    PrimeMode,
     ReasonCode,
     SeasonSnapshot,
     ServiceKind,
@@ -3692,6 +3693,7 @@ async def _seed_rss_sweep(session: AsyncSession, factory: FakeClientFactory) -> 
                 interval_sec=24 * 60 * 60,
                 last_polled_at=now,
                 primed_at=now - timedelta(days=30),
+                first_round=PrimeMode.ALL,
                 poll_error=poll,
                 poll_failing_since=now - _FAILING_FOR if poll else None,
                 backfill_error=backfill,
@@ -3840,6 +3842,7 @@ async def _seed_tracking(session: AsyncSession) -> None:
         interval_sec=24 * 60 * 60,
         last_polled_at=now,
         primed_at=now - timedelta(days=90),
+        first_round=PrimeMode.ALL,
         tv_route_id=anime.id,
     )
     session.add(feed)
@@ -4021,6 +4024,7 @@ async def _seed_tracking_prebound(session: AsyncSession, route_id: int) -> None:
             interval_sec=24 * 60 * 60,
             last_polled_at=now,
             primed_at=now - timedelta(days=5),
+            first_round=PrimeMode.ALL,
             media_id=tv,
             subgroup="Sakurato",
             tv_route_id=route_id,
@@ -4233,6 +4237,7 @@ async def _seed_legacy_feed(session: AsyncSession) -> None:
             url=RSS_FEED_URL,
             kind=FeedKind.MIKAN,
             primed_at=utcnow(),
+            first_round=PrimeMode.ALL,
             movie_route_id=movies,
         )
     )

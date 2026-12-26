@@ -13,6 +13,8 @@
 from __future__ import annotations
 
 import hashlib
+import re
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -514,6 +516,7 @@ class TestSearchFeed:
             subgroup=MOUSE,
             tv_route_id=route.id,
             primed_at=NOW,
+            first_round=PrimeMode.ALL,
         )
         session.add(feed)
         await session.commit()
@@ -688,11 +691,15 @@ class TestOneSubgroup:
         assert not series.confirmed
 
         twelve = f"[{MOUSE}] 與妳相戀到生命盡頭 / Kimi ga Shinu made Koi wo Shitai - 12 (Baha"
-        newer = ACGRIP_FEED.replace(
-            twelve.encode(), twelve.replace(" - 12 ", " - 13 ").encode()
-        ).replace(b"https://acg.rip/t/363904", b"https://acg.rip/t/999904")
-        factory.rss_.pages[acgrip.search_url(TERM)] = newer
-        await poll_feed(session, factory, feed.id, now=NOW)
+        head, rest = ACGRIP_FEED.split(twelve.encode(), 1)
+        published = re.compile(rb"<pubDate>[^<]*</pubDate>")
+        newer = twelve.replace(" - 12 ", " - 13 ").encode() + published.sub(
+            b"<pubDate>Fri, 02 Oct 2026 01:00:00 -0700</pubDate>", rest, count=1
+        )
+        factory.rss_.pages[acgrip.search_url(TERM)] = (head + newer).replace(
+            b"https://acg.rip/t/363904", b"https://acg.rip/t/999904"
+        )
+        await poll_feed(session, factory, feed.id, now=NOW + timedelta(days=8))
 
         assert len(await rss_jobs(session)) == 1
 

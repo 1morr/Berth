@@ -46,7 +46,7 @@ from berth.services.recipients import subscribers
 logger = logging.getLogger(__name__)
 
 #: 沒送進 qBittorrent 的不算「正在下載」：還在送（`requested`）與送不成（`submit_failed`）。
-_NOT_SENT = frozenset({JobState.REQUESTED, JobState.SUBMIT_FAILED})
+NOT_SENT = frozenset({JobState.REQUESTED, JobState.SUBMIT_FAILED})
 
 
 @dataclass(slots=True)
@@ -55,14 +55,14 @@ class DownloadRound:
 
     presser: int | None
     sent: list[str] = field(default_factory=list)
-    #: 其中 qBittorrent 沒收下的幾筆（`_NOT_SENT`）。
+    #: 其中 qBittorrent 沒收下的幾筆（`NOT_SENT`）。
     unsent: int = 0
 
     def note(self, outcome: AddDownloadOutcome) -> None:
         """這一次送單建了新的 Job 就記下；本來就在的那一筆不是這一輪送的。"""
         if outcome.created:
             self.sent.append(outcome.job.hash)
-            self.unsent += outcome.job.state in _NOT_SENT
+            self.unsent += outcome.job.state in NOT_SENT
 
 
 # 寫下的那幾則一旦送出就收不回來，同 `queue_downloading`。
@@ -150,7 +150,7 @@ async def queue_downloading(
     session: AsyncSession, job_hashes: Sequence[str], *, presser: int | None, now: datetime
 ) -> int:
     """這幾筆 Job 的「正在下載」：依作品與 Route 合成，給每一位訂閱了、有 Discord ID、不是 `presser`
-    的人各排一則，回排了幾則。沒送進 qBittorrent 的（`_NOT_SENT`）不算。**不 commit**。
+    的人各排一則，回排了幾則。沒送進 qBittorrent 的（`NOT_SENT`）不算。**不 commit**。
 
     最早送出時間就是 `now`：一輪已經是合成過的單位，不再等合併。
 
@@ -168,7 +168,7 @@ async def queue_downloading(
             jobs = list(
                 await session.scalars(
                     select(Job)
-                    .where(Job.hash.in_(job_hashes), Job.state.not_in(_NOT_SENT))
+                    .where(Job.hash.in_(job_hashes), Job.state.not_in(NOT_SENT))
                     .order_by(Job.added_at, Job.hash)
                 )
             )

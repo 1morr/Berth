@@ -197,7 +197,7 @@ class TestRefused:
     ) -> None:
         """搜尋類 feed 第一輪還沒選。Mikan 一加就算選過，這裡清掉 `primed_at` 造出那個狀態。"""
         row, _, factory, _, _ = await held(session, roots)
-        await session.execute(update(RssFeed).values(primed_at=None))
+        await session.execute(update(RssFeed).values(primed_at=None, first_round=None))
         await session.commit()
         sent = len(factory.qbittorrent_.added)
         before = await snapshot(session, row.id)

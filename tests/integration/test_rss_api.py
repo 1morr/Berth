@@ -23,7 +23,7 @@ from berth.adapters.rss.mikan import bangumi_feed_url, bangumi_url, parse_feed, 
 from berth.api.deps import get_client_factory
 from berth.api.gate import CSRF_HEADER
 from berth.config import Config
-from berth.domain import CollectionType, FeedKind, JobState, JobTrigger, PlanAction, Tags
+from berth.domain import CollectionType, FeedKind, JobState, JobTrigger, PlanAction, PrimeMode, Tags
 from berth.main import create_app
 from berth.models import Job, LedgerEntry, Media, Route, RssFeed, RssSeries, TmdbSettings
 from berth.models.types import utcnow
@@ -356,7 +356,13 @@ class TestChoosingRoutesLater:
                 jellyfin_library_id="item-1",
                 category="berth-tv",
             )
-            feed = RssFeed(name="Mikan", url=FEED_URL, kind=FeedKind.MIKAN, primed_at=utcnow())
+            feed = RssFeed(
+                name="Mikan",
+                url=FEED_URL,
+                kind=FeedKind.MIKAN,
+                primed_at=utcnow(),
+                first_round=PrimeMode.ALL,
+            )
             session.add(feed)
             await session.commit()
             return feed.id
