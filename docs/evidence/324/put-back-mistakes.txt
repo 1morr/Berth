@@ -1,0 +1,21 @@
+RED   keyword defaults to everything (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[command-keyword-unsaid-nothing-held-qbittorrent-up-uncut]
+RED   a card that says nothing means everything (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-old-held-qbittorrent-up-cut-before-sending]
+RED   old episodes other feeds hold go along (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-old-held-qbittorrent-up-cut-before-sending]
+RED   fresh episodes other feeds hold are skipped (0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-later-fresh-held-qbittorrent-down-cut-before-reading]
+RED   the choice is not in the database before reading (0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-old-held-qbittorrent-up-cut-before-sending]
+RED   old episodes that surface later are sent (0.5.2) <- test_subscription_choice.py::TestWhatTheSearchShowsLater::test_an_old_episode_that_turns_up_later_is_not_sent
+RED   what qBittorrent did not take counts as sent (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-mikan-nothing-held-qbittorrent-down-uncut]
+RED   mikan in place: not taken counts as sent (untested in 0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[command-mikan-old-held-qbittorrent-down-uncut]
+RED   unsent is not reported (untested in 0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-all-nothing-held-qbittorrent-down-uncut]
+RED   what came from elsewhere is not said <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-fresh-held-qbittorrent-up-uncut]
+RED   the first season is taken by the work's premiere (0.5.1) <- test_subscribe_season.py::TestTheCommandWithoutTheCard::test_no_bangumi_is_refused_and_nothing_is_sent[frieren-mikan]
+RED   the named season is trusted without checking <- test_subscribe_named_season.py::test_a_season_split_over_two_pages_is_asked
+RED   approval looks the bangumi up again (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[command-mikan-old-held-qbittorrent-up-uncut]
+RED   a second part is not listed (0.5.2 round 1) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_page_named_after_the_work_with_more_behind_it_is_asked
+RED   a failed search is taken as nothing there (0.5.2 round 1) <- test_subscribe_season.py::TestTheKeywordRoute::test_a_search_that_failed_is_not_mikan_having_nothing
+RED   a maintenance page is a search page (0.5.2 round 2) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_search_answered_with_another_page_counts_as_unread
+RED   a maintenance page is a bangumi (0.5.2 round 3) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_bangumi_answered_with_another_page_cannot_be_opened
+RED   a page titled otherwise is trusted (0.5.2 round 2) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_page_titled_otherwise_than_the_search_said_is_asked[\u9ed1\u8272\u4e94\u53f6\u8349
+RED   a full page is an exact count (0.5.2) <- test_agent_write_tools.py::TestWhatACardSends::test_a_full_bangumi_page_makes_the_count_a_lower_bound
+RED   a season folded into the first is not noticed (0.5.2) <- test_parser_bangumi.py::test_a_season_that_stopped_for_half_a_year_is_not_one_season
+not caught: 0

@@ -5,12 +5,21 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
-from berth.domain import MediaKind, MediaSnapshot, SeasonSnapshot
-from berth.parser.bangumi import name_ahead, names, on_premiere, one_season, same_work
+from berth.domain import EpisodeSnapshot, MediaKind, MediaSnapshot, SeasonSnapshot
+from berth.parser.bangumi import (
+    PageClue,
+    name_ahead,
+    names,
+    on_premiere,
+    one_season,
+    page_of_season,
+    same_work,
+    season_span,
+)
 
 
 def work(
@@ -174,3 +183,151 @@ class TestOnPremiere:
 
     def test_a_work_without_a_date_cannot_be_checked(self) -> None:
         assert not on_premiere(work(first_air_date=None), date(2026, 7, 7))
+
+
+# --- 使用者說了第幾季（票 324）：資料是 2026-12-26 對真站量的（facts §20.29） ---
+
+TODAY = date(2026, 12, 26)
+
+
+def weekly(start: date, episodes: int, *, first: int = 1) -> tuple[EpisodeSnapshot, ...]:
+    return tuple(
+        EpisodeSnapshot(episode_number=first + one, air_date=start + timedelta(weeks=one))
+        for one in range(episodes)
+    )
+
+
+def show(name: str, *seasons: tuple[EpisodeSnapshot, ...]) -> MediaSnapshot:
+    return work(
+        title=name, title_en="", title_original="", titles=(), first_air_date=seasons[0][0].air_date
+    ).model_copy(
+        update={
+            "seasons": tuple(
+                SeasonSnapshot(season_number=number, air_date=rows[0].air_date, episodes=rows)
+                for number, rows in enumerate(seasons, start=1)
+            )
+        }
+    )
+
+
+def clue(
+    page_id: int,
+    title: str,
+    premiere: date | None,
+    *released: date,
+    readable: bool = True,
+    subgroups: bool = True,
+) -> PageClue:
+    return PageClue(
+        id=page_id,
+        title=title,
+        premiere=premiere,
+        released=released,
+        readable=readable,
+        subgroups=subgroups,
+    )
+
+
+CLOVER = show("黑色五叶草", weekly(date(2017, 10, 3), 170), weekly(date(2026, 10, 3), 26))
+CLOVER_1 = clue(1433, "黑色五叶草", date(2017, 10, 3), date(2017, 10, 4), date(2021, 1, 5))
+CLOVER_2 = clue(4074, "黑色五叶草 第二季", date(2026, 10, 3), date(2026, 12, 24))
+CLOVER_OAD = clue(1321, "黑色五叶草 OAD", date(2017, 5, 2), date(2017, 5, 17))
+
+#: 兩季在 TMDB 是同一季，中間停播超過 180 天。
+FRIEREN = show(
+    "葬送的芙莉莲", weekly(date(2023, 9, 29), 28) + weekly(date(2026, 1, 16), 10, first=29)
+)
+FRIEREN_GONE = clue(3141, "葬送的芙莉莲", None, readable=False)
+FRIEREN_2 = clue(3821, "葬送的芙莉莲 第二季", date(2026, 1, 16), date(2026, 3, 21))
+
+
+class TestWhichPageIsTheSeason:
+    @pytest.mark.parametrize(("season", "page"), [(1, 1433), (2, 4074)])
+    def test_a_page_per_season(self, season: int, page: int) -> None:
+        pages = (CLOVER_1, CLOVER_2, CLOVER_OAD)
+
+        assert page_of_season(CLOVER, season, pages, TODAY) == page
+
+    def test_a_season_tmdb_folded_into_the_one_before(self) -> None:
+        assert page_of_season(FRIEREN, 2, (FRIEREN_GONE, FRIEREN_2), TODAY) == 3821
+
+    def test_a_page_that_cannot_be_opened_may_be_the_one(self) -> None:
+        assert page_of_season(FRIEREN, 1, (FRIEREN_GONE, FRIEREN_2), TODAY) is None
+
+    def test_a_season_tmdb_does_not_know(self) -> None:
+        assert page_of_season(CLOVER, 3, (CLOVER_1, CLOVER_2), TODAY) is None
+
+    def test_a_season_split_over_two_pages(self) -> None:
+        """《86》：後半季那一頁叫「第2部分」，在 TMDB 是同一季的第 12 集起。"""
+        rows = weekly(date(2021, 4, 11), 11) + weekly(date(2021, 10, 3), 12, first=12)
+        pages = (
+            clue(2456, "86 -不存在的战区-", date(2021, 4, 10), date(2021, 12, 20)),
+            clue(2586, "86 -不存在的战区- 第2部分", date(2021, 10, 2), date(2021, 12, 20)),
+        )
+
+        assert page_of_season(show("86 -不存在的战区-", rows), 1, pages, TODAY) is None
+
+    def test_a_page_that_goes_on_into_the_next_season(self) -> None:
+        """《航海王》：一頁從 1999 年更新到現在，TMDB 分成二十幾季。"""
+        piece = show("航海王", weekly(date(1999, 10, 20), 61), weekly(date(2001, 3, 21), 16))
+        pages = (clue(228, "航海王", date(1999, 10, 20), date(2000, 12, 15), date(2026, 9, 28)),)
+
+        assert page_of_season(piece, 1, pages, TODAY) is None
+        assert page_of_season(piece, 2, pages, TODAY) is None
+
+    def test_late_releases_do_not_matter_when_the_next_season_has_its_own_page(self) -> None:
+        """第一季的 BD 在第二季開播之後才發。"""
+        late = clue(1433, "黑色五叶草", date(2017, 10, 3), date(2021, 1, 5), date(2026, 11, 1))
+
+        assert page_of_season(CLOVER, 1, (late, CLOVER_2), TODAY) == 1433
+        assert page_of_season(CLOVER, 1, (late,), TODAY) is None
+
+    def test_a_finished_season_whose_page_stops_half_way(self) -> None:
+        """《Re:Zero》第二季：這一頁只有前半季，後半季的頁搜尋時沒出現；多年後的 BD 不算到得了。"""
+        rows = weekly(date(2020, 7, 8), 13) + weekly(date(2021, 1, 6), 12, first=14)
+        zero = show("Re：从零开始的异世界生活", weekly(date(2016, 4, 4), 25), rows)
+        half = clue(
+            2259,
+            "Re：从零开始的异世界生活 第二季",
+            date(2020, 7, 8),
+            date(2020, 12, 12),
+            date(2026, 7, 24),
+        )
+
+        assert page_of_season(zero, 2, (half,), TODAY) is None
+        assert page_of_season(zero, 2, (half,), date(2020, 12, 26)) == 2259
+
+    def test_two_pages_named_after_the_same_season(self) -> None:
+        other = clue(9, "黑色五叶草 第二季 特别篇", date(2025, 1, 1))
+
+        assert page_of_season(CLOVER, 2, (CLOVER_1, CLOVER_2, other), TODAY) is None
+
+    def test_a_page_that_does_not_say_which_season(self) -> None:
+        """《咒術迴戰》：只寫篇章名。日期對得上也不算。"""
+        arc = clue(3847, "黑色五叶草 死灭回游", date(2026, 10, 3), date(2026, 12, 24))
+
+        assert page_of_season(CLOVER, 2, (CLOVER_1, arc), TODAY) is None
+
+    def test_a_page_of_another_work(self) -> None:
+        stranger = clue(9, "死神少爷与黑女仆 第二季", date(2026, 10, 3), date(2026, 12, 24))
+
+        assert page_of_season(CLOVER, 2, (stranger,), TODAY) is None
+
+    def test_a_page_without_subgroups(self) -> None:
+        bare = clue(4074, "黑色五叶草 第二季", date(2026, 10, 3), subgroups=False)
+
+        assert page_of_season(CLOVER, 2, (CLOVER_1, bare), TODAY) is None
+
+
+def test_a_season_that_stopped_for_half_a_year_is_not_one_season() -> None:
+    """Mikan 還沒開第二頁時，《葬送的芙莉蓮》看起來也是一季一頁。"""
+    assert not one_season(FRIEREN)
+    assert one_season(show("前桥魔女", weekly(date(2025, 4, 6), 12)))
+
+
+def test_a_season_names_its_tmdb_episodes() -> None:
+    span = season_span(FRIEREN, 2)
+
+    assert span is not None
+    assert (span.season, span.first, span.last) == (1, 29, 38)
+    assert season_span(CLOVER, 3) is None

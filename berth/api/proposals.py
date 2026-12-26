@@ -117,6 +117,20 @@ class BangumiOptionOut(BaseModel):
     readable: bool
 
 
+class SeasonPickOut(BaseModel):
+    """使用者說的第幾季核對得上的那一頁番組：卡片先選好它（票 324）。"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    bangumi_id: int
+    #: 使用者說的第幾季。
+    season: int
+    #: 那一季在 TMDB 的季號與集號範圍；TMDB 把後面幾季併成一季時季號與上面不同。
+    tmdb_season: int
+    first_episode: int
+    last_episode: int
+
+
 class SubgroupAskOut(BaseModel):
     """一列訂閱的字幕組（票 26）。`required` 時勾著的這一列一定要選，`preselected` 是模型建議的
     那一個。"""
@@ -130,6 +144,8 @@ class SubgroupAskOut(BaseModel):
     bangumi: list[BangumiOptionOut] = []
     #: 名字像、太多而沒有列出來的番組名。
     unlisted: list[str] = []
+    #: 已經選好的那一季；`null` 是要人選，或升級前存的卡。
+    season: SeasonPickOut | None = None
 
 
 class SubscriptionRefOut(BaseModel):

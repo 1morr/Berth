@@ -6714,6 +6714,22 @@ export interface components {
             /** Episodes */
             episodes: components["schemas"]["EpisodeOut"][];
         };
+        /**
+         * SeasonPickOut
+         * @description 使用者說的第幾季核對得上的那一頁番組：卡片先選好它（票 324）。
+         */
+        SeasonPickOut: {
+            /** Bangumi Id */
+            bangumi_id: number;
+            /** Season */
+            season: number;
+            /** Tmdb Season */
+            tmdb_season: number;
+            /** First Episode */
+            first_episode: number;
+            /** Last Episode */
+            last_episode: number;
+        };
         /** SeasonTallyOut */
         SeasonTallyOut: {
             /** Season Number */
@@ -7201,6 +7217,7 @@ export interface components {
              * @default []
              */
             unlisted?: string[];
+            season?: components["schemas"]["SeasonPickOut"] | null;
         };
         /**
          * SubgroupOptionOut
@@ -7243,6 +7260,8 @@ export interface components {
             updated: string | null;
             /** Releases */
             releases: number;
+            /** At Least */
+            at_least: boolean;
             /** Latest */
             latest: string;
             /** Bound To */

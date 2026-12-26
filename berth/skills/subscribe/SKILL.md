@@ -14,7 +14,7 @@ tools: [discover.search_media, media.read_media, rss.list_subscriptions, rss.del
    `published_at`; "—" when you cannot tell), seeders.
 3. Recommend one and ask which, unless the user already picked. If the work already has a
    subscription, say so and ask whether to delete it (`rss_delete_feed`).
-4. `rss_subscribe` with the work's media_id and the subgroup you recommend. The user picks the
-   subgroup and its source on the card, and first which season when there may be several: you
-   cannot choose it, so name the season they asked for in your reply.
+4. `rss_subscribe` with the work's media_id, the subgroup you recommend, and `season` when the
+   user named one or accepted your recommendation of one. The user confirms the season, subgroup
+   and source on the card; if they named no season, leave it out and say the card asks.
 5. A site that cannot be reached: say which; do not switch sources on your own.

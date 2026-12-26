@@ -385,6 +385,37 @@ test('加 Feed：使用者貼的網址出卡，網上找來的網址被擋下', 
   await shot(page, 'feed-refused')
 })
 
+test('以作品訂閱：說了第幾季而且核對得上，卡片先選好那一季，按一次就訂到', async ({ page }) => {
+  await signIn(page, '/jobs')
+  await openBlank(page)
+  const panel = page.locator('#agent-panel')
+  const input = panel.getByRole('textbox', { name: '問助理' })
+  await input.fill('訂閱 SPY×FAMILY 第二季')
+  await input.press('Enter')
+
+  const card = panel.getByRole('region', { name: '訂閱這部作品' })
+  await expect(card).toContainText('要你確認')
+  await pickRouteIfAsked(card)
+  // 第幾季、哪一頁、開播日都寫出來；其他季仍列著，可以改選。
+  await expect(card).toContainText('第 2 季（TMDB S02E01）')
+  const seasons = card.getByRole('list', { name: '選是哪一季' })
+  await expect(seasons.locator('[aria-pressed="true"]')).toHaveText(/^SPY×FAMILY 第二季.*2023/)
+  await expect(card).toContainText('會送出整季：12 個 torrent')
+  await expectNoHorizontalScroll(page)
+  await card.getByText('第 2 季（TMDB S02E01）').scrollIntoViewIfNeeded()
+  await shot(page, 'subscribe-named-season')
+
+  await card.getByRole('button', { name: '確認' }).click()
+
+  await expect(card.getByRole('status')).toHaveText('做完了。')
+  const feeds = (await (await page.request.get('/api/rss/feeds')).json()) as { url: string }[]
+  expect(feeds.map((feed) => feed.url)).toContain(
+    'https://mikanani.me/RSS/Bangumi?bangumiId=3420&subgroupid=584',
+  )
+  await card.getByText('第 2 季（TMDB S02E01）').scrollIntoViewIfNeeded()
+  await shot(page, 'subscribe-named-season-done')
+})
+
 test('以作品訂閱：先選是哪一季才能確認，Mikan 那一季送整季、關鍵字那一條預設只追之後的', async ({
   page,
 }) => {

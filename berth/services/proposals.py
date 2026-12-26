@@ -84,7 +84,7 @@ from berth.services.executor import CommandRefusal, CommandRefusedError, Executo
 from berth.services.media import RouteOffer, route_offer
 from berth.services.registry import CommandSpec, Verdict, commands, dry_run, public_arguments
 from berth.services.search import HeldEpisode
-from berth.services.subscriptions import SubscriptionRef
+from berth.services.subscriptions import PickedSeason, SubscriptionRef
 
 logger = logging.getLogger(__name__)
 
@@ -162,7 +162,7 @@ class SubgroupOption:
 
 @dataclass(frozen=True, slots=True)
 class BangumiOption:
-    """不知道要哪一季時可選的一頁番組：人照番組名與開播日認。"""
+    """可選的一頁番組：人照番組名與開播日認出是哪一季。"""
 
     id: int
     title: str
@@ -184,11 +184,13 @@ class SubgroupAsk:
     options: tuple[SubgroupOption, ...]
     preselected: str | None
     required: bool
-    #: 不是空的就要先選是哪一季，選項照 `bangumi_id` 分頁；這時 `preselected` 是 `None`、`required`
-    #: 是真，所以沒選就核准不了。選了字幕組就等於選了番組：`key` 帶著它。
+    #: 不是空的就要先選是哪一季，選項照 `bangumi_id` 分頁；`required` 是真，沒選就核准不了。選了
+    #: 字幕組就等於選了番組：`key` 帶著它。`season` 不是空的才有 `preselected`。
     bangumi: tuple[BangumiOption, ...] = ()
     #: 名字像、太多而沒有列進 `bangumi` 的番組名：卡片說出來。
     unlisted: tuple[str, ...] = ()
+    #: 已經替人選好的那一季；0.5.2 以前存的卡沒有這一格。
+    season: PickedSeason | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -983,4 +985,6 @@ def _subgroup_ask(ask: dict[str, Any] | None) -> SubgroupAsk | None:
             for one in ask.get("bangumi") or ()
         ),
         unlisted=tuple(ask.get("unlisted") or ()),
+        # 0.5.2 以前存的卡沒有這一格。
+        season=PickedSeason(**ask["season"]) if ask.get("season") else None,
     )

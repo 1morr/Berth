@@ -817,6 +817,8 @@ class SubgroupOut(BaseModel):
     updated: date | None
     #: 這一組在這個番組下的發佈筆數。
     releases: int
+    #: 番組頁列滿了，`releases` 只是下限：畫面說「至少」。
+    at_least: bool
     #: 最新一筆的發佈名（看得出語言、解析度）。
     latest: str
     #: 這一組的 RSS Series 已經綁在哪一部作品上；沒有是 `null`。
@@ -995,7 +997,7 @@ async def post_search_subscription(
     run: Annotated[Run, Depends(Command("rss.subscribe_search"))], body: SearchSubscriptionIn
 ) -> FeedOut:
     """建只收一個字幕組的搜尋 feed、當場讀一輪並送出那一組的第一批（M5 票 26：人在作品頁看過了，
-    不再到 RSS 頁選第一輪）。讀不到仍是 201，原文在 `poll_error`，之後的輪詢再讀、照送。"""
+    不再到 RSS 頁選第一輪）。讀不到就不建，是 502（`feed_unreachable`）。"""
     try:
         feed: FeedView = await run(
             kind=body.kind,

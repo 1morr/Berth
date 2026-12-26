@@ -6,8 +6,8 @@
 
 照產品的規則找頁（`services.bangumi._search` 的名字比對、`parser.bangumi.names` 的搜尋詞），每一頁
 再讀字幕組筆數最多的那一條單一 feed，取最早與最晚的發佈日：頁比 TMDB 的季粗時，開播日看不出來，
-發佈日跨過幾季才看得出來。最後照票 324 提議的條件，逐季印出會自己挑哪一頁、或為什麼要問。只讀：
-不建訂閱、不送下載。
+發佈日跨過幾季才看得出來。最後逐季印出使用者說第 N 季時產品會自己挑哪一頁、或要問
+（`parser.bangumi.page_of_season`）。只讀：不建訂閱、不送下載。
 
 讀過的回應存在 `.local/experiments/cache/mikan_season_pages/`，重跑不再打站；真的打站時每次間隔
 `GAP_SECONDS`。TMDB 憑證讀 `TMDB_API_KEY`，不印。量的是 Berth 的規則，所以 import `berth`：
@@ -25,9 +25,7 @@ import json
 import os
 import sys
 import tempfile
-from collections.abc import Sequence
-from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from berth.adapters.http import ServiceError
@@ -35,11 +33,11 @@ from berth.adapters.rss import mikan
 from berth.adapters.rss.client import HttpFeedFetcher
 from berth.config import load_config
 from berth.db import create_engine, create_session_factory, upgrade_to_head
-from berth.domain import EpisodeSnapshot, MediaSnapshot
+from berth.domain import MediaSnapshot
 from berth.models import TmdbSettings
 from berth.parser import bangumi
 from berth.parser.binding import PREMIERE_WINDOW
-from berth.parser.mapping import _runs, season_airing
+from berth.parser.mapping import _runs
 from berth.parser.seasons import split_season
 from berth.services.bangumi import MAX_BANGUMI_PAGES, MAX_SEARCH_TERMS
 from berth.services.clients import HttpServiceClientFactory
@@ -167,7 +165,7 @@ async def measure(fetcher: CachedFetcher, media_id: str, shot: MediaSnapshot) ->
         key=lambda hit: (bangumi.same_work(shot, hit[1]), bangumi.name_ahead(shot, hit[1])),
         reverse=True,
     )
-    pages: list[Page] = []
+    pages: list[bangumi.PageClue] = []
     for bangumi_id, title in ranked[:MAX_BANGUMI_PAGES]:
         pages.append(await _page(fetcher, shot, bangumi_id, title))
     for bangumi_id, title in ranked[MAX_BANGUMI_PAGES:]:
@@ -176,84 +174,34 @@ async def measure(fetcher: CachedFetcher, media_id: str, shot: MediaSnapshot) ->
     for bangumi_id, title in [*strangers.items()][: MAX_BANGUMI_PAGES - len(pages)]:
         print("   name not recognised:")
         page = await _page(fetcher, shot, bangumi_id, title)
-        every = [one for row in shot.seasons if row.season_number > 0 for one in row.episodes]
-        if page.premiere is not None and _covers(page.premiere, every):
+        if bangumi.airing_day(shot, page.premiere):
             pages.append(page)
     _verdicts(shot, pages, complete=len(ranked) <= MAX_BANGUMI_PAGES)
 
 
-@dataclass(frozen=True)
-class Page:
-    title: str
-    #: 名字拆掉季名後相等；假的是「作品名後面還有字」或認不出。
-    equal: bool
-    premiere: date | None
-    #: 頁上最近一次發佈。
-    updated: date | None
-
-    @property
-    def season(self) -> int | None:
-        """名字說的季；光是作品名的當第 1 季，後面還有字又沒寫季的說不準。"""
-        said = split_season(self.title)[1]
-        return said if said is not None else (1 if self.equal else None)
-
-
-def _covers(premiere: date, rows: Sequence[EpisodeSnapshot]) -> bool:
-    return any(
-        row.air_date is not None and abs(premiere - row.air_date) <= PREMIERE_WINDOW for row in rows
-    )
-
-
-def _verdicts(shot: MediaSnapshot, pages: list[Page], *, complete: bool) -> None:
-    """照票 324 的條件，使用者要第 N 季時會自己挑哪一頁、或為什麼問。"""
-    runs = _runs(shot)
-    named = max((page.season or 0 for page in pages), default=0)
+def _verdicts(shot: MediaSnapshot, pages: list[bangumi.PageClue], *, complete: bool) -> None:
+    """使用者說第 N 季時，產品（`parser.bangumi.page_of_season`）會自己挑哪一頁，或要問。"""
+    named = max((split_season(page.title)[1] or 0 for page in pages), default=0)
     last = max([row.season_number for row in shot.seasons if row.air_date] + [named, 1])
     for season in range(1, min(last, 6) + 1):
-        _, rows = season_airing(shot, season)
-        starts = [row.air_date for row in rows if row.air_date is not None]
-        if not starts:
-            print(f"   season {season}: ASK (TMDB has no dates for it)")
-            continue
-        begin, end = min(starts), max(starts)
-        later = [
-            run.rows[0].air_date
-            for run in runs
-            if run.rows
-            and run.rows[0].air_date is not None
-            and run.rows[0].air_date > end
-            # 下一季有自己的一頁時，這一頁晚到的發佈是 BD 或補檔，不是下一季。
-            and not any(p.premiere is not None and _covers(p.premiere, run.rows) for p in pages)
-        ]
-        covering = [p for p in pages if p.premiere is not None and _covers(p.premiere, rows)]
-        why: list[str] = []
-        if not complete:
-            why.append("some pages were not read")
-        if any(p.premiere is None and p.season in (None, season) for p in pages):
-            why.append("a page that may be it cannot be opened")
-        if len(covering) != 1:
-            why.append(f"{len(covering)} pages start inside it")
-        if any(p.season == season and p not in covering for p in pages):
-            why.append("another page is named after it")
-        for page in covering[:1]:
-            assert page.premiere is not None
-            if abs(page.premiere - begin) > PREMIERE_WINDOW:
-                why.append("the page does not start with it")
-            if page.season != season:
-                why.append(f"the page is named season {page.season}")
-            if later and page.updated is not None and page.updated >= min(later):
-                why.append("the page goes on into the next season")
-        print(
-            f"   season {season}: "
-            + (f"ASK ({'; '.join(why)})" if why else f"PICK {covering[0].title}")
+        found = (
+            bangumi.page_of_season(shot, season, pages, datetime.now(UTC).date())
+            if complete
+            else None
         )
+        title = next((page.title for page in pages if page.id == found), None)
+        print(f"   season {season}: " + (f"PICK {title}" if title else "ASK"))
 
 
-async def _page(fetcher: CachedFetcher, shot: MediaSnapshot, bangumi_id: int, title: str) -> Page:
+async def _page(
+    fetcher: CachedFetcher, shot: MediaSnapshot, bangumi_id: int, title: str
+) -> bangumi.PageClue:
     content = await fetcher.fetch(mikan.bangumi_url(bangumi_id))
     if content is None:
         print(f"   page {bangumi_id} {title}: UNREADABLE")
-        return Page(title, bangumi.same_work(shot, title), None, None)
+        return bangumi.PageClue(
+            id=bangumi_id, title=title, premiere=None, released=(), readable=False, subgroups=False
+        )
     page = content.decode("utf-8", "replace")
     about = mikan.bangumi_page(page)
     groups = mikan.subgroups(page)
@@ -279,9 +227,16 @@ async def _page(fetcher: CachedFetcher, shot: MediaSnapshot, bangumi_id: int, ti
         )
         if dates:
             print(f"      feed of {most.name}: {len(dates)} releases {dates[0]}..{dates[-1]}")
-    newest = max((group.updated for group in groups if group.updated), default=None)
+    newest = max(about.released, default=None)
     print(f"      newest release on the page: {newest}")
-    return Page(about.title, bangumi.same_work(shot, title), about.premiere, newest)
+    return bangumi.PageClue(
+        id=bangumi_id,
+        title=about.title,
+        premiere=about.premiere,
+        released=about.released,
+        readable=True,
+        subgroups=bool(groups),
+    )
 
 
 def _near_seasons(shot: MediaSnapshot, premiere: date | None) -> str:

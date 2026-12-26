@@ -552,6 +552,11 @@ def season_airing(media: MediaSnapshot, season: int) -> tuple[int, tuple[Episode
     return run.season.season_number, run.rows
 
 
+def airing_runs(media: MediaSnapshot) -> tuple[tuple[EpisodeSnapshot, ...], ...]:
+    """正片依序播了哪幾輪：TMDB 的每一季，季裡停播超過 `VIRTUAL_SEASON_GAP` 的再切開。"""
+    return tuple(run.rows for run in _runs(media))
+
+
 def _published_day(context: ParseContext) -> date | None:
     """推測虛擬季要用的發佈日。RSS Series 的 offset 是人說的，有值就不推測（plan §4.4）。"""
     if context.published_at is None or context.episode_offset is not None:

@@ -93,6 +93,8 @@ class Subscription:
     excluded: tuple[ExcludedCount, ...]
     #: qBittorrent 沒收下的幾筆，不算在 `submitted` 裡。暫時的失敗之後自動再送（`jobs.retry_due`）。
     unsent: int = 0
+    #: 以作品訂閱時照使用者說的第幾季核對出來的那一季；人改選別頁、或從作品頁訂的是 `None`。
+    season: int | None = None
 
 
 async def _can_subscribe_mikan(
@@ -336,8 +338,23 @@ class SubscriptionOffers:
     offers: tuple[SubscriptionOffer, ...]
     #: 不知道要哪一季時的候選番組，開播晚的在前；空的是不必問（只有一頁，或 Mikan 上沒有）。
     bangumi: tuple[BangumiChoice, ...] = ()
-    #: 名字像、太多而沒有讀的番組名：不在 `bangumi` 裡，要說出來。
+    #: 沒有讀到的番組名：不在 `bangumi` 裡，要說出來。
     unlisted: tuple[str, ...] = ()
+    #: 使用者說的第幾季核對得上的那一頁（`bangumi` 裡的一個）；`None` 是要人選，或不必問。
+    picked: PickedSeason | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PickedSeason:
+    """使用者說的第幾季對上的那一頁番組，與那一季在 TMDB 是哪幾集（票 324）。"""
+
+    bangumi_id: int
+    #: 使用者說的第幾季。
+    season: int
+    #: TMDB 的季號：TMDB 把後面幾季併成一季時與上面不同。
+    tmdb_season: int
+    first_episode: int
+    last_episode: int
 
 
 #: 退回關鍵字站時每個站最多試幾個名字：每個名字真的讀一次站上的搜尋頁。
@@ -360,12 +377,25 @@ def keyword_terms(snapshot: MediaSnapshot) -> dict[FeedKind, tuple[str, ...]]:
 def offer_named(offers: SubscriptionOffers, subgroup: str) -> SubscriptionOffer | None:
     """卡片預選與核准時解回的那一個：名字正規化後相等（同一套 `normalize_title`）。
 
-    兩條路都有同一個字幕組時取先在卡片上的那一個（Mikan、nyaa、acg.rip 的順序）。
+    兩條路都有同一個字幕組時取先在卡片上的那一個（Mikan、nyaa、acg.rip 的順序）。挑好了是哪一季時，
+    別季的番組頁不算。
     """
     wanted = normalize_title(subgroup)
     if not wanted:
         return None
-    return next((offer for offer in offers.offers if normalize_title(offer.name) == wanted), None)
+    return next(
+        (
+            offer
+            for offer in offers.offers
+            if normalize_title(offer.name) == wanted
+            and (
+                offers.picked is None
+                or offer.bangumi_id is None
+                or offer.bangumi_id == offers.picked.bangumi_id
+            )
+        ),
+        None,
+    )
 
 
 def _mikan_offers(view: BangumiView) -> list[SubscriptionOffer]:
@@ -426,12 +456,19 @@ async def _keyword_offers(
 # 只讀：以作品訂閱時要找哪些來源、各有哪些字幕組，`rss.subscribe` 與確認卡的預覽自己叫它。
 @command(Effect.READ, flags={Flag.INTERNAL})
 async def subscription_offers(
-    session: AsyncSession, factory: ServiceClientFactory, media_id: str, subgroup: str
+    session: AsyncSession,
+    factory: ServiceClientFactory,
+    media_id: str,
+    subgroup: str,
+    season: int | None = None,
+    *,
+    now: datetime | None = None,
 ) -> SubscriptionOffers:
     """作品 → 訂閱可以選的來源與字幕組（M5.6 票 08、09）。
 
     先用作品的名字找 Mikan 的番組（`services.bangumi.match_bangumi`）：找到而且有 `subgroup`
-    這個字幕組時就只有 Mikan 的選項；確認不了只有一季時每一頁都列，`bangumi` 是要人選的那幾頁。
+    這個字幕組時就只有 Mikan 的選項；確認不了是哪一頁時每一頁都列，`bangumi` 是要人選的那幾頁。
+    `season` 是使用者說的第幾季：核對得上時 `picked` 是那一頁，其餘的頁照列，人可以改選。
     找不到番組、番組上沒有這個字幕組、或第一季那一頁不在清單上時，改問 nyaa 與 acg.rip
     的關鍵字搜尋，兩條路的字幕組一起列出來——Mikan 那一頁的照樣列（人也可能想改訂別組）。
 
@@ -448,8 +485,9 @@ async def subscription_offers(
     asked: tuple[BangumiChoice, ...] = ()
     unlisted: tuple[str, ...] = ()
     unread_mikan: RssRejectedError | None = None
+    picked: PickedSeason | None = None
     try:
-        match = await match_bangumi(session, factory, media_id)
+        match = await match_bangumi(session, factory, media_id, season, now=now)
     except RssRejectedError as exc:
         if exc.reason not in (
             RssRefusal.BANGUMI_NOT_FOUND,
@@ -461,7 +499,15 @@ async def subscription_offers(
             offers.extend(_mikan_offers(page.view))
         unlisted = match.unlisted
         unread_mikan = match.failure
-        if match.ask:
+        if season is not None and match.picked is not None and match.span is not None:
+            picked = PickedSeason(
+                bangumi_id=match.picked.view.id,
+                season=season,
+                tmdb_season=match.span.season,
+                first_episode=match.span.first,
+                last_episode=match.span.last,
+            )
+        if match.picked is None or picked is not None:
             asked = tuple(
                 BangumiChoice(
                     id=page.view.id,
@@ -471,9 +517,16 @@ async def subscription_offers(
                 )
                 for page in match.pages
             )
-        named = any(subgroup_named(page.view, subgroup) is not None for page in match.pages)
-        if named and match.first_season:
-            return SubscriptionOffers(offers=tuple(offers), bangumi=asked, unlisted=unlisted)
+        if match.picked is not None:
+            enough = subgroup_named(match.picked.view, subgroup) is not None
+        else:
+            enough = match.first_season and any(
+                subgroup_named(page.view, subgroup) is not None for page in match.pages
+            )
+        if enough:
+            return SubscriptionOffers(
+                offers=tuple(offers), bangumi=asked, unlisted=unlisted, picked=picked
+            )
     found, answered, failure = await _keyword_offers(factory, snapshot)
     offers.extend(found)
     if not offers:
@@ -486,6 +539,7 @@ async def subscription_offers(
         offers=tuple(offers),
         bangumi=asked,
         unlisted=unlisted,
+        picked=picked,
     )
 
 
@@ -493,15 +547,16 @@ async def subscription_offers(
     Effect.REVERSIBLE,
     flags={Flag.DOWNLOADS},
     about=(
-        "Subscribe a work: give the work's id and the subgroup you recommend. Berth finds the "
-        "bangumi on Mikan by the work's titles; when it may be one of several seasons, the "
-        "card asks the user which one, so never choose for them. When Mikan has no bangumi for "
-        "the work, or none of its subgroups is the one you named, Berth also searches nyaa and "
-        "acg.rip by keyword. The card lists every subgroup it found with its source (Mikan, "
-        "nyaa, acgrip) and the user picks one. From Mikan it downloads the whole season that is "
-        "out and then new episodes. From a keyword search it only follows what comes next, "
-        "unless the user chooses on the card to download what is already out. When no "
-        "source has a subgroup it refuses and says why."
+        "Subscribe a work: give the work's id, the subgroup you recommend, and the season when "
+        "the user named one or accepted a recommendation that did. Berth finds the bangumi on "
+        "Mikan by the work's titles and checks the season against air dates; when it cannot be "
+        "sure, or no season was named, the card asks the user which one, so never guess it. "
+        "When Mikan has no bangumi for the work, or none of its subgroups is the one you named,"
+        " Berth also searches nyaa and acg.rip by keyword. The card lists every subgroup it "
+        "found with its source (Mikan, nyaa, acgrip) and the user picks one. From Mikan it "
+        "downloads the whole season that is out and then new episodes. From a keyword search it"
+        " only follows what comes next, unless the user chooses on the card to download what is"
+        " already out. When no source has a subgroup it refuses and says why."
     ),
     refusals=(RssRefusal,),
     validate=_can_subscribe,
@@ -518,13 +573,15 @@ async def subscribe(
     kind: FeedKind | None = None,
     term: str = "",
     bangumi_id: int | None = None,
+    season: int | None = None,
     first_batch: PrimeMode = PrimeMode.LATER,
     now: datetime | None = None,
 ) -> Subscription | KeywordSubscription:
     """以作品訂閱（M5.6 票 08、09）：模型只說要訂哪部、要哪個字幕組。
 
-    「用作品的名字搜番組」在 `services.bangumi.match_bangumi`。**可能不只一季時不挑**：沒帶
-    `bangumi_id` 就是 `bangumi_required`。帶了就只讀那一頁，不再用名字重找；那一頁讀不到是
+    「用作品的名字搜番組」在 `services.bangumi.match_bangumi`。`season` 是使用者說的第幾季，核對得上
+    才照它挑（票 324）。**確認不了是哪一頁時不挑**：沒帶 `bangumi_id` 就是 `bangumi_required`。帶了
+    `bangumi_id`（卡片一定帶）就只讀那一頁，不再用名字重找；那一頁讀不到是
     `feed_unreachable`，不改訂別的。找到番組就走 `subscribe_mikan` 的那一支
     `_subscribe`：同一條單一 feed、
     同一個 RSS Series、同一套補舊集。Mikan 沒有這個字幕組時退回關鍵字站（票 09），走
@@ -542,9 +599,9 @@ async def subscribe(
     if bangumi_id is not None:
         kind = FeedKind.MIKAN
     if kind is None or (kind is not FeedKind.MIKAN and not term.strip()):
-        offers = await subscription_offers(session, factory, media_id, subgroup)
+        offers = await subscription_offers(session, factory, media_id, subgroup, season, now=now)
         offer = offer_named(offers, subgroup)
-        if offers.bangumi:
+        if offers.bangumi and offers.picked is None:
             raise RssRejectedError(RssRefusal.BANGUMI_REQUIRED, media_id)
         if offer is None:
             raise RssRejectedError(RssRefusal.SUBGROUP_NOT_FOUND, subgroup)
@@ -564,19 +621,19 @@ async def subscribe(
             now=moment,
         )
     if bangumi_id is None:
-        match = await match_bangumi(session, factory, media_id)
+        match = await match_bangumi(session, factory, media_id, season, now=now)
         if not match.pages and match.failure is not None:
             raise match.failure
-        if match.ask:
+        if match.picked is None:
             raise RssRejectedError(RssRefusal.BANGUMI_REQUIRED, media_id)
-        view = match.pages[0].view
+        view = match.picked.view
     else:
         view = await read_bangumi(session, factory, bangumi_id)
     group = subgroup_named(view, subgroup)
     if group is None:
         raise RssRejectedError(RssRefusal.SUBGROUP_NOT_FOUND, subgroup)
     async with download_round(session, presser=user_id, now=moment) as batch:
-        return await _subscribe(
+        done = await _subscribe(
             session,
             factory,
             bangumi_id=view.id,
@@ -589,6 +646,7 @@ async def subscribe(
             moment=moment,
             batch=batch,
         )
+    return replace(done, season=season)
 
 
 async def _excluded_counts(session: AsyncSession, series_id: int) -> tuple[ExcludedCount, ...]:

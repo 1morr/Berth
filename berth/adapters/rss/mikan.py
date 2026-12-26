@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, timezone
 from html import unescape
@@ -166,7 +167,13 @@ class MikanBangumi:
     title: str
     #: 「放送开始」。讀不到是 `None`。
     premiere: date | None
+    #: 發佈表上每一筆的日子（每個字幕組最多列 `PAGE_RELEASE_LIMIT` 筆）。以作品訂閱靠它認這一頁
+    #: 有沒有播到季末、有沒有接著放下一季（票 324）。
+    released: tuple[date, ...] = ()
 
+
+#: 發佈表的時間那一格：「2026/07/24 17:43」。
+_RELEASED = re.compile(r"<td>\s*(\d{4})/(\d{2})/(\d{2})(?: \d{2}:\d{2})?\s*</td>")
 
 #: 「放送开始：7/7/2026」。**M/D/YYYY**：番組頁同時寫的星期只對得上這種讀法（研究檔 §2.7）。
 _PREMIERE = re.compile(r"放送开始：\s*(\d{1,2})/(\d{1,2})/(\d{4})")
@@ -191,7 +198,20 @@ def bangumi_page(page: str) -> MikanBangumi:
     finder.feed(page)
     found = _PREMIERE.search(page)
     premiere = _mdy(found) if found is not None else None
-    return MikanBangumi(title=" ".join("".join(finder.text).split()), premiere=premiere)
+    return MikanBangumi(
+        title=" ".join("".join(finder.text).split()),
+        premiere=premiere,
+        released=tuple(_released(page)),
+    )
+
+
+def _released(page: str) -> Iterator[date]:
+    for found in _RELEASED.finditer(page):
+        year, month, day = (int(part) for part in found.groups())
+        try:
+            yield date(year, month, day)
+        except ValueError:
+            continue
 
 
 def _mdy(found: re.Match[str]) -> date | None:

@@ -901,6 +901,68 @@ describe('ConfirmCard', () => {
       expect(section.getByRole('status')).toHaveTextContent('還有 1 列沒選是哪一季。')
     })
 
+    describe('a season the user named and the server checked (ticket 324)', () => {
+      const named = (more: Partial<Proposal> = {}) => {
+        const proposal = seasons(more)
+        const [ask] = proposal.preview.subgroups
+        ask!.preselected = 'mikan:3999:583'
+        ask!.season = {
+          bangumi_id: 3999,
+          season: 2,
+          tmdb_season: 1,
+          first_episode: 29,
+          last_episode: 38,
+        }
+        return proposal
+      }
+
+      it('is already chosen, says which season it is and takes one press', async () => {
+        const section = await shown(named())
+        const user = userEvent.setup()
+
+        expect(section.getByRole('button', { name: /第二季那一頁/ })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        )
+        expect(section.getByText('第 2 季（TMDB S01E29–E38）')).toBeInTheDocument()
+        expect(section.getByText(/第二季那一頁 · 2026.*開播/)).toBeInTheDocument()
+        expect(section.queryByText(/助理不能替你選/)).toBeNull()
+        await user.click(section.getByRole('button', { name: '確認' }))
+        expect(decisions).toEqual([
+          { approve: true, selection: null, subgroups: ['mikan:3999:583'], first_batch: [null] },
+        ])
+      })
+
+      it('can be changed, and then no longer claims to be that season', async () => {
+        const section = await shown(named())
+        const user = userEvent.setup()
+
+        await user.click(section.getByRole('button', { name: /第一季那一頁/ }))
+
+        expect(section.queryByText(/第 2 季（TMDB/)).toBeNull()
+        expect(section.getByRole('status')).toHaveTextContent('還有 1 列沒選字幕組。')
+      })
+
+      it('still says which season it was once done', async () => {
+        const section = await shown(
+          named({
+            status: 'executed',
+            subgroups: ['mikan:3999:583'],
+            results: [
+              {
+                outcome: 'done',
+                reason: '',
+                detail: '',
+                result: { feed: {}, series: { submitted: 3 }, unsent: 0, season: 2 },
+              },
+            ],
+          }),
+        )
+
+        expect(section.getByText('第 2 季（TMDB S01E29–E38）')).toBeInTheDocument()
+      })
+    })
+
     it('picks a season by keyboard, preselects the suggested subgroup there and sends its key', async () => {
       const section = await shown(seasons())
       const user = userEvent.setup()
@@ -1013,7 +1075,7 @@ describe('ConfirmCard', () => {
             subgroups: ['mikan:1433:370'],
             results: [{ ...done, result: { feed: {}, series: { submitted: 3 }, unsent: 2 } }],
           },
-          /^送出了 3 個 torrent。 還有 2 個沒送成.*自動再送.*重新送單/,
+          /^送出了 3 個 torrent。還有 2 個沒有確認收下.*自動核對.*重新送單/,
           null,
         ],
         [
@@ -1021,8 +1083,28 @@ describe('ConfirmCard', () => {
             subgroups: ['mikan:1433:370'],
             results: [{ ...done, result: { feed: {}, series: { submitted: 0 }, unsent: 5 } }],
           },
-          /^還有 5 個沒送成/,
+          /^還有 5 個沒有確認收下/,
           null,
+        ],
+        // 只追之後的、但送了別的 Feed 剛抓到的新一集：不能說「現有的一筆都沒送」（票 324）。
+        [
+          {
+            subgroups: ['acgrip:Mouse'],
+            results: [
+              {
+                ...done,
+                result: {
+                  feed: {},
+                  first_batch: 'later',
+                  submitted: 1,
+                  unsent: 0,
+                  elsewhere: 1,
+                },
+              },
+            ],
+          },
+          '送出了 1 個 torrent。其中 1 個是另一條 Feed 裡等著的，這次的清單上沒有。',
+          '只追之後的',
         ],
         // 升級前的 Mikan 結果不分有沒有送成。
         [

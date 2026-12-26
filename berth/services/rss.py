@@ -58,6 +58,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 from sqlalchemy.sql import ColumnElement
 
 from berth.adapters.http import ServiceError, is_transient
@@ -387,7 +388,8 @@ class PollOutcome:
     failed: str = ""
     #: `submitted` 裡 qBittorrent 沒收下的幾筆。
     unsent: int = 0
-    #: 送進 qBittorrent 的裡面，有幾筆是別的 Feed 裡等著的（這個 Feed 把它們的 RSS Series 綁上了）。
+    #: 送進 qBittorrent 的裡面，有幾筆是別的 Feed 裡等著、這個 Feed 沒列出的（這一輪把它們的
+    #: RSS Series 綁上了）。
     elsewhere: int = 0
 
 
@@ -1087,9 +1089,10 @@ async def _poll_round(
 
 
 async def _elsewhere(session: AsyncSession, feed_id: int, batch: DownloadRound) -> int:
-    """這一輪送進 qBittorrent 的裡面，有幾筆是別的 Feed 裡等著的。"""
+    """這一輪送進 qBittorrent 的裡面，有幾筆是別的 Feed 裡等著、這個 Feed 的清單上沒有的。"""
     if not batch.sent:
         return 0
+    listed = aliased(RssItem)
     found = await session.scalar(
         select(func.count())
         .select_from(RssItem)
@@ -1099,6 +1102,8 @@ async def _elsewhere(session: AsyncSession, feed_id: int, batch: DownloadRound) 
             RssItem.feed_id != feed_id,
             RssItem.status == FeedItemStatus.DOWNLOADED,
             Job.state.not_in(NOT_SENT),
+            # 兩邊都有的那一集在這個 Feed 的清單上，不算別處來的。
+            RssItem.title.not_in(select(listed.title).where(listed.feed_id == feed_id)),
         )
     )
     return int(found or 0)

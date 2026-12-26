@@ -63,8 +63,10 @@ def page(
     groups: tuple[tuple[int, str], ...],
     *,
     releases: int = 12,
+    released: tuple[date, ...] = (),
 ) -> bytes:
-    """番組頁的三個選擇器：中文名、放送开始、左欄的字幕組與它的發佈表。"""
+    """番組頁的三個選擇器：中文名、放送开始、左欄的字幕組與它的發佈表；`released` 是發佈表的
+    日子。"""
     links = "".join(
         f'<a class="subgroup-name subgroup-{group}">{name}</a>'
         f'<span class="date">09/24/2026 12:00</span>'
@@ -79,7 +81,9 @@ def page(
         + "</div>"
         for group, name in groups
     )
-    return f'<p class="bangumi-title">{title}</p>放送开始：{premiere}{links}{tables}'.encode()
+    days = "".join(f"<td>{day:%Y/%m/%d} 12:00</td>" for day in released)
+    head = f'<p class="bangumi-title">{title}</p>放送开始：{premiere}'
+    return f"{head}{links}{tables}{days}".encode()
 
 
 def frieren() -> MediaSnapshot:
@@ -134,7 +138,7 @@ class TestMatchingTheBangumi:
         found = await match_bangumi(session, factory, media.id)
 
         # 有一次搜尋讀不到，沒搜到的可能藏著另一季：交給人認。
-        assert found.ask
+        assert found.picked is None
         [only] = found.pages
         assert (only.view.id, only.view.title) == (4009, "与你相恋到生命尽头")
         assert only.view.subgroups
@@ -179,7 +183,7 @@ class TestMatchingTheBangumi:
 
         found = await match_bangumi(session, factory, KIMI_ID)
 
-        assert found.ask
+        assert found.picked is None
         assert [page.view.id for page in found.pages] == [3821, 3141]
 
     async def test_no_bangumi_is_a_refusal(

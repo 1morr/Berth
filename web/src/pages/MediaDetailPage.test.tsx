@@ -2448,6 +2448,7 @@ const BANGUMI: Bangumi = {
       name: 'ANi',
       updated: '2026-09-24',
       releases: 12,
+      at_least: false,
       latest: '[ANi] SPY x FAMILY - 12 [1080P][Baha][WEB-DL]',
       bound_to: 'tv:999',
       feed_url: 'https://mikanani.me/RSS/Bangumi?bangumiId=1234&subgroupid=583',
@@ -2456,7 +2457,8 @@ const BANGUMI: Bangumi = {
       id: 370,
       name: 'LoliHouse',
       updated: '2026-09-23',
-      releases: 12,
+      releases: 15,
+      at_least: true,
       latest: LOLI_TITLE,
       bound_to: null,
       feed_url: LOLI_FEED,
@@ -2549,7 +2551,7 @@ describe('詳情頁的 RSS 訂閱（M3 票 19）', () => {
     })
     // 送成的與 qBittorrent 沒收下的分開說。
     expect(
-      await within(block).findByText(/^已訂閱，送出 12 集。還有 3 個沒送成.*自動再送/),
+      await within(block).findByText(/^已訂閱，送出 12 集。還有 3 個沒有確認收下.*自動核對/),
     ).toBeVisible()
     // 全部送出時不提排除，也沒有「只下載現有的」。
     expect(within(block).queryByText(/沒有自動下載/)).not.toBeInTheDocument()

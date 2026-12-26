@@ -16,6 +16,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from berth.adapters.http import ServiceUnavailableError
+from berth.adapters.qbittorrent import TorrentAdd
 from berth.adapters.rss import nyaa
 from berth.adapters.torrent import TorrentSource
 from berth.db.engine import create_session_factory
@@ -286,3 +288,35 @@ class TestInterrupted:
 
         assert refused.value.reason is RssRefusal.FEED_DUPLICATE
         assert sent(factory) == set()
+
+
+async def test_a_timeout_after_qbittorrent_took_it_is_said_as_not_confirmed(
+    session: AsyncSession, dock: tuple[Route, FakeClientFactory, int]
+) -> None:
+    """收下了但回應逾時：Berth 當下無從得知，只能說沒有確認收下，不算送出。"""
+    route, factory, user_id = dock
+    serve(factory, SEARCH, [(12, FRESH)])
+    take = factory.qbittorrent_.add_torrent
+
+    async def take_and_time_out(request: TorrentAdd) -> None:
+        await take(request)
+        raise ServiceUnavailableError("timed out")
+
+    factory.qbittorrent_.add_torrent = take_and_time_out  # type: ignore[method-assign]
+    done = await subscribe(session, factory, route, user_id, PrimeMode.ALL)
+
+    assert sent(factory) == {12}
+    assert (done.submitted, done.unsent) == (0, 1)
+
+
+async def test_what_the_new_feed_lists_too_is_not_counted_as_from_elsewhere(
+    session: AsyncSession, dock: tuple[Route, FakeClientFactory, int]
+) -> None:
+    route, factory, user_id = dock
+    await wide_feed(session, factory, route, [(12, FRESH), (3, OLD)])
+    serve(factory, SEARCH, [(12, FRESH)])
+
+    done = await subscribe(session, factory, route, user_id, PrimeMode.ALL)
+
+    assert sent(factory) == {3, 12}
+    assert (done.submitted, done.elsewhere) == (2, 1)

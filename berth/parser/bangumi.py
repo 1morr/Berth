@@ -6,8 +6,10 @@
 - 名字正規化、拆掉季名之後**相等**的才是這部作品（`same_work`）。
 - 名字以作品名開頭、後面還有字的（「86 -不存在的战区- 第2部分」）可能是它的另一頁，也可能是不相干的
   續作或外傳（`name_ahead`）：這裡不猜，交給人認。季名有哪些寫法不必在這裡一條條加。
-- 作品只有一季（`one_season`）、番組頁的「放送开始」落在首播日前後 `PREMIERE_WINDOW` 內
-  （`on_premiere`），才算對得上。
+- 沒說哪一季時：作品只有一季（`one_season`）、番組頁的「放送开始」落在首播日前後 `PREMIERE_WINDOW`
+  內（`on_premiere`），才算對得上。
+- 說了第幾季時（票 324）：`page_of_season` 拿 TMDB 的播出日與番組頁的名字、開播日、發佈日互相核對，
+  剛好一頁全部對得上才回它。條件寫「什麼時候可以挑」，沒列到的一律問人；依據在 facts §20.29。
 
 這一層沒有 IO：搜尋、讀頁與「要不要問人」在 `services.bangumi` 那一邊。
 """
@@ -16,10 +18,13 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import date
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
 
-from berth.domain import MediaKind, MediaSnapshot
+from berth.domain import EpisodeSnapshot, MediaKind, MediaSnapshot
 from berth.parser.binding import PREMIERE_WINDOW
+from berth.parser.mapping import airing_runs, season_airing
 from berth.parser.seasons import split_season
 from berth.parser.title import normalize_title
 
@@ -81,10 +86,12 @@ def name_ahead(snapshot: MediaSnapshot, title: str) -> int:
 
 
 def one_season(snapshot: MediaSnapshot) -> bool:
-    """TMDB 上剛好一季（特別篇 Season 0 不算）；電影沒有季。一季都沒列的劇集不算確認。"""
+    """TMDB 上剛好一季（特別篇 Season 0 不算），而且中間沒有停播半年以上（那是 TMDB 把下一季併了
+    進來）；電影沒有季。一季都沒列的劇集不算確認。"""
     if snapshot.kind is MediaKind.MOVIE:
         return True
-    return sum(season.season_number > 0 for season in snapshot.seasons) == 1
+    listed = sum(season.season_number > 0 for season in snapshot.seasons)
+    return listed == 1 and len(airing_runs(snapshot)) <= 1
 
 
 def on_premiere(snapshot: MediaSnapshot, premiere: date | None) -> bool:
@@ -92,6 +99,128 @@ def on_premiere(snapshot: MediaSnapshot, premiere: date | None) -> bool:
     if premiere is None or snapshot.first_air_date is None:
         return False
     return abs(premiere - snapshot.first_air_date) <= PREMIERE_WINDOW
+
+
+@dataclass(frozen=True, slots=True)
+class PageClue:
+    """一頁番組上認得出是哪一季的幾格。"""
+
+    id: int
+    #: 番組頁自己的名字；打不開的取搜尋頁的。
+    title: str
+    #: 「放送开始」。
+    premiere: date | None
+    #: 頁上每一筆發佈的日子。
+    released: tuple[date, ...]
+    readable: bool
+    subgroups: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonSpan:
+    """「第幾季」在 TMDB 上是哪幾集。"""
+
+    #: TMDB 的季號：把後面幾季併成一季時，與人說的第幾季不同。
+    season: int
+    first: int
+    last: int
+    starts: date
+    ends: date
+
+
+#: 播完的那一季，頁上在完結前後這段期間要有發佈，才算有最後幾集。前面留兩週：慢一點的字幕組。
+#: 後面三個月：完結後才出的合集；再晚的多半是 BD，只有前半季的頁也會有。
+_LAST_EPISODES = timedelta(days=14)
+_WRAPPED_UP = timedelta(days=90)
+
+
+def season_span(snapshot: MediaSnapshot, season: int) -> SeasonSpan | None:
+    """使用者說的第 `season` 季在 TMDB 上是哪幾集（`mapping.season_airing`）；沒有播出日的是
+    `None`。"""
+    number, rows = season_airing(snapshot, season)
+    aired = [row.air_date for row in rows if row.air_date is not None]
+    if not aired:
+        return None
+    return SeasonSpan(
+        season=number,
+        first=rows[0].episode_number,
+        last=rows[-1].episode_number,
+        starts=min(aired),
+        ends=max(aired),
+    )
+
+
+def airing_day(snapshot: MediaSnapshot, day: date | None) -> bool:
+    """這一天落在作品哪一集播出的前後 `PREMIERE_WINDOW` 內。"""
+    return any(_during(day, rows) for rows in airing_runs(snapshot))
+
+
+def page_of_season(
+    snapshot: MediaSnapshot, season: int, pages: Sequence[PageClue], today: date
+) -> int | None:
+    """使用者說了第 `season` 季時，剛好對得上的那一頁番組；有一點對不上就是 `None`，要問人。
+
+    呼叫的一方已經確認每次搜尋都有回應、像這部作品的頁都在 `pages` 裡（票 324〈什麼時候自己挑季〉
+    第 2 條）；其餘的條件都在這裡。
+    """
+    span = season_span(snapshot, season)
+    if span is None:
+        return None
+    _, rows = season_airing(snapshot, season)
+    starting = [page for page in pages if _during(page.premiere, rows)]
+    if len(starting) != 1:
+        return None
+    [found] = starting
+    others = [page for page in pages if page.id != found.id]
+    if (
+        found.premiere is None
+        or abs(found.premiere - span.starts) > PREMIERE_WINDOW
+        or _named_season(snapshot, found.title) != season
+        or not found.subgroups
+        or any(_may_be(snapshot, page, season) for page in others)
+        or _runs_on(snapshot, found, others, span)
+    ):
+        return None
+    if span.ends < today and not any(
+        span.ends - _LAST_EPISODES <= day <= span.ends + _WRAPPED_UP for day in found.released
+    ):
+        return None
+    return found.id
+
+
+def _during(day: date | None, rows: Sequence[EpisodeSnapshot]) -> bool:
+    return day is not None and any(
+        row.air_date is not None and abs(day - row.air_date) <= PREMIERE_WINDOW for row in rows
+    )
+
+
+def _named_season(snapshot: MediaSnapshot, title: str) -> int | None:
+    """番組名說的是這部作品的第幾季。光是作品名的是第一季；後面還有字又沒寫季號、或不是這部作品的
+    說不準。"""
+    exact = same_work(snapshot, title)
+    if not exact and not name_ahead(snapshot, title):
+        return None
+    said = split_season(title)[1]
+    return said if said is not None else (1 if exact else None)
+
+
+def _may_be(snapshot: MediaSnapshot, page: PageClue, season: int) -> bool:
+    """另一頁也可能是這一季：名字寫著它；打不開的，名字說不準也算。"""
+    named = _named_season(snapshot, page.title)
+    return named == season or (not page.readable and named is None)
+
+
+def _runs_on(
+    snapshot: MediaSnapshot, found: PageClue, others: Sequence[PageClue], span: SeasonSpan
+) -> bool:
+    """這一頁的發佈跨進了之後的季（一頁裝好幾季）。那一季自己有一頁時，晚到的是 BD 或補檔，不算。"""
+    latest = max(found.released, default=None)
+    return latest is not None and any(
+        span.ends < min(row.air_date for row in rows if row.air_date is not None) <= latest
+        and not any(_during(page.premiere, rows) for page in others)
+        for rows in airing_runs(snapshot)
+        if any(row.air_date is not None for row in rows)
+    )
 
 
 def _joined(before: str, after: str) -> bool:

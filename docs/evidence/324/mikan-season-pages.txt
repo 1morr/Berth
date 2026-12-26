@@ -40,7 +40,7 @@
       nearest episode: S1E29 2026-01-16 (+0d)
       feed of 绿茶字幕组: 30 releases 2026-01-29..2026-05-13
       newest release on the page: 2026-08-12
-   season 1: ASK (a page that may be it cannot be opened; another page is named after it; the page does not start with it; the page is named season 2)
+   season 1: ASK
    season 2: PICK 葬送的芙莉莲 第二季
 
 == tv:100565 86－不存在的戰區－ / 86-不存在的战区-  (86：split-cour，TMDB 一季、Mikan 兩頁)
@@ -61,7 +61,7 @@
       nearest episode: S1E12 2021-10-03 (-1d)
       feed of 桜都字幕组: 70 releases 2021-10-05..2022-04-04
       newest release on the page: 2022-04-04
-   season 1: ASK (2 pages start inside it)
+   season 1: ASK
 
 == tv:120089 SPY×FAMILY 間諜家家酒 / 间谍过家家  (間諜家家酒：split-cour，再加後面幾季)
    TMDB S0 2023-07-28..2024-01-29 (3) Specials
@@ -94,7 +94,7 @@
       nearest episode: S1E13 2022-10-01 (+0d)
       feed of 织梦字幕组: 64 releases 2022-10-01..2023-07-09
       newest release on the page: 2023-07-10
-   season 1: ASK (2 pages start inside it)
+   season 1: ASK
    season 2: PICK 间谍过家家 第二季
    season 3: PICK 间谍过家家 第三季
 
@@ -135,8 +135,8 @@
       nearest episode: S2E1 2023-07-10 (-8d)
       feed of 喵萌奶茶屋: 44 releases 2023-07-04..2023-11-13
       newest release on the page: 2026-07-21
-   season 1: ASK (2 pages start inside it)
-   season 2: ASK (2 pages start inside it; the page does not start with it)
+   season 1: ASK
+   season 2: ASK
    season 3: PICK 无职转生 第三季 ～到了异世界就拿出真本事～
 
 == tv:65942 Re：從零開始的異世界生活 / Re：从零开始的异世界生活  (Re:Zero：TMDB 只有一季、播了四季)
@@ -172,10 +172,10 @@
       nearest episode: S1E78 2026-08-12 (+0d)
       feed of TSDM字幕组: 16 releases 2026-09-10..2026-12-21
       newest release on the page: 2026-12-21
-   season 1: ASK (5 pages start inside it)
-   season 2: PICK Re：从零开始的异世界生活 第二季
+   season 1: ASK
+   season 2: ASK
    season 3: PICK Re：从零开始的异世界生活 第三季 袭击篇
-   season 4: ASK (2 pages start inside it)
+   season 4: ASK
 
 == tv:30984 死神 / 死神  (死神：千年血戰篇四輪在 TMDB 同一季)
    TMDB S0 2004-12-18..2023-09-02 (4) Specials
@@ -211,9 +211,9 @@
       nearest episode: S2E27 2024-10-05 (-181d)
       feed of 猎户发布组: 26 releases 2024-04-14..2024-07-09
       newest release on the page: 2024-09-06
-   season 1: ASK (0 pages start inside it; another page is named after it)
-   season 2: ASK (4 pages start inside it; the page is named season 1)
-   season 3: ASK (another page is named after it; the page is named season None)
+   season 1: ASK
+   season 2: ASK
+   season 3: ASK
 
 == tv:95479 咒術迴戰 / 咒术回战  (咒術迴戰：TMDB 併季)
    TMDB S0 2021-01-09..2026-02-20 (10) Specials
@@ -244,7 +244,7 @@
       nearest episode: S1E24 2021-03-27 (+272d)
       feed of 豌豆字幕组&风之圣殿&LoliHouse: 4 releases 2022-09-22..2022-09-24
       newest release on the page: 2022-11-26
-   season 1: ASK (3 pages start inside it; the page does not start with it)
+   season 1: ASK
 
 == tv:37854 航海王 / 航海王  (海賊王：Mikan 一頁、TMDB 二十幾季)
    TMDB S0 1999-12-15..2025-11-23 (39) Specials
@@ -296,12 +296,12 @@
       nearest episode: S22E1122 2024-10-13 (+21d)
       feed of Kirara Fantasia: 3 releases 2025-03-16..2025-03-30
       newest release on the page: 2025-03-30
-   season 1: ASK (the page goes on into the next season)
-   season 2: ASK (0 pages start inside it)
-   season 3: ASK (0 pages start inside it)
-   season 4: ASK (0 pages start inside it)
-   season 5: ASK (0 pages start inside it)
-   season 6: ASK (0 pages start inside it)
+   season 1: ASK
+   season 2: ASK
+   season 3: ASK
+   season 4: ASK
+   season 5: ASK
+   season 6: ASK
 
 == tv:285574 與妳相戀到生命盡頭 / 与你相恋到生命尽头  (與妳相戀到生命盡頭：一季一頁)
    TMDB S1 2026-07-07..2026-09-29 (13) Season 1
