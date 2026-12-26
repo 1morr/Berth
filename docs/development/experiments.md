@@ -66,6 +66,7 @@ TMDB，走 Berth 自己的判定、只印不綁。憑證讀環境變數，資料
 
 ```bash
 uv run --env-file .env python scripts/experiments/rss_auto_bind.py   # 要 .env 裡的 TMDB_API_KEY；會連 Mikan 與 TMDB
+uv run --env-file .env python scripts/experiments/mikan_season_pages.py   # 要 .env 裡的 TMDB_API_KEY；只讀 Mikan 與 TMDB，回應有快取
 uv run --env-file .env python scripts/experiments/air_date_lag.py    # 同上；Windows 主控台加 PYTHONIOENCODING=utf-8
 ```
 
