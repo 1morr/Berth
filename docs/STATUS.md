@@ -7,7 +7,7 @@
 
 ## Waiting on you
 
-（沒有）
+- [324] 0.5.2 的回顧提了五條改進（`docs/retros/2026-12-26-season-picker-0-5-2.md`），要不要照做？建議全部照做：前兩條先做，票 324 才不會在同一段程式上再繞一次。
 
 ## Unverified
 
