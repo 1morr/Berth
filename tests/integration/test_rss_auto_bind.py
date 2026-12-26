@@ -30,6 +30,7 @@ from berth.domain import (
     FeedKind,
     JobTrigger,
     MediaKind,
+    PrimeMode,
     RssRefusal,
     SkipCode,
     SkipReason,
@@ -198,7 +199,9 @@ async def movies_route(
 
 async def old_feed(session: AsyncSession, *, url: str = FEED_URL) -> RssFeed:
     """票 105 之前加的 Feed：劇集 Route 不只一條，migration 推不出來，那一欄是 `NULL`。"""
-    row = RssFeed(name="Mikan", url=url, kind=FeedKind.MIKAN, primed_at=NOW)
+    row = RssFeed(
+        name="Mikan", url=url, kind=FeedKind.MIKAN, primed_at=NOW, first_round=PrimeMode.ALL
+    )
     session.add(row)
     await session.commit()
     return row

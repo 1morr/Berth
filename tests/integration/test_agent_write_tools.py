@@ -226,6 +226,9 @@ def bangumi(
     groups: dict[int, int],
     bangumi_id: int = 3310,
     premiere: str = "4/9/2022",
+    *,
+    title: str = "SPY×FAMILY",
+    released: str = "",
 ) -> None:
     """番組 `bangumi_id` 的番組頁：每個字幕組（id → 發佈數）一欄（票 26：Mikan 卡的字幕組選項與
     集數照它）。開播日對得上 SPY×FAMILY 的首播（2022-04-09），M5.6 票 08 用它挑番組。"""
@@ -243,7 +246,12 @@ def bangumi(
         + "</div>"
         for group, releases in groups.items()
     )
-    page = f'<p class="bangumi-title">SPY×FAMILY</p>放送开始：{premiere}{names}{tables}'
+    page = f'<p class="bangumi-title">{title}</p>放送开始：{premiere}{names}{tables}'
+    if released:
+        # 最後一集的那一列寫上日子。
+        page = page.replace("</a>", f"</a><td>{released} 12:00</td>").replace(
+            f"</a><td>{released} 12:00</td><span", "</a><span"
+        )
     factory.rss_.pages[mikan.bangumi_url(bangumi_id)] = page.encode()
 
 
@@ -258,14 +266,21 @@ def searching(factory: FakeClientFactory, *hits: tuple[int, str], term: str = "�
 
 
 def only_season_one(client: TestClient) -> None:
-    """SPY×FAMILY 的快照只留第一季與特別篇：不必問是哪一季。"""
+    """SPY×FAMILY 的快照只留第一季與特別篇：不必問是哪一季。錄檔只留第 1、25 集，兩集之間看起來像
+    停播了半年，所以也只留第 1 集。"""
 
     async def write(session: AsyncSession) -> None:
         media = await session.get(Media, SPY_ID)
         assert media is not None
         snapshot = media.snapshot()
         media.tmdb_snapshot_json = snapshot.model_copy(
-            update={"seasons": tuple(one for one in snapshot.seasons if one.season_number < 2)}
+            update={
+                "seasons": tuple(
+                    one.model_copy(update={"episodes": one.episodes[:1]})
+                    for one in snapshot.seasons
+                    if one.season_number < 2
+                )
+            }
         ).model_dump(mode="json")
         await session.commit()
 
@@ -314,6 +329,34 @@ class TestWhichSeasonOnTheCard:
         assert refused.status_code == 422
         assert refused.json()["detail"]["reason"] == "subgroup_required"
         assert feeds(client) == []
+
+    def test_a_named_season_that_checks_out_is_already_chosen(
+        self, client: TestClient, script: Script, factory: FakeClientFactory
+    ) -> None:
+        """使用者說了第二季：卡片先選好那一頁與推薦的字幕組，按一次就訂到它（票 324）。"""
+        self.propose(client, script, factory, "Group 583")
+        bangumi(factory, {583: 12, 584: 12}, title="间谍过家家")
+        season_2 = {"title": "间谍过家家 第二季", "released": "2023/12/23"}
+        bangumi(factory, {583: 3}, 3420, "10/7/2023", **season_2)
+        for term in SPY_NAMES:
+            searching(factory, (3310, "间谍过家家"), (3420, "间谍过家家 第二季"), term=term)
+        row = {"media_id": SPY_ID, "subgroup": "Group 583", "season": 2}
+        script.steps = [script.steps[0], tool("rss_subscribe", "s2", rows=[row]), say("Done.")]
+        chat(client, "Season 2, please.")
+
+        proposal = cards(client)[-1]
+        [ask] = proposal["preview"]["subgroups"]
+        assert ask["preselected"] == "mikan:3420:583"
+        assert (ask["season"]["bangumi_id"], ask["season"]["season"]) == (3420, 2)
+        assert len(ask["bangumi"]) == 2
+
+        pressed = decide(client, proposal["id"], approve=True, subgroups=[ask["preselected"]])
+        resume(client, tool_call_id="s2")
+
+        assert pressed.json()["status"] == "executed", pressed.text
+        assert [feed["url"] for feed in feeds(client)] == [mikan.bangumi_feed_url(3420, 583)]
+        [done] = outcome_of_call(script, "s2")["rows"]
+        assert done["bangumi_chosen_on_card"]["season"] == 2
 
     def test_the_picked_page_is_subscribed_even_after_mikan_changed(
         self, client: TestClient, script: Script, factory: FakeClientFactory

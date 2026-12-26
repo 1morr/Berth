@@ -304,7 +304,7 @@ class TestWhichSeasonIsAsked:
         read = [url for url in factory.rss_.requested if url.startswith(mikan.bangumi_url(0)[:-1])]
         assert len(read) == MAX_BANGUMI_PAGES == len(offers.bangumi)
         assert {2456, 2586} <= {one.id for one in offers.bangumi}
-        assert offers.unlisted == tuple(title for _, title in others[-2:])
+        assert offers.unlisted == (*(title for _, title in others[-2:]), "860 万年后")
 
     async def test_only_the_second_season_on_mikan_is_asked_beside_the_keyword_sites(
         self, session: AsyncSession, roots: dict[str, Path]

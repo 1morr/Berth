@@ -354,8 +354,8 @@ class TestAnnotatedLimits:
 
     def test_a_work_subscription_asks_for_the_work_and_a_subgroup(self) -> None:
         """`rss.subscribe`（M5.6 票 08、09）：番組與關鍵字站由伺服器找，命令的輸入只有作品、
-        推薦的字幕組與 Route（`kind`、`term`、`bangumi_id`、`first_batch` 是卡片上的選項
-        帶回來的，模型不給）。"""
+        推薦的字幕組、使用者說的第幾季（票 324）與 Route（`kind`、`term`、`bangumi_id`、
+        `first_batch` 是卡片上的選項帶回來的，模型不給）。"""
         model = registry.commands()["rss.subscribe"].input
 
         assert set(model.model_fields) == {
@@ -365,6 +365,7 @@ class TestAnnotatedLimits:
             "kind",
             "term",
             "bangumi_id",
+            "season",
             "first_batch",
         }
         parsed = model.model_validate({"media_id": "tv:1", "subgroup": "ANi", "route_id": 1})

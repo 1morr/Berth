@@ -148,6 +148,7 @@ from berth.domain import (
     PlanAction,
     PlanStatus,
     PlanSummary,
+    PrimeMode,
     ReasonCode,
     SeasonSnapshot,
     ServiceKind,
@@ -2055,8 +2056,8 @@ def agent_scenario() -> Scenario:
     # 訂閱卡讀的頁：三季的番組頁、各字幕組的單一 feed、acg.rip 的搜尋。
     scenario.feed_pages = {
         # `match_bangumi` 用作品的名字搜 Mikan：兩個名字都回同樣三頁番組，每季一頁。
-        mikan_search_url("SPY×FAMILY"): SPY_SEARCH_PAGE,
-        mikan_search_url("SPY x FAMILY"): SPY_SEARCH_PAGE,
+        # 每個名字都要有回應，核對第幾季才算數（票 324）。
+        **{mikan_search_url(name): SPY_SEARCH_PAGE for name in SPY_NAMES},
         # 退回關鍵字站時 acg.rip 試的前兩個名字（`subscriptions.keyword_terms` 的 CJK 優先順序）。
         acgrip.search_url("SPY×FAMILY 間諜家家酒"): SPY_ACGRIP,
         acgrip.search_url("SPY×FAMILY"): SPY_ACGRIP,
@@ -2382,6 +2383,9 @@ def _spy_feed(titles: list[str], *, mikan: bool) -> bytes:
 
 #: Mikan 搜尋頁上的番組（`mikan.search_page` 讀的結果格子）：標題拆掉季名是作品的某個名字
 #: （`parser.bangumi.same_work` 比的就是它）。
+#: `parser.bangumi.names` 從作品快照拿去搜的前四個名字。
+SPY_NAMES = ("间谍过家家", "SPY×FAMILY 間諜家家酒", "SPY×FAMILY", "SPY x FAMILY")
+
 SPY_SEARCH_PAGE = (
     '<title>Mikan Project - 搜索结果</title><ul class="an-ul">'
     + "".join(
@@ -2411,6 +2415,9 @@ def _spy_bangumi_page(bangumi: int) -> bytes:
             f'<div class="subgroup-text" id="{group}">'
             + "".join(
                 f'<a class="magnet-link-wrap">{escape(_spy_release(name, episode, bangumi))}</a>'
+                # 第二季播完了：頁上要有季末那一集的發佈日，核對才認它（票 324）。演練的 TMDB 快照
+                # 第二季只留了第 1 集，所以季末就是它。
+                + ("<td>2023/10/08 12:00</td>" if (bangumi, episode) == (3420, 1) else "")
                 # 真的番組頁一組最多列這麼多筆，整季在單一 feed。
                 for episode in range(releases, max(releases - PAGE_RELEASE_LIMIT, 0), -1)
             )
@@ -2433,6 +2440,10 @@ SPY_ACGRIP = _spy_feed(
 #: 「訂閱 SPY×FAMILY」（`subscribe SPY×FAMILY`）：以作品訂閱，模型只說作品與推薦的字幕組
 #: （M5.6 票 09）。推薦的那一組（ToonsHub）只有 acg.rip 有，卡片上兩條路的字幕組都列出來。
 _SUBSCRIBE_WORK = re.compile(r"^(?:再\s*)?(?:訂閱|subscribe)\s*(.+?)[。.!！]?$", re.I)
+
+
+#: 「訂閱 SPY×FAMILY 第二季」（票 324）：說了第幾季，伺服器核對得上就先選好。
+_NAMED_SEASON = re.compile(r"\s*(?:第二季|season 2)", re.I)
 
 
 def _subscribed(text: str) -> re.Match[str] | None:
@@ -2689,9 +2700,8 @@ def why_not_script(messages: list[ModelMessage], info: AgentInfo) -> ModelRespon
             )
         wanted = _subscribed(text)
         if wanted is not None:
-            return ModelResponse(
-                parts=[ToolCallPart("discover_search_media", {"query": wanted.group(1).strip()})]
-            )
+            title = _NAMED_SEASON.sub("", wanted.group(1)).strip()
+            return ModelResponse(parts=[ToolCallPart("discover_search_media", {"query": title})])
         found = _WHY_NOT_ASKED.search(text.strip())
         if found is None:
             return _say(
@@ -2888,6 +2898,9 @@ def _subscribe_step(
         if not items:
             return _say("找不到這部作品。" if chinese else "I could not find that title.")
         row = {"subgroup": "ToonsHub", "media_id": items[0]["id"]}
+        if _NAMED_SEASON.search(question):
+            # 說了第二季：照實帶上，推薦那一頁上有的字幕組（票 324）。
+            row |= {"subgroup": "LoliHouse", "season": 2}
         return ModelResponse(parts=[ToolCallPart("rss_subscribe", {"rows": [row]})])
     if isinstance(result, dict) and "refused" in result:
         refused = result["refused"]
@@ -3692,6 +3705,7 @@ async def _seed_rss_sweep(session: AsyncSession, factory: FakeClientFactory) -> 
                 interval_sec=24 * 60 * 60,
                 last_polled_at=now,
                 primed_at=now - timedelta(days=30),
+                first_round=PrimeMode.ALL,
                 poll_error=poll,
                 poll_failing_since=now - _FAILING_FOR if poll else None,
                 backfill_error=backfill,
@@ -3840,6 +3854,7 @@ async def _seed_tracking(session: AsyncSession) -> None:
         interval_sec=24 * 60 * 60,
         last_polled_at=now,
         primed_at=now - timedelta(days=90),
+        first_round=PrimeMode.ALL,
         tv_route_id=anime.id,
     )
     session.add(feed)
@@ -4021,6 +4036,7 @@ async def _seed_tracking_prebound(session: AsyncSession, route_id: int) -> None:
             interval_sec=24 * 60 * 60,
             last_polled_at=now,
             primed_at=now - timedelta(days=5),
+            first_round=PrimeMode.ALL,
             media_id=tv,
             subgroup="Sakurato",
             tv_route_id=route_id,
@@ -4233,6 +4249,7 @@ async def _seed_legacy_feed(session: AsyncSession) -> None:
             url=RSS_FEED_URL,
             kind=FeedKind.MIKAN,
             primed_at=utcnow(),
+            first_round=PrimeMode.ALL,
             movie_route_id=movies,
         )
     )

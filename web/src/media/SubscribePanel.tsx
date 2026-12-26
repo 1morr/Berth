@@ -269,6 +269,7 @@ function MikanPicker({
           [
             t('rss.subscribe.subscribed', { count: done.series.submitted }),
             done.unsent > 0 ? t('rss.subscribe.unsent', { count: done.unsent }) : '',
+            done.pending ? t('rss.subscribe.pending') : '',
             excluded,
           ],
           i18n.language,

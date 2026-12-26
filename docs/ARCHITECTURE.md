@@ -29,7 +29,7 @@ flowchart LR
 | `web/` | 所有畫面，zh-Hant 與 en | React 19、TypeScript、Vite、TanStack Query / Router、Tailwind v4、react-i18next | 通用、可長期維護；不用 shadcn/ui（決定紀錄〈前端沒有 shadcn/ui〉） |
 | `berth/api/` | HTTP 端點、門禁、SSE | FastAPI、pydantic v2 | 型別就是 schema，自動產 OpenAPI，前端型別由它生成 |
 | `berth/services/` | 所有會改變狀態的命令；命令登錄表與「要不要人」 | Python async 函式加 `@command` 標記 | API、背景迴圈與 AI 走同一組命令、同一道門禁（決定 0008） |
-| RSS 與訂閱（`services/rss.py`、`bangumi.py`、`subscriptions.py`） | `rss` 管輪詢、綁定、排除與送出；`bangumi` 找 Mikan 的番組；`subscriptions` 管助理與作品頁的訂閱。等著的集數只由 `rss.submit_waiting` 送出，RSS 頁的手動放行除外 | 匯入只有一個方向：`subscriptions → bangumi → rss` | 票 347；選「只追之後的」時哪些可以送，由票 324 收到這一處決定 |
+| RSS 與訂閱（`services/rss.py`、`bangumi.py`、`subscriptions.py`） | `rss` 管輪詢、綁定、排除與送出；`bangumi` 找 Mikan 的番組；`subscriptions` 管助理與作品頁的訂閱。等著的集數只由 `rss.submit_waiting` 送出，RSS 頁的手動放行除外 | 匯入只有一個方向：`subscriptions → bangumi → rss` | 票 347、324；選「全部」還是「只追之後的」存在 `rss_feeds.first_round`，只由這一處看 |
 | `berth/pipeline/` | 輪詢下載、規劃、入庫、反查、對帳、RSS、通知、健康、巡檢 | asyncio task | 只需要固定間隔與退避，不引入排程框架 |
 | `berth/parser/` | 檔案分類、發佈名解析、季集對應、信心分級 | guessit 加自己維護的中日韓規則，純函式 | 用固定語料跑 `berth bench`，改動看得到對錯 |
 | `berth/naming/` | Jellyfin 認得的檔名與路徑 | 純函式 | 目標路徑也用來偵測衝突 |

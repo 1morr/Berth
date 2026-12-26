@@ -1,0 +1,56 @@
+RED   keyword defaults to everything (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[command-keyword-unsaid-nothing-held-qbittorrent-up-uncut]
+RED   a card that says nothing means everything (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-old-held-qbittorrent-up-cut-before-sending]
+RED   old episodes other feeds hold go along (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-old-held-qbittorrent-up-cut-before-sending]
+RED   fresh episodes other feeds hold are skipped (0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-later-fresh-held-qbittorrent-down-cut-before-reading]
+RED   the choice is not in the database before reading (0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-old-held-qbittorrent-up-cut-before-sending]
+RED   old episodes that surface later are sent (0.5.2) <- test_subscription_choice.py::TestWhatTheSearchShowsLater::test_an_old_episode_that_turns_up_later_is_not_sent
+RED   what qBittorrent did not take counts as sent (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-mikan-nothing-held-qbittorrent-down-uncut]
+RED   mikan in place: not taken counts as sent (untested in 0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[command-mikan-old-held-qbittorrent-down-uncut]
+RED   unsent is not reported (untested in 0.5.2) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-all-nothing-held-qbittorrent-down-uncut]
+RED   what came from elsewhere is not said <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[card-keyword-unsaid-fresh-held-qbittorrent-up-uncut]
+RED   the first season is taken by the work's premiere (0.5.1) <- test_subscribe_season.py::TestTheCommandWithoutTheCard::test_no_bangumi_is_refused_and_nothing_is_sent[frieren-mikan]
+RED   the named season is trusted without checking <- test_subscribe_named_season.py::test_a_season_split_over_two_pages_is_asked
+RED   approval looks the bangumi up again (0.5.1) <- test_subscription_matrix.py::test_what_is_sent_is_what_was_agreed_and_said[command-mikan-old-held-qbittorrent-up-uncut]
+RED   a second part is not listed (0.5.2 round 1) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_page_named_after_the_work_with_more_behind_it_is_asked
+RED   a failed search is taken as nothing there (0.5.2 round 1) <- test_subscribe_season.py::TestTheKeywordRoute::test_a_search_that_failed_is_not_mikan_having_nothing
+RED   a maintenance page is a search page (0.5.2 round 2) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_search_answered_with_another_page_counts_as_unread
+RED   a maintenance page is a bangumi (0.5.2 round 3) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_bangumi_answered_with_another_page_cannot_be_opened
+RED   a page titled otherwise is trusted (0.5.2 round 2) <- test_subscribe_season.py::TestWhichSeasonIsAsked::test_a_page_titled_otherwise_than_the_search_said_is_asked[\u9ed1\u8272\u4e94\u53f6\u8349
+RED   a full page is an exact count (0.5.2) <- test_agent_write_tools.py::TestWhatACardSends::test_a_full_bangumi_page_makes_the_count_a_lower_bound
+RED   a season folded into the first is not noticed (0.5.2) <- test_parser_bangumi.py::test_a_season_that_stopped_for_half_a_year_is_not_one_season
+not caught: 0
+
+第一輪審查打回的錯各放回去一次（b、A 是兩份報告的編號）：
+RED   b1 downloaded proves everything <- test_upgrade_first_round.py::test_one_that_took_everything_goes_on
+RED   b2 only hash and name tell a release <- test_subscription_choice.py::TestWhatAnotherFeedHolds::test_a_listed_one_that_was_renamed_is_still_the_same_release[later]
+RED   b2 only hash tells a release <- test_subscription_choice.py::TestWhatAnotherFeedHolds::test_the_same_name_on_the_list_is_the_same_release_whatever_its_hash
+RED   b4 a spin-off named after the work <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_spin_off_that_starts_with_the_works_name
+RED   b4 the end is told by dates alone <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_an_early_episode_posted_again_at_the_end_is_not_the_end[05]
+RED   b5 a failed read forgets the empty list <- test_subscription_choice.py::TestWhatTheSearchShowsLater::test_a_failed_read_in_between_does_not_forget_the_empty_list
+RED   b6 a quick restart passes everything <- test_subscription_choice.py::TestInterrupted::test_however_soon_it_restarts_only_what_came_out_since_is_new[restarted0]
+RED   b9 the result says the chosen route <- test_subscription_choice.py::test_a_group_already_bound_goes_on_to_its_own_route
+RED   b9 the preview does not know the bound route <- test_subscription_choice.py::test_a_group_already_bound_goes_on_to_its_own_route
+RED   b10 what waits is not said <- test_subscription_choice.py::test_what_the_disk_has_no_room_for_is_said_to_be_waiting
+RED   A2 both runs count as the first season <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_page_that_holds_both_runs_of_a_tmdb_season
+RED   A3 taking over deletes on failure <- test_subscription_choice.py::TestInterrupted::test_taking_over_never_deletes_what_was_there
+RED   A4 another subgroup takes it over <- test_subscription_choice.py::TestInterrupted::test_another_subgroup_does_not_take_it_over
+RED   A5 a page without a premiere is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_season_whose_halves_are_more_than_half_a_year_apart[1]
+RED   a half that starts half a year later is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_season_whose_halves_are_more_than_half_a_year_apart[1]
+not caught: 0
+
+第二輪審查打回的錯各放回去一次：
+RED   left over: the whole Mikan feed counts <- test_subscription_choice.py::test_another_works_left_over_is_not_this_subscriptions[False]
+RED   left over: one sent through this feed still counts <- test_subscription_choice.py::test_what_went_out_through_this_feed_is_not_left_in_another
+RED   left over: never said <- test_subscription_choice.py::test_what_the_disk_has_no_room_for_is_said_to_be_left
+RED   bound: only the last route <- test_subscription_choice.py::test_every_route_a_group_is_bound_to_is_named
+RED   bound: other works count <- test_subscription_choice.py::test_every_route_a_group_is_bound_to_is_named
+RED   bound: Mikan counts <- test_subscription_choice.py::test_every_route_a_group_is_bound_to_is_named
+RED   mark: added outside the try <- test_subscription_choice.py::TestInterrupted::test_a_failure_while_saving_the_choice_leaves_no_mark_behind
+RED   mark: never set <- test_subscription_choice.py::TestInterrupted::test_one_being_subscribed_right_now_is_not_taken_over
+RED   mark: not looked at when taking over <- test_subscription_choice.py::TestInterrupted::test_one_being_subscribed_right_now_is_not_taken_over
+RED   upgrade: a failed read counts as read <- test_upgrade_first_round.py::test_whether_the_first_list_was_read_is_kept[False]
+RED   upgrade: the rest never read <- test_upgrade_first_round.py::test_whether_the_first_list_was_read_is_kept[True]
+RED   a single Mikan feed has not read its list <- test_subscription_choice.py::test_a_single_mikan_feed_has_read_its_list
+RED   another page named after the season is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_another_page_named_after_the_season_under_a_name_we_do_not_know
+RED   mark: always interrupted <- test_subscription_choice.py::TestWhatTheSearchShowsLater::test_the_background_poll_reading_it_first_reads_the_same_list
+not caught: 0

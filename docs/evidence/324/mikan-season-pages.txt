@@ -1,0 +1,348 @@
+
+== tv:73223 黑色五葉草 / 黑色五叶草  (黑色五葉草：TMDB 分季，Mikan 一季一頁)
+   TMDB S0 2016-11-27..2018-11-25 (2) Specials
+   TMDB S1 2017-10-03..2021-03-30 (170) Season 1
+   TMDB S2 2026-10-03..2027-03-27 (26) Season 2
+   runs: #1=S1E1-170 2017-10-03, #2=S2E1-26 2026-10-03
+   search '黑色五叶草': 3 hits, 3 of this work
+   search '黑色五葉草': 3 hits, 3 of this work
+   search 'ブラッククローバー': 1 hits, 1 of this work
+   search '黑色四叶草': 0 hits, 0 of this work
+   page 1433 黑色五叶草 [equal, says season None] premiere 2017-10-03, 5 subgroups
+      season starts within window: S1 (+0d)
+      nearest episode: S1E1 2017-10-03 (+0d)
+      feed of 动漫花园: 100 releases 2019-06-03..2021-03-30
+      newest release on the page: 2021-03-30
+   page 4074 黑色五叶草 第二季 [equal, says season 2] premiere 2026-10-03, 6 subgroups
+      season starts within window: S2 (+0d)
+      nearest episode: S2E1 2026-10-03 (+0d)
+      feed of Kirara Fantasia: 45 releases 2026-10-03..2026-12-24
+      newest release on the page: 2026-12-24
+   page 1321 黑色五叶草 OAD [ahead, says season None] premiere 2017-05-02, 1 subgroups
+      season starts within window: none
+      nearest episode: S1E1 2017-10-03 (-154d)
+      feed of F宅字幕组: 1 releases 2017-05-17..2017-05-17
+      newest release on the page: 2017-05-17
+   season 1: PICK 黑色五叶草
+   season 2: PICK 黑色五叶草 第二季
+
+== tv:209867 葬送的芙莉蓮 / 葬送的芙莉莲  (葬送的芙莉蓮：TMDB 把兩季併成一季)
+   TMDB S0 2023-10-11..2026-05-22 (26) Specials
+   TMDB S1 2023-09-29..2026-03-27 (38) Season 1
+   runs: #1=S1E1-28 2023-09-29, #2=S1E29-38 2026-01-16
+   search '葬送的芙莉莲': 2 hits, 2 of this work
+   search '葬送的芙莉蓮': 2 hits, 2 of this work
+   search '葬送のフリーレン': 2 hits, 2 of this work
+   search 'そうそうのフリーレン': 0 hits, 0 of this work
+   page 3141 葬送的芙莉莲: UNREADABLE
+   page 3821 葬送的芙莉莲 第二季 [equal, says season 2] premiere 2026-01-16, 19 subgroups
+      season starts within window: none
+      nearest episode: S1E29 2026-01-16 (+0d)
+      feed of 绿茶字幕组: 30 releases 2026-01-29..2026-05-13
+      newest release on the page: 2026-08-12
+   season 1: ASK
+   season 2: PICK 葬送的芙莉莲 第二季
+
+== tv:100565 86－不存在的戰區－ / 86-不存在的战区-  (86：split-cour，TMDB 一季、Mikan 兩頁)
+   TMDB S0 2021-03-28..2022-03-05 (5) Specials
+   TMDB S1 2021-04-11..2022-03-20 (23) Season 1
+   runs: #1=S1E1-23 2021-04-11
+   search '86-不存在的战区-': 0 hits, 0 of this work
+   search '86－不存在的戰區－': 2 hits, 2 of this work
+   search '８６―エイティシックス―': 0 hits, 0 of this work
+   search '86-不存在的地域-': 0 hits, 0 of this work
+   page 2456 86 -不存在的战区- [equal, says season None] premiere 2021-04-10, 10 subgroups
+      season starts within window: S0 (+13d), S1 (-1d)
+      nearest episode: S1E1 2021-04-11 (-1d)
+      feed of 悠哈璃羽字幕社: 18 releases 2021-04-20..2021-07-30
+      newest release on the page: 2026-07-05
+   page 2586 86 -不存在的战区- 第2部分 [ahead, says season None] premiere 2021-10-02, 10 subgroups
+      season starts within window: none
+      nearest episode: S1E12 2021-10-03 (-1d)
+      feed of 桜都字幕组: 70 releases 2021-10-05..2022-04-04
+      newest release on the page: 2022-04-04
+   season 1: ASK
+
+== tv:120089 SPY×FAMILY 間諜家家酒 / 间谍过家家  (間諜家家酒：split-cour，再加後面幾季)
+   TMDB S0 2023-07-28..2024-01-29 (3) Specials
+   TMDB S1 2022-04-09..2022-12-24 (25) Season 1
+   TMDB S2 2023-10-07..2023-12-23 (12) Season 2
+   TMDB S3 2025-10-04..2025-12-27 (13) Season 3
+   TMDB S4 None..None (0) Season 4
+   runs: #1=S1E1-25 2022-04-09, #2=S2E1-12 2023-10-07, #3=S3E1-13 2025-10-04
+   search '间谍过家家': 4 hits, 4 of this work
+   search 'SPY×FAMILY 間諜家家酒': 4 hits, 4 of this work
+   search '间谍家家酒': 4 hits, 4 of this work
+   search 'SPYxFAMILY間諜家家酒': 0 hits, 0 of this work
+   page 2709 间谍过家家 [equal, says season None] premiere 2022-04-09, 23 subgroups
+      season starts within window: S1 (+0d)
+      nearest episode: S1E1 2022-04-09 (+0d)
+      feed of 天月动漫&发布组: 24 releases 2022-09-28..2022-09-29
+      newest release on the page: 2022-09-29
+   page 3754 间谍过家家 第三季 [equal, says season 3] premiere 2025-10-03, 14 subgroups
+      season starts within window: S3 (-1d)
+      nearest episode: S3E1 2025-10-04 (-1d)
+      feed of 桜都字幕组: 42 releases 2025-10-07..2026-03-07
+      newest release on the page: 2026-10-20
+   page 3207 间谍过家家 第二季 [equal, says season 2] premiere 2023-10-07, 14 subgroups
+      season starts within window: S2 (+0d)
+      nearest episode: S2E1 2023-10-07 (+0d)
+      feed of 爱恋字幕社: 26 releases 2023-10-12..2024-02-22
+      newest release on the page: 2024-07-02
+   page 2823 间谍过家家 第2部分 [ahead, says season None] premiere 2022-10-01, 20 subgroups
+      season starts within window: none
+      nearest episode: S1E13 2022-10-01 (+0d)
+      feed of 织梦字幕组: 64 releases 2022-10-01..2023-07-09
+      newest release on the page: 2023-07-10
+   season 1: ASK
+   season 2: PICK 间谍过家家 第二季
+   season 3: PICK 间谍过家家 第三季
+
+== tv:94664 無職轉生～到了異世界就拿出真本事～ / 无职转生～到了异世界就拿出真本事～  (無職轉生：每一季都是 split-cour)
+   TMDB S0 2022-03-16..2024-05-20 (3) Specials
+   TMDB S1 2021-01-11..2021-12-20 (23) Season 1
+   TMDB S2 2023-07-10..2024-07-01 (24) Season 2
+   TMDB S3 2026-07-03..2026-09-28 (14) Season 3
+   runs: #1=S1E1-11 2021-01-11, #2=S1E12-23 2021-10-04, #3=S2E1-12 2023-07-10, #4=S2E13-24 2024-04-08, #5=S3E1-14 2026-07-04
+   search '无职转生～到了异世界就拿出真本事～': 4 hits, 2 of this work
+   search '無職轉生～到了異世界就拿出真本事～': 4 hits, 2 of this work
+   search '無職転生 ～異世界行ったら本気だす～': 2 hits, 2 of this work
+   search '無職転生Ⅱ ～異世界行ったら本気だす～': 0 hits, 0 of this work
+   page 2353 无职转生～到了异世界就拿出真本事～ [equal, says season None] premiere 2021-01-10, 11 subgroups
+      season starts within window: S1 (-1d)
+      nearest episode: S1E1 2021-01-11 (-1d)
+      feed of 悠哈璃羽字幕社: 24 releases 2021-01-29..2021-04-24
+      newest release on the page: 2026-07-21
+   page 3995 无职转生 第三季 ～到了异世界就拿出真本事～ [equal, says season 3] premiere 2026-07-04, 14 subgroups
+      season starts within window: S3 (+1d)
+      nearest episode: S3E1 2026-07-04 (+0d)
+      feed of TSDM字幕组: 28 releases 2026-08-26..2026-11-09
+      newest release on the page: 2026-11-09
+   page 2549 无职转生～到了异世界就拿出真本事～ 第2部分 [ahead, says season None] premiere 2021-10-03, 8 subgroups
+      season starts within window: none
+      nearest episode: S1E12 2021-10-04 (-1d)
+      feed of 天月动漫&发布组: 26 releases 2021-10-03..2022-03-25
+      newest release on the page: 2022-03-26
+   name not recognised:
+   page 3344 无职转生 第二季 ～到了异世界就拿出真本事～ 第2部分 [ahead, says season 2] premiere 2024-04-07, 12 subgroups
+      season starts within window: none
+      nearest episode: S2E13 2024-04-08 (-1d)
+      feed of 桜都字幕组: 70 releases 2024-04-12..2024-09-14
+      newest release on the page: 2024-09-25
+   name not recognised:
+   page 3060 无职转生 第二季 ～到了异世界就拿出真本事～ [ahead, says season 2] premiere 2023-07-02, 13 subgroups
+      season starts within window: S2 (-8d)
+      nearest episode: S2E1 2023-07-10 (-8d)
+      feed of 喵萌奶茶屋: 44 releases 2023-07-04..2023-11-13
+      newest release on the page: 2026-07-21
+   season 1: ASK
+   season 2: ASK
+   season 3: PICK 无职转生 第三季 ～到了异世界就拿出真本事～
+
+== tv:65942 Re：從零開始的異世界生活 / Re：从零开始的异世界生活  (Re:Zero：TMDB 只有一季、播了四季)
+   TMDB S0 2016-04-05..2026-09-30 (93) Specials
+   TMDB S1 2016-04-04..2026-09-30 (85) Season 1
+   runs: #1=S1E1-25 2016-04-04, #2=S1E26-50 2020-07-08, #3=S1E51-66 2024-10-02, #4=S1E67-85 2026-04-08
+   search 'Re：从零开始的异世界生活': 4 hits, 4 of this work
+   search 'Re：從零開始的異世界生活': 4 hits, 4 of this work
+   search 'Re:ゼロから始める異世界生活': 3 hits, 3 of this work
+   search '从零开始的异世界生活': 4 hits, 4 of this work
+   page 701 Re：从零开始的异世界生活 [equal, says season None] premiere 2016-04-03, 13 subgroups
+      season starts within window: S0 (-2d), S1 (-1d)
+      nearest episode: S1E1 2016-04-04 (-1d)
+      feed of 动漫国字幕组: 72 releases 2016-04-06..2019-01-06
+      newest release on the page: 2026-12-09
+   page 2259 Re：从零开始的异世界生活 第二季 [equal, says season 2] premiere 2020-07-08, 14 subgroups
+      season starts within window: none
+      nearest episode: S1E26 2020-07-08 (+0d)
+      feed of 爱恋字幕社: 20 releases 2020-09-20..2020-11-04
+      newest release on the page: 2026-07-24
+   page 3951 Re：从零开始的异世界生活 第四季 丧失篇 [ahead, says season 4] premiere 2026-04-08, 11 subgroups
+      season starts within window: none
+      nearest episode: S1E67 2026-04-08 (+0d)
+      feed of 晚街与灯: 40 releases 2026-04-14..2026-10-14
+      newest release on the page: 2026-10-14
+   page 3464 Re：从零开始的异世界生活 第三季 袭击篇 [ahead, says season 3] premiere 2024-10-02, 12 subgroups
+      season starts within window: none
+      nearest episode: S1E51 2024-10-02 (+0d)
+      feed of 晚街与灯: 22 releases 2025-03-12..2025-03-28
+      newest release on the page: 2026-07-16
+   page 4052 Re：从零开始的异世界生活 第四季 夺还篇 [ahead, says season 4] premiere 2026-08-12, 12 subgroups
+      season starts within window: none
+      nearest episode: S1E78 2026-08-12 (+0d)
+      feed of TSDM字幕组: 16 releases 2026-09-10..2026-12-21
+      newest release on the page: 2026-12-21
+   season 1: PICK Re：从零开始的异世界生活
+   season 2: ASK
+   season 3: ASK
+   season 4: ASK
+
+== tv:30984 死神 / 死神  (死神：千年血戰篇四輪在 TMDB 同一季)
+   TMDB S0 2004-12-18..2023-09-02 (4) Specials
+   TMDB S1 2004-10-05..2012-03-27 (366) Bleach
+   TMDB S2 2022-10-11..2026-10-27 (50) Thousand-Year Blood War
+   runs: #1=S1E1-366 2004-10-05, #2=S2E1-13 2022-10-11, #3=S2E14-26 2023-07-08, #4=S2E27-40 2024-10-05, #5=S2E41-50 2026-07-25
+   search '死神': 4 hits, 4 of this work
+   search '死神-BLEACH': 0 hits, 0 of this work
+   search 'BLEACH 千年血戦編': 0 hits, 0 of this work
+   search '死神 千年血战篇': 4 hits, 4 of this work
+   page 2841 死神 千年血战篇 [equal, says season None] premiere 2022-10-10, 13 subgroups
+      season starts within window: S2 (-1d)
+      nearest episode: S2E1 2022-10-11 (-1d)
+      feed of 豌豆字幕组&风之圣殿字幕组: 28 releases 2022-10-10..2023-07-08
+      newest release on the page: 2023-07-09
+   page 3457 死神 千年血战篇-相克谭- [ahead, says season None] premiere 2024-10-05, 9 subgroups
+      season starts within window: none
+      nearest episode: S2E27 2024-10-05 (+0d)
+      feed of 豌豆字幕组&风之圣殿字幕组: 30 releases 2024-10-05..2025-01-30
+      newest release on the page: 2025-01-30
+   page 3062 死神 千年血战篇-诀别谭- [ahead, says season None] premiere 2023-07-08, 12 subgroups
+      season starts within window: none
+      nearest episode: S2E14 2023-07-08 (+0d)
+      feed of 漫猫字幕组&爱恋字幕组: 29 releases 2023-07-12..2023-11-02
+      newest release on the page: 2023-11-02
+   page 4032 死神 千年血战篇-祸进谭- [ahead, says season None] premiere 2026-07-25, 10 subgroups
+      season starts within window: none
+      nearest episode: S2E41 2026-07-25 (+0d)
+      feed of 漫猫字幕组&爱恋字幕组: 22 releases 2026-07-29..2026-12-16
+      newest release on the page: 2026-12-16
+   page 3331 死神少爷与黑女仆 第三季 [ahead, says season 3] premiere 2024-04-07, 9 subgroups
+      season starts within window: none
+      nearest episode: S2E27 2024-10-05 (-181d)
+      feed of 猎户发布组: 26 releases 2024-04-14..2024-07-09
+      newest release on the page: 2024-09-06
+   season 1: ASK
+   season 2: ASK
+   season 3: ASK
+
+== tv:95479 咒術迴戰 / 咒术回战  (咒術迴戰：TMDB 併季)
+   TMDB S0 2021-01-09..2026-02-20 (10) Specials
+   TMDB S1 2020-10-03..2026-03-27 (59) Season 1
+   runs: #1=S1E1-24 2020-10-03, #2=S1E25-47 2023-07-06, #3=S1E48-59 2026-01-09
+   search '咒术回战': 4 hits, 3 of this work
+   search '咒術迴戰': 4 hits, 3 of this work
+   search '呪術廻戦': 1 hits, 0 of this work
+   search '呪術廻戦 懐玉・玉折': 0 hits, 0 of this work
+   page 3074 咒术回战 怀玉･玉折 / 涩谷事变 [equal, says season None] premiere 2023-07-06, 11 subgroups
+      season starts within window: none
+      nearest episode: S1E25 2023-07-06 (+0d)
+      feed of 生肉/不明字幕: 24 releases 2023-12-24..2024-03-27
+      newest release on the page: 2025-07-11
+   page 2283 咒术回战 [equal, says season None] premiere 2020-10-03, 6 subgroups
+      season starts within window: S1 (+0d)
+      nearest episode: S1E1 2020-10-03 (+0d)
+      feed of Lilith-Raws: 25 releases 2020-10-16..2021-04-09
+      newest release on the page: 2026-10-26
+   page 3847 咒术回战 死灭回游 前篇 [ahead, says season None] premiere 2026-01-08, 8 subgroups
+      season starts within window: none
+      nearest episode: S1E48 2026-01-09 (-1d)
+      feed of 绿茶字幕组: 36 releases 2026-01-15..2026-04-07
+      newest release on the page: 2026-06-25
+   name not recognised:
+   page 2807 剧场版 咒术回战 0 [ahead, says season None] premiere 2021-12-24, 7 subgroups
+      season starts within window: none
+      nearest episode: S1E24 2021-03-27 (+272d)
+      feed of 豌豆字幕组&风之圣殿&LoliHouse: 4 releases 2022-09-22..2022-09-24
+      newest release on the page: 2022-11-26
+   season 1: ASK
+
+== tv:37854 航海王 / 航海王  (海賊王：Mikan 一頁、TMDB 二十幾季)
+   TMDB S0 1999-12-15..2025-11-23 (39) Specials
+   TMDB S1 1999-10-20..2001-03-07 (61) East Blue
+   TMDB S2 None..2001-08-19 (16) Whiskey Peak & Little Garden
+   TMDB S3 None..2001-12-09 (14) Drum Island
+   TMDB S4 None..2002-10-27 (39) Alabasta
+   TMDB S5 None..2003-02-02 (13) Dreams!, The Zenny Pirate Crew Sortie!, Beyond the Rainbow
+   TMDB S6 None..2004-06-13 (52) Skypiea
+   TMDB S7 None..2005-03-27 (33) G-8 & Long Ring Long Land
+   TMDB S8 None..2006-04-30 (35) Water Seven
+   TMDB S9 None..2007-12-23 (73) Enies Lobby
+   TMDB S10 None..2008-12-14 (45) Thriller Bark
+   TMDB S11 None..2009-06-28 (26) Sabaody Archipelago
+   TMDB S12 None..2009-10-11 (14) Amazon Lily
+   TMDB S13 None..2011-11-06 (101) Impel Down & Marineford
+   TMDB S14 None..2013-01-13 (58) Fishman Island
+   TMDB S15 None..2014-04-27 (62) Punk Hazard
+   TMDB S16 None..2015-05-10 (50) Dressrosa
+   TMDB S17 None..2016-07-03 (56) Dressrosa (2)
+   TMDB S18 2016-07-13..2017-08-26 (55) Zou
+   TMDB S19 2017-09-05..2019-03-24 (74) Whole Cake Island
+   TMDB S20 2019-04-01..2019-06-30 (14) Levely Arc
+   TMDB S21 2019-07-08..2023-12-17 (197) Wano Country Arc
+   TMDB S22 None..2025-12-28 (67) Egghead
+   TMDB S23 None..2026-09-27 (25) Elbaph
+   runs: #1=S1E1-61 1999-10-20, #2=S2E62-77 2001-03-21, #3=S3E78-91 2001-08-26, #4=S4E92-130 2001-12-09, #5=S5E131-143 2002-11-03, #6=S6E144-195 2003-02-09, #7=S7E196-228 2004-06-20, #8=S8E229-263 2005-04-17, #9=S9E264-336 2006-05-21, #10=S10E337-381 2008-01-06, #11=S11E382-407 2008-12-21, #12=S12E408-421 2009-07-05, #13=S13E422-522 2009-10-18, #14=S14E523-580 2011-11-13, #15=S15E581-642 2013-01-20, #16=S16E643-692 2014-05-04, #17=S17E693-748 2015-05-17, #18=S18E749-803 2016-07-09, #19=S19E804-877 2017-09-03, #20=S20E878-891 2019-03-31, #21=S21E892-1088 2019-07-07, #22=S22E1089-1155 2024-01-07, #23=S23E1156-1180 2026-04-05
+   search '航海王': 1 hits, 1 of this work
+   search 'ワンピース': 1 hits, 1 of this work
+   search '海贼王': 4 hits, 4 of this work
+   search '海賊王': 4 hits, 4 of this work
+   page 228 航海王 [equal, says season None] premiere 1999-10-20, 14 subgroups
+      season starts within window: S1 (+0d)
+      nearest episode: S1E1 1999-10-20 (+0d)
+      feed of 天月动漫&发布组: 100 releases 2023-05-07..2026-09-28
+      newest release on the page: 2026-09-28
+   page 3977 航海王 埃鲁巴夫篇 [ahead, says season None] premiere 2026-04-05, 1 subgroups
+      season starts within window: none
+      nearest episode: S23E1156 2026-04-05 (+0d)
+      feed of Kirara Fantasia: 24 releases 2026-07-12..2026-09-28
+      newest release on the page: 2026-09-28
+   page 2955 航海王：红发歌姬 [ahead, says season None] premiere 2022-08-06, 1 subgroups
+      season starts within window: none
+      nearest episode: S21E1028 2022-08-07 (-1d)
+      feed of OPFans枫雪动漫: 4 releases 2023-03-12..2023-05-26
+      newest release on the page: 2023-05-26
+   page 3516 航海王：鱼人岛篇特别编辑版 [ahead, says season None] premiere 2024-11-03, 1 subgroups
+      season starts within window: none
+      nearest episode: S22E1122 2024-10-13 (+21d)
+      feed of Kirara Fantasia: 3 releases 2025-03-16..2025-03-30
+      newest release on the page: 2025-03-30
+   season 1: ASK
+   season 2: ASK
+   season 3: ASK
+   season 4: ASK
+   season 5: ASK
+   season 6: ASK
+
+== tv:285574 與妳相戀到生命盡頭 / 与你相恋到生命尽头  (與妳相戀到生命盡頭：一季一頁)
+   TMDB S1 2026-07-07..2026-09-29 (13) Season 1
+   runs: #1=S1E1-13 2026-07-07
+   search '与你相恋到生命尽头': 1 hits, 1 of this work
+   search '與妳相戀到生命盡頭': 1 hits, 1 of this work
+   search 'きみが死ぬまで恋をしたい': 1 hits, 1 of this work
+   search 'I Want to Love You Till Your Dying Day': 0 hits, 0 of this work
+   page 4009 与你相恋到生命尽头 [equal, says season None] premiere 2026-07-07, 11 subgroups
+      season starts within window: S1 (+0d)
+      nearest episode: S1E1 2026-07-07 (+0d)
+      feed of TSDM字幕组: 39 releases 2026-07-14..2026-12-03
+      newest release on the page: 2026-12-03
+   season 1: PICK 与你相恋到生命尽头
+
+== tv:262929 末世旅館 / 启示录酒店  (末世旅館：一季一頁)
+   TMDB S1 2025-04-09..2025-06-25 (12) A True Hotel Is Always Storied
+   runs: #1=S1E1-12 2025-04-09
+   search '启示录酒店': 0 hits, 0 of this work
+   search '末世旅館': 1 hits, 1 of this work
+   search 'アポカリプスホテル': 0 hits, 0 of this work
+   search '末日后酒店': 1 hits, 1 of this work
+   page 3600 末日后酒店 [equal, says season None] premiere 2025-04-08, 7 subgroups
+      season starts within window: S1 (-1d)
+      nearest episode: S1E1 2025-04-09 (-1d)
+      feed of 喵萌奶茶屋: 24 releases 2025-04-13..2025-07-01
+      newest release on the page: 2025-07-02
+   season 1: PICK 末日后酒店
+
+== tv:270602 前橋魔女 / 前桥魔女  (前橋魔女：一季一頁)
+   TMDB S1 2025-04-06..2025-06-22 (12) Season 1
+   runs: #1=S1E1-12 2025-04-06
+   search '前桥魔女': 1 hits, 1 of this work
+   search '前橋魔女': 1 hits, 1 of this work
+   search '前橋ウィッチーズ': 1 hits, 1 of this work
+   search 'Maebashi Witches': 1 hits, 1 of this work
+   page 3588 前桥魔女 [equal, says season None] premiere 2025-04-06, 7 subgroups
+      season starts within window: S1 (+0d)
+      nearest episode: S1E1 2025-04-06 (+0d)
+      feed of 喵萌奶茶屋: 24 releases 2025-04-13..2025-06-30
+      newest release on the page: 2025-08-30
+   season 1: PICK 前桥魔女
+
+live Mikan requests: 0

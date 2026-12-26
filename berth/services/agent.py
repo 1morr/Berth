@@ -144,6 +144,7 @@ from berth.services.search import HeldEpisode, estimate, held_in_release
 from berth.services.settings import read_settings
 from berth.services.skills import menu, skills_for
 from berth.services.subscriptions import (
+    PickedSeason,
     SubscriptionOffer,
     SubscriptionOffers,
     SubscriptionRef,
@@ -566,7 +567,8 @@ def _bind_submit(turn: Turn, row: BaseModel) -> dict[str, object]:
 
 class WorkSubscriptionRow(BaseModel):
     """以作品訂閱的一列，模型給的那一份（M5.6 票 08）：站與搜尋詞由伺服器找（票 09），模型不必
-    知道，所以只有作品與推薦的字幕組。卡上讓人改選的來源、搜尋詞與字幕組存在選項的參數裡。"""
+    知道，所以只有作品、推薦的字幕組與使用者說的第幾季（票 324；伺服器自己核對，對不上就問人）。
+    卡上讓人改選的來源、搜尋詞與字幕組存在選項的參數裡。"""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -576,6 +578,16 @@ class WorkSubscriptionRow(BaseModel):
         description=(
             "The subgroup you recommend, as written in its release names or on the bangumi "
             "page. The user picks the subgroup and its source on the card."
+        ),
+    )
+    season: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "Which season, counted the way people name it (第二季 is 2) even when TMDB folds it "
+            "into season 1. Fill it in only when the user named the season, or accepted a "
+            "recommendation of yours that named it. Otherwise leave it out, even if you think "
+            "you know: the card asks."
         ),
     )
 
@@ -628,19 +640,24 @@ async def _subscribe_preview(
     media_id = str(row["media_id"])
     try:
         offers = await subscription_offers(
-            session, turn.executor.factory, media_id, str(row["subgroup"])
+            session, turn.executor.factory, media_id, str(row["subgroup"]), _season_of(row)
         )
     except RssRejectedError as exc:
         raise CommandRefusedError("rss.subscribe", exc.reason, exc.detail) from exc
     shown = tuple(offer for offer in offers.offers if offer.bound_to is None)
-    options = tuple(_offer_option(offer) for offer in shown)
+    options = tuple(_offer_option(offer, offers.picked) for offer in shown)
     if offers.bangumi:
         if not options:
             # 每一季的每一組都訂過了：出一張選不了的卡沒有用，照命令會說的理由交給模型。
             raise CommandRefusedError("rss.subscribe", RssRefusal.SERIES_BOUND, media_id)
+        picked_page = offers.picked
         ask = SubgroupAsk(
             options=options,
-            preselected=None,
+            preselected=(
+                _suggested(shown, picked_page.bangumi_id, str(row["subgroup"]))
+                if picked_page is not None
+                else None
+            ),
             required=True,
             bangumi=tuple(
                 BangumiOption(
@@ -653,6 +670,7 @@ async def _subscribe_preview(
                 for page in offers.bangumi
             ),
             unlisted=offers.unlisted,
+            season=picked_page,
         )
         return _RowPreview(
             torrents=max(option.releases for option in options),
@@ -668,6 +686,11 @@ async def _subscribe_preview(
     )
 
 
+def _season_of(row: Mapping[str, object]) -> int | None:
+    season = row.get("season")
+    return season if isinstance(season, int) else None
+
+
 def _suggested(shown: Sequence[SubscriptionOffer], bangumi_id: int, subgroup: str) -> str | None:
     """模型推薦的那一組在這一頁番組上的選項；不在就是 `None`。"""
     here = SubscriptionOffers(offers=tuple(one for one in shown if one.bangumi_id == bangumi_id))
@@ -675,13 +698,17 @@ def _suggested(shown: Sequence[SubscriptionOffer], bangumi_id: int, subgroup: st
     return _offer_key(found) if found is not None else None
 
 
-def _offer_option(offer: SubscriptionOffer) -> SubgroupOption:
-    """找到的一個字幕組 → 卡片的選項（M5.6 票 09）：來源不同，選了它蓋掉的參數就不同。"""
+def _offer_option(offer: SubscriptionOffer, picked: PickedSeason | None) -> SubgroupOption:
+    """找到的一個字幕組 → 卡片的選項（M5.6 票 09）：來源不同，選了它蓋掉的參數就不同。
+
+    `season` 只有挑好的那一頁才帶著：改選別頁或關鍵字站時，模型說的那一季就不算了。"""
     arguments: dict[str, object] = {"kind": offer.kind.value, "subgroup": offer.name}
     if offer.kind is not FeedKind.MIKAN:
         arguments["term"] = offer.term
     else:
         arguments["bangumi_id"] = offer.bangumi_id
+    here = picked is not None and offer.bangumi_id == picked.bangumi_id
+    arguments["season"] = picked.season if picked is not None and here else None
     return SubgroupOption(
         key=_offer_key(offer),
         name=offer.name,
@@ -694,6 +721,7 @@ def _offer_option(offer: SubscriptionOffer) -> SubgroupOption:
         term=offer.term,
         bangumi_id=offer.bangumi_id,
         at_least=offer.at_least,
+        bound_routes=offer.bound_routes,
     )
 
 
@@ -900,7 +928,16 @@ def _bangumi_chosen(view: ProposalView) -> list[dict[str, object] | None]:
         named.append(
             None
             if found is None
-            else {"title": found.title, "premiere": to_jsonable_python(found.premiere)}
+            else {
+                "title": found.title,
+                "premiere": to_jsonable_python(found.premiere),
+                # 使用者說的第幾季核對得上、也沒有改選的才有。
+                **(
+                    {"season": option.arguments["season"]}
+                    if option is not None and option.arguments.get("season") is not None
+                    else {}
+                ),
+            }
         )
     return named
 

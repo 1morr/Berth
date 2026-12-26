@@ -219,7 +219,7 @@ class TestTheFirstRound:
         await poll_feed(session, factory, feed.id, now=NOW)
         await bind_lolihouse(session, factory)
 
-        primed = await prime_feed(session, factory, feed.id, mode=PrimeMode.LATER)
+        primed = await prime_feed(session, factory, feed.id, mode=PrimeMode.LATER, now=NOW)
 
         assert primed.feed.primed_at is not None
         assert primed.submitted == 0

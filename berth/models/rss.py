@@ -19,7 +19,7 @@ from typing import Any
 from sqlalchemy import ForeignKey, Index, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
-from berth.domain import FeedItemStatus, FeedKind
+from berth.domain import FeedItemStatus, FeedKind, PrimeMode
 from berth.models.base import Base
 from berth.models.types import JsonText, UtcDateTime, enum_column, utcnow
 
@@ -64,9 +64,16 @@ class RssFeed(Base):
     backfill_failing_since: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     #: 這一層的排除條件（`parser.exclusion` 的格式），與全域、RSS Series 那兩層取聯集（brief §15）。
     exclude_json: Mapped[list[str]] = mapped_column(JsonText, default=list, server_default="[]")
-    #: 第一輪預覽選過的那一刻（brief §15）。`None` 是還沒選：這個 Feed 的 Item 一筆都不送。
-    #: Mikan 加的那一刻就寫（聚合 feed 只有最近的集數，沒有歷史要選）。
+    #: 第一輪選過的那一刻（brief §15）。`None` 是還沒選：這個 Feed 的 Item 一筆都不送。
+    #: Mikan 加的那一刻就寫（聚合 feed 只有最近的集數，沒有歷史要選）；從作品訂閱的在第一次讀站
+    #: 之前寫。
     primed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    #: 那一刻選了哪一個（票 324），與 `primed_at` 一起寫。送單的那道門（`rss.submit_waiting`）
+    #: 只看它，所以重啟後、RSS Series 晚出現時都還成立。Mikan 一律 `all`。
+    first_round: Mapped[PrimeMode | None] = mapped_column(enum_column(PrimeMode), default=None)
+    #: 第一次讀到站上清單的那一刻，與那份清單的 Item 同一筆 commit；空清單也算。`None` 是還沒讀到過
+    #: （票 324）。不能從 Item 數或 `poll_error` 推：讀過空清單之後失敗一次就分不出來了。
+    first_listed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     #: 從 Media 頁建的搜尋 feed（票 19）預先綁定的作品：它長出的每一個 RSS Series 直接以 `user_id`
     #: 的身分綁上它那一種的 Route，不去認作品。一般的 Feed 是 `None`。
     media_id: Mapped[str | None] = mapped_column(

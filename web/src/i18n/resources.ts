@@ -3657,9 +3657,11 @@ const zhHant = {
       subscribed_other: '已訂閱，送出 {{count}} 集。',
       // 送單失敗分兩種：連不上的 Berth 之後自動再送，被拒絕的要人按。
       unsent_one:
-        '還有 {{count}} 個沒送成，qBittorrent 沒收下：連不上的等它回來會自動再送，被拒絕的到下載頁按「重新送單」。',
+        '還有 {{count}} 個沒有確認收下：qBittorrent 連不上或沒回應的，之後會自動核對、需要時再送；被拒絕的到下載頁按「重新送單」。',
       unsent_other:
-        '還有 {{count}} 個沒送成，qBittorrent 沒收下：連不上的等它回來會自動再送，被拒絕的到下載頁按「重新送單」。',
+        '還有 {{count}} 個沒有確認收下：qBittorrent 連不上或沒回應的，之後會自動核對、需要時再送；被拒絕的到下載頁按「重新送單」。',
+      // 只說有沒有（票 324）：幾個、為什麼、會不會自己好，RSS 頁才說得準。
+      pending: '還有沒送出的，原因在 RSS 頁。',
       // 訂閱之後被排除條件擋下的（M4 票 112）：`what` 是下面兩段接起來的。
       excluded_one: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
       excluded_other: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
@@ -4201,6 +4203,7 @@ const zhHant = {
         movieRoute: '電影 Route',
         exclusions: '排除條件',
         bangumi: '番組',
+        season: '季',
         subgroup: '字幕組',
         // 字幕組是哪一個站找到的（M5.6 票 09）：以作品訂閱的卡上兩條路都有。
         source: '來源',
@@ -4228,6 +4231,9 @@ const zhHant = {
       // 作品可能不只一季：先選番組，再選那一頁的字幕組。助理不能替人選。
       seasonLead:
         '這部作品可能不只一季，先選要訂的是哪一季：看番組名與開播日，助理不能替你選。清單上沒有你要的那一季就按拒絕。',
+      // 使用者說了第幾季、伺服器核對得上（票 324）：先選好，仍可改選。
+      seasonChecked: '助理說要第 {{season}} 季，播出日核對得上，先選好了；不是這一季就在下面改選。',
+      seasonEpisodes: '第 {{season}} 季（TMDB {{episodes}}）',
       seasonChoose: '選是哪一季',
       seasonPremiere: '{{date}} 開播',
       seasonPremiereUnknown: '開播日不明',
@@ -4248,13 +4254,21 @@ const zhHant = {
       sent_one: '送出了 {{count}} 個 torrent。',
       sent_other: '送出了 {{count}} 個 torrent。',
       sentNone: '現有的一筆都沒送。',
+      // 另一條 Feed 剛抓到、還在等綁定的新一集（票 324）。
+      sentElsewhere_one: '其中 {{count}} 個是另一條 Feed 裡等著的，這次的清單上沒有。',
+      sentElsewhere_other: '其中 {{count}} 個是另一條 Feed 裡等著的，這次的清單上沒有。',
       seasonMixed: '關鍵字搜尋分不出季，第一批可能混著舊的一季，所以預設只追之後的。',
       subgroupNone: '還沒選',
       subgroupMissing_one: '還有 {{count}} 列沒選字幕組。',
       subgroupMissing_other: '還有 {{count}} 列沒選字幕組。',
       // 關鍵字訂閱的第一批（票 26）：卡上確認，不再到 RSS 頁選第一輪。
-      firstBatch_one: '按下確認就送出第一批：{{count}} 個 torrent。',
-      firstBatch_other: '按下確認就送出第一批：{{count}} 個 torrent。',
+      firstBatch_one:
+        '按下確認就送出這次清單上的 {{count}} 個 torrent；另一條訂閱裡等著的同一組也會一起送。',
+      firstBatch_other:
+        '按下確認就送出這次清單上的 {{count}} 個 torrent；另一條訂閱裡等著的同一組也會一起送。',
+      // 同一組有些發佈早就綁好了（票 324）：不預測這次的會去哪裡。
+      boundRoute:
+        '這個字幕組有些發佈已經綁到「{{routes}}」：綁過的照舊送原本的 Route，還沒綁過的才照這次選的。',
       firstBatchPick: '選了字幕組之後，這裡列出它的第一批。',
       firstBatchLater: '只追之後的：現有的一筆都不送。',
       firstBatchNone: '這次搜尋沒有找到這個字幕組的發佈：先不下載，之後出現的照它下載。',
@@ -8192,9 +8206,10 @@ const en: Translations<typeof zhHant> = {
       subscribed_one: 'Subscribed; sent {{count}} episode.',
       subscribed_other: 'Subscribed; sent {{count}} episodes.',
       unsent_one:
-        '{{count}} was not sent because qBittorrent did not take it. If it could not be reached, Berth sends it again once it is back; if it refused, press “Send again” on the Downloads page.',
+        '{{count}} is not confirmed as taken by qBittorrent. If it could not be reached or did not answer, Berth checks again later and sends it again if needed; if it refused, press “Send again” on the Downloads page.',
       unsent_other:
-        '{{count}} were not sent because qBittorrent did not take them. If it could not be reached, Berth sends them again once it is back; if it refused, press “Send again” on the Downloads page.',
+        '{{count}} are not confirmed as taken by qBittorrent. If it could not be reached or did not answer, Berth checks again later and sends them again if needed; if it refused, press “Send again” on the Downloads page.',
+      pending: 'Some are not sent yet; the RSS page says why.',
       excluded_one:
         'Of this group’s releases, {{what}}; it was not downloaded automatically. To download it, use “Download existing only”.',
       excluded_other:
@@ -8736,6 +8751,7 @@ const en: Translations<typeof zhHant> = {
         movieRoute: 'Film route',
         exclusions: 'Exclusions',
         bangumi: 'Bangumi',
+        season: 'Season',
         subgroup: 'Subgroup',
         source: 'Source',
         site: 'Site',
@@ -8761,6 +8777,9 @@ const en: Translations<typeof zhHant> = {
       subgroupChoose: 'Choose a subgroup',
       seasonLead:
         'This work may have more than one season. Choose the one to subscribe to by its title and premiere date; the assistant cannot choose for you. If the season you want is not listed, reject the card.',
+      seasonChecked:
+        'The assistant says season {{season}}. Its air dates match, so it is already chosen; if that is not the season you want, choose another below.',
+      seasonEpisodes: 'Season {{season}} (TMDB {{episodes}})',
       seasonChoose: 'Choose the season',
       seasonPremiere: 'Premiered {{date}}',
       seasonPremiereUnknown: 'Premiere date unknown',
@@ -8780,13 +8799,20 @@ const en: Translations<typeof zhHant> = {
       sent_one: '{{count}} torrent was sent.',
       sent_other: '{{count}} torrents were sent.',
       sentNone: 'Nothing already out was sent.',
+      sentElsewhere_one: '{{count}} of them was waiting in another feed and was not on this list.',
+      sentElsewhere_other:
+        '{{count}} of them were waiting in another feed and were not on this list.',
       seasonMixed:
         'A keyword search cannot tell seasons apart, so its first batch may include an older one. That is why only what comes next is preselected.',
       subgroupNone: 'Not chosen yet',
       subgroupMissing_one: 'Choose a subgroup for {{count}} more row.',
       subgroupMissing_other: 'Choose a subgroup for {{count}} more rows.',
-      firstBatch_one: 'Confirming sends the first batch: {{count}} torrent.',
-      firstBatch_other: 'Confirming sends the first batch: {{count}} torrents.',
+      firstBatch_one:
+        'Confirming sends the {{count}} torrent on this list, plus any from the same subgroup waiting in another subscription.',
+      firstBatch_other:
+        'Confirming sends the {{count}} torrents on this list, plus any from the same subgroup waiting in another subscription.',
+      boundRoute:
+        "Some of this subgroup's releases are already bound to “{{routes}}”. Those keep their own route; only releases not bound yet go to the route chosen here.",
       firstBatchPick: 'Choose a subgroup and its first batch is listed here.',
       firstBatchLater: 'Only what comes next: nothing already out is sent.',
       firstBatchNone:

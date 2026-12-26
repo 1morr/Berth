@@ -183,9 +183,12 @@ class TestBangumiPage:
     def test_the_title_and_the_premiere_come_from_the_desktop_block(self) -> None:
         page = read_fixture("http/mikan/home-bangumi.4009.html")
 
-        assert bangumi_page(page) == MikanBangumi(
-            title="与你相恋到生命尽头", premiere=date(2026, 7, 7)
-        )
+        about = bangumi_page(page)
+        assert (about.title, about.premiere) == ("与你相恋到生命尽头", date(2026, 7, 7))
+        days = [day for _, day in about.released]
+        assert (min(days), max(days)) == (date(2026, 7, 7), date(2026, 9, 24))
+        title, _ = about.released[0]
+        assert "与你相恋到生命尽头" in title
 
     def test_the_premiere_is_month_first(self) -> None:
         """`7/6/2026` 是 7 月 6 日：番組頁寫的星期對得上 M/D，對不上 D/M（研究檔 §2.7）。"""

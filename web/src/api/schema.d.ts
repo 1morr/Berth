@@ -1967,7 +1967,7 @@ export interface paths {
         /**
          * Post Search Subscription
          * @description 建只收一個字幕組的搜尋 feed、當場讀一輪並送出那一組的第一批（M5 票 26：人在作品頁看過了，
-         *     不再到 RSS 頁選第一輪）。讀不到仍是 201，原文在 `poll_error`，之後的輪詢再讀、照送。
+         *     不再到 RSS 頁選第一輪）。讀不到就不建，是 502（`feed_unreachable`）。
          */
         post: operations["post_search_subscription_api_rss_subscriptions_search_post"];
         delete?: never;
@@ -6714,6 +6714,22 @@ export interface components {
             /** Episodes */
             episodes: components["schemas"]["EpisodeOut"][];
         };
+        /**
+         * SeasonPickOut
+         * @description 使用者說的第幾季核對得上的那一頁番組：卡片先選好它（票 324）。
+         */
+        SeasonPickOut: {
+            /** Bangumi Id */
+            bangumi_id: number;
+            /** Season */
+            season: number;
+            /** Tmdb Season */
+            tmdb_season: number;
+            /** First Episode */
+            first_episode: number;
+            /** Last Episode */
+            last_episode: number;
+        };
         /** SeasonTallyOut */
         SeasonTallyOut: {
             /** Season Number */
@@ -7201,6 +7217,7 @@ export interface components {
              * @default []
              */
             unlisted?: string[];
+            season?: components["schemas"]["SeasonPickOut"] | null;
         };
         /**
          * SubgroupOptionOut
@@ -7232,6 +7249,11 @@ export interface components {
              * @default false
              */
             at_least?: boolean;
+            /**
+             * Bound Routes
+             * @default []
+             */
+            bound_routes?: components["schemas"]["RouteOptionOut"][];
         };
         /** SubgroupOut */
         SubgroupOut: {
@@ -7243,6 +7265,8 @@ export interface components {
             updated: string | null;
             /** Releases */
             releases: number;
+            /** At Least */
+            at_least: boolean;
             /** Latest */
             latest: string;
             /** Bound To */
@@ -7256,6 +7280,8 @@ export interface components {
             series: components["schemas"]["SeriesOut"];
             /** Unsent */
             unsent: number;
+            /** Pending */
+            pending: boolean;
             /** Excluded */
             excluded: components["schemas"]["ExcludedCountOut"][];
         };
