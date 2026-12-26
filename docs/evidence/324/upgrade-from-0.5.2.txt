@@ -1,21 +1,28 @@
-code: <repo>/.local/old/berth
-sent by 0.5.2: 1
-code: current worktree
-before: alembic [('b8d4f2a6c193',)] columns has first_round: False
-after:  alembic [('a4f7c2e9d136',)] items unchanged: True
-  feed ('nyaa.si · later · GroupLater', 1, 'later')
-  feed ('nyaa.si · all · GroupAll', 1, 'all')
-  feed ('nyaa.si', 1, 'all')
-  feed ('nyaa.si', 0, None)
-  feed ('mikanani.me', 1, 'all')
-  item [GroupAll] Clover - 02 [1080P] -> downloaded
-  item [GroupAll] Clover - 11 [1080P] -> downloaded
-  item [GroupAll] Clover - 12 [1080P] -> downloaded
-  item [GroupLater] Clover - 02 [1080P] -> passed
-  item [GroupLater] Clover - 11 [1080P] -> passed
-  item [GroupLater] Clover - 12 [1080P] -> downloaded
-  item [unchosen] Clover - 03 [1080P] -> unbound
-  item [unchosen] Clover - 12 [1080P] -> unbound
-  item [wide] Clover - 03 [1080P] -> downloaded
-  item [wide] Clover - 12 [1080P] -> downloaded
-sent by the new version: 5
+code: v0.5.2
+sent by 0.5.2: 2
+code: this branch
+before: [('b8d4f2a6c193',)]
+after:  [('a4f7c2e9d136',)] items unchanged: True
+  feed, choice, first list read: ('q=Later&c=1_0&f=0', 'later', 1)
+  feed, choice, first list read: ('q=All&c=1_0&f=0', 'later', 1)
+  feed, choice, first list read: ('q=Empty&c=1_0&f=0', 'later', 1)
+  feed, choice, first list read: ('q=Released&c=1_0&f=0', 'later', 1)
+  feed, choice, first list read: ('q=Wide', 'all', 1)
+  feed, choice, first list read: ('q=Unchosen', None, 1)
+  feed, choice, first list read: ('/RSS/MyBangumi?', 'all', 0)
+  item [All] Clover - 02 [1080P] -> passed
+  item [All] Clover - 11 [1080P] -> downloaded
+  item [All] Clover - 12 [1080P] -> downloaded
+  item [Empty] Clover - 02 [1080P] -> passed
+  item [Empty] Clover - 12 [1080P] -> downloaded
+  item [Later] Clover - 02 [1080P] -> passed
+  item [Later] Clover - 11 [1080P] -> passed
+  item [Later] Clover - 12 [1080P] -> downloaded
+  item [Released] Clover - 02 [1080P] -> passed
+  item [Released] Clover - 11 [1080P] -> downloaded
+  item [Released] Clover - 12 [1080P] -> downloaded
+  item [Unchosen] Clover - 03 [1080P] -> unbound
+  item [Unchosen] Clover - 12 [1080P] -> unbound
+  item [Wide] Clover - 03 [1080P] -> downloaded
+  item [Wide] Clover - 12 [1080P] -> downloaded
+sent by the new version: 6

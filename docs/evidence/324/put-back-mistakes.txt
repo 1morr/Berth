@@ -19,3 +19,21 @@ RED   a page titled otherwise is trusted (0.5.2 round 2) <- test_subscribe_seaso
 RED   a full page is an exact count (0.5.2) <- test_agent_write_tools.py::TestWhatACardSends::test_a_full_bangumi_page_makes_the_count_a_lower_bound
 RED   a season folded into the first is not noticed (0.5.2) <- test_parser_bangumi.py::test_a_season_that_stopped_for_half_a_year_is_not_one_season
 not caught: 0
+
+第一輪審查打回的錯各放回去一次（b、A 是兩份報告的編號）：
+RED   b1 downloaded proves everything <- test_upgrade_first_round.py::test_one_that_took_everything_goes_on
+RED   b2 only hash and name tell a release <- test_subscription_choice.py::TestWhatAnotherFeedHolds::test_a_listed_one_that_was_renamed_is_still_the_same_release[later]
+RED   b2 only hash tells a release <- test_subscription_choice.py::TestWhatAnotherFeedHolds::test_the_same_name_on_the_list_is_the_same_release_whatever_its_hash
+RED   b4 a spin-off named after the work <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_spin_off_that_starts_with_the_works_name
+RED   b4 the end is told by dates alone <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_an_early_episode_posted_again_at_the_end_is_not_the_end[05]
+RED   b5 a failed read forgets the empty list <- test_subscription_choice.py::TestWhatTheSearchShowsLater::test_a_failed_read_in_between_does_not_forget_the_empty_list
+RED   b6 a quick restart passes everything <- test_subscription_choice.py::TestInterrupted::test_however_soon_it_restarts_only_what_came_out_since_is_new[restarted0]
+RED   b9 the result says the chosen route <- test_subscription_choice.py::test_a_group_already_bound_goes_on_to_its_own_route
+RED   b9 the preview does not know the bound route <- test_subscription_choice.py::test_a_group_already_bound_goes_on_to_its_own_route
+RED   b10 what waits is not said <- test_subscription_choice.py::test_what_the_disk_has_no_room_for_is_said_to_be_waiting
+RED   A2 both runs count as the first season <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_page_that_holds_both_runs_of_a_tmdb_season
+RED   A3 taking over deletes on failure <- test_subscription_choice.py::TestInterrupted::test_taking_over_never_deletes_what_was_there
+RED   A4 another subgroup takes it over <- test_subscription_choice.py::TestInterrupted::test_another_subgroup_does_not_take_it_over
+RED   A5 a page without a premiere is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_season_whose_halves_are_more_than_half_a_year_apart[1]
+RED   a half that starts half a year later is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_season_whose_halves_are_more_than_half_a_year_apart[1]
+not caught: 0
