@@ -11,7 +11,7 @@ Berth 代搜而不是讓人貼網址（2026-09-26 使用者拍板）：Mikan 的
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import select
@@ -124,8 +124,12 @@ async def read_bangumi(
     session: AsyncSession, factory: ServiceClientFactory, bangumi_id: int
 ) -> BangumiView:
     """一個番組的中文名與字幕組，每一組說出它是不是已經綁在某部作品上。"""
-    page = await _fetch(factory, mikan.bangumi_url(bangumi_id))
-    return await _view(session, bangumi_id, page)
+    fetcher = factory.rss()
+    try:
+        page, about = await _bangumi(fetcher, bangumi_id)
+    finally:
+        await fetcher.aclose()
+    return await _view(session, bangumi_id, page, about)
 
 
 # 只讀：找出這部作品在 Mikan 上是哪一個番組，`rss.subscribe` 與確認卡的預覽自己叫它。
@@ -169,15 +173,13 @@ async def match_bangumi(
         )
         for bangumi_id, title in ranked[:MAX_BANGUMI_PAGES]:
             try:
-                page = await _page(fetcher, mikan.bangumi_url(bangumi_id))
+                page, about = await _bangumi(fetcher, bangumi_id)
             except RssRejectedError as exc:
                 failure = failure or exc
                 gone = BangumiView(id=bangumi_id, title=title, subgroups=())
                 pages.append(BangumiPage(view=gone, premiere=None, readable=False))
                 continue
-            about = mikan.bangumi_page(page)
             same_title = normalize_title(about.title) == normalize_title(title)
-            about = replace(about, title=about.title or title)
             pages.append(
                 BangumiPage(
                     view=await _view(session, bangumi_id, page, about), premiere=about.premiere
@@ -245,6 +247,17 @@ async def _search(fetcher: FeedFetcher, snapshot: MediaSnapshot) -> _Search:
     return _Search(found=found, failure=failure, answered=answered)
 
 
+async def _bangumi(fetcher: FeedFetcher, bangumi_id: int) -> tuple[str, mikan.MikanBangumi]:
+    """一頁番組。站上回的不是番組頁（維護頁）與連不上一樣是 `feed_unreachable`：番組頁都有番組名
+    （`p.bangumi-title`），搜尋頁與首頁沒有。"""
+    url = mikan.bangumi_url(bangumi_id)
+    page = await _page(fetcher, url)
+    about = mikan.bangumi_page(page)
+    if not about.title:
+        raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, f"GET {url}: not a bangumi page")
+    return page, about
+
+
 async def _hits(fetcher: FeedFetcher, term: str) -> tuple[mikan.BangumiHit, ...]:
     """一次搜尋的番組。站上回的不是搜尋頁（維護頁）與連不上一樣是 `feed_unreachable`。"""
     url = mikan.search_url(term)
@@ -258,10 +271,9 @@ async def _view(
     session: AsyncSession,
     bangumi_id: int,
     page: str,
-    about: mikan.MikanBangumi | None = None,
+    about: mikan.MikanBangumi,
 ) -> BangumiView:
-    """番組頁 → 畫面要的那一份。`about` 是呼叫端解析過的那一份（`match_bangumi` 用它挑番組）。"""
-    shown = about or mikan.bangumi_page(page)
+    """番組頁 → 畫面要的那一份。"""
     rows = await session.execute(
         select(RssSeries.mikan_subgroup_id, RssSeries.media_id).where(
             RssSeries.mikan_bangumi_id == bangumi_id, RssSeries.media_id.is_not(None)
@@ -270,7 +282,7 @@ async def _view(
     bound: dict[int | None, str | None] = dict(rows.tuples().all())
     return BangumiView(
         id=bangumi_id,
-        title=shown.title,
+        title=about.title,
         subgroups=tuple(
             SubgroupView(
                 id=group.id,
@@ -285,14 +297,6 @@ async def _view(
             for group in mikan.subgroups(page)
         ),
     )
-
-
-async def _fetch(factory: ServiceClientFactory, url: str) -> str:
-    fetcher = factory.rss()
-    try:
-        return await _page(fetcher, url)
-    finally:
-        await fetcher.aclose()
 
 
 async def _page(fetcher: FeedFetcher, url: str) -> str:

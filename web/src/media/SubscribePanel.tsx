@@ -266,7 +266,11 @@ function MikanPicker({
       const excluded = excludedText(t, done.excluded, i18n.language)
       onDone({
         text: sentences(
-          [t('rss.subscribe.subscribed', { count: done.series.submitted }), excluded],
+          [
+            t('rss.subscribe.subscribed', { count: done.series.submitted }),
+            done.unsent > 0 ? t('rss.subscribe.unsent', { count: done.unsent }) : '',
+            excluded,
+          ],
           i18n.language,
         ),
         // 有被擋下的：回報指向「只下載現有的」，讀的是按下訂閱那一刻的那一組。

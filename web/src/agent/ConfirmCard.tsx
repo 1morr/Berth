@@ -706,18 +706,22 @@ function seasonKey(option: SubgroupOption): string {
 interface Settled {
   round: PrimeMode | null
   sent: number | null
+  /** qBittorrent 沒收下的幾筆。 */
+  unsent: number
 }
 
 /**
- * 只照伺服器執行的結果說（`rss.KeywordSubscription` 的 `first_batch` 與 `submitted`、Mikan 訂閱的
- * `series.submitted`），不拿提出時的預覽推測。沒做成的、升級前存下而沒有這項資料的，兩格都是 `null`。
+ * 只照伺服器執行的結果說（`rss.KeywordSubscription` 的 `first_batch`、`submitted` 與 `unsent`、Mikan
+ * 訂閱的 `series.submitted` 與 `unsent`），不拿提出時的預覽推測。沒做成的、升級前存下的都不提：那時的
+ * `submitted` 不分有沒有送成，所以沒有 `unsent` 的結果不說送了幾筆。
  */
 function settledOf(result: ProposalRow | undefined): Settled {
   const said = result?.outcome === 'done' ? record(result.result) : {}
   const sent = said.submitted ?? record(said.series).submitted
   return {
     round: said.first_batch === 'all' || said.first_batch === 'later' ? said.first_batch : null,
-    sent: typeof sent === 'number' ? sent : null,
+    sent: typeof sent === 'number' && typeof said.unsent === 'number' ? sent : null,
+    unsent: typeof said.unsent === 'number' ? said.unsent : 0,
   }
 }
 
@@ -1056,9 +1060,16 @@ function SubscribeRowBody({
       ? willSend
       : settled.sent === null
         ? null
-        : settled.sent === 0
-          ? t('agent.card.sentNone')
-          : t('agent.card.sent', { count: settled.sent })
+        : [
+            settled.sent > 0
+              ? t('agent.card.sent', { count: settled.sent })
+              : settled.unsent > 0
+                ? ''
+                : t('agent.card.sentNone'),
+            settled.unsent > 0 ? t('rss.subscribe.unsent', { count: settled.unsent }) : '',
+          ]
+            .filter(Boolean)
+            .join(' ')
   return (
     <div className="grid gap-2">
       <Fields

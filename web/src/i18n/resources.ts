@@ -3655,6 +3655,11 @@ const zhHant = {
       subscribing: '訂閱中…',
       subscribed_one: '已訂閱，送出 {{count}} 集。',
       subscribed_other: '已訂閱，送出 {{count}} 集。',
+      // 送單失敗分兩種：連不上的 Berth 之後自動再送，被拒絕的要人按。
+      unsent_one:
+        '還有 {{count}} 個沒送成，qBittorrent 沒收下：連不上的等它回來會自動再送，被拒絕的到下載頁按「重新送單」。',
+      unsent_other:
+        '還有 {{count}} 個沒送成，qBittorrent 沒收下：連不上的等它回來會自動再送，被拒絕的到下載頁按「重新送單」。',
       // 訂閱之後被排除條件擋下的（M4 票 112）：`what` 是下面兩段接起來的。
       excluded_one: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
       excluded_other: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
@@ -8186,6 +8191,10 @@ const en: Translations<typeof zhHant> = {
       subscribing: 'Subscribing…',
       subscribed_one: 'Subscribed; sent {{count}} episode.',
       subscribed_other: 'Subscribed; sent {{count}} episodes.',
+      unsent_one:
+        '{{count}} was not sent because qBittorrent did not take it. If it could not be reached, Berth sends it again once it is back; if it refused, press “Send again” on the Downloads page.',
+      unsent_other:
+        '{{count}} were not sent because qBittorrent did not take them. If it could not be reached, Berth sends them again once it is back; if it refused, press “Send again” on the Downloads page.',
       excluded_one:
         'Of this group’s releases, {{what}}; it was not downloaded automatically. To download it, use “Download existing only”.',
       excluded_other:

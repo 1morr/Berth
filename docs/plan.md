@@ -1132,9 +1132,9 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
   - 勾好的那幾筆由前端逐筆走 `POST /jobs`（`trigger = manual`，舊的先），不另開一支批次送單。
 - `GET /rss/mikan/search?q=`：Mikan 搜尋頁上的番組 `{id, title}`。
 - `GET /rss/mikan/bangumi/{id}`：`{id, title, premiere, subgroups}`。每個字幕組帶 `updated`、`releases`、`latest`、`bound_to`（它的 RSS Series 已經綁在哪一部）與 `feed_url`（番組 × 這一組的單一 feed；作品頁的「只下載現有的」拿它走 `POST /rss/oneshot`，網址格式只住在後端）。兩支讀不到 Mikan 都是 502 `feed_unreachable`。
-- `POST /rss/subscriptions/mikan`：`{media, route, bangumi, subgroup, name, subgroup_name}`，201 回 `{feed, series, excluded}`。`subgroup_name` 選填（畫面挑的時候從番組頁讀過的名字；番組名由單一 feed 自己帶）。`series.submitted` 含整季；`excluded` 是這個 RSS Series 被排除條件擋下的、照 `SkipCode` 分的 `{code, count}`（畫面說出幾筆、為什麼）。409 `series_bound` / `feed_duplicate` / `route_disabled`；502 `feed_unreachable`（什麼都沒加）；422 `media_missing` / `route_missing` / `route_kind_mismatch`。
+- `POST /rss/subscriptions/mikan`：`{media, route, bangumi, subgroup, name, subgroup_name}`，201 回 `{feed, series, excluded, unsent}`。`subgroup_name` 選填（畫面挑的時候從番組頁讀過的名字；番組名由單一 feed 自己帶）。`series.submitted` 是送進 qBittorrent 的（含整季），`unsent` 是它沒收下的；`excluded` 是這個 RSS Series 被排除條件擋下的、照 `SkipCode` 分的 `{code, count}`（畫面說出幾筆、為什麼）。409 `series_bound` / `feed_duplicate` / `route_disabled`；502 `feed_unreachable`（什麼都沒加）；422 `media_missing` / `route_missing` / `route_kind_mismatch`。
 - `GET /rss/search/subgroups?kind=&q=`：讀一次 Nyaa / acg.rip 搜尋，列出字幕組：`name`、`releases`、`updated`、`latest`、`titles`（第一批，新的在前），筆數多的在前。讀不到 502 `feed_unreachable`；只讀。
-- `POST /rss/subscriptions/search`：`{media, route, kind: nyaa | acgrip, term, subgroup, first_batch}`。`subgroup` 必填，只收那一組。`first_batch`（`all` 預設 / `later`）建好當場走 `rss.prime_feed` 選第一輪：`all` 送出第一批、綁上的 Series 記成第一批已確認，`later` 現有的記成略過。
+- `POST /rss/subscriptions/search`：`{media, route, kind: nyaa | acgrip, term, subgroup, first_batch}`。`subgroup` 必填，只收那一組。`first_batch`（`all` 預設 / `later`）建好讀一次就選第一輪（`rss._prime`，不像 RSS 頁的 `prime_feed` 再讀一次）：`all` 送出第一批、綁上的 Series 記成第一批已確認，`later` 現有的記成略過。一起綁上的 Series 在別的 Feed 裡等著的舊集照同一個選擇送或略過（第一輪還沒選的 Feed 除外）。
   - 讀不到搜尋是 502 `feed_unreachable`、什麼都不建；201 回 Feed。當場讀一輪，讀不到仍是 201、原文在 `poll_error`，之後的輪詢照送。
   - 422 `feed_unsupported`（`kind = mikan`）；409 `feed_duplicate`。
 - 助手只有 `rss.subscribe`（沒有 HTTP 端點，M5.6 票 08、09）：以作品訂閱，Mikan 沒有那個字幕組時伺服器自己退到 nyaa／acg.rip 的關鍵字搜尋。上面兩支照舊給作品頁與 RSS 頁，不是給模型的工具（工具清單見〈agent〉）。讀得到而兩個關鍵字站都沒有字幕組時是 422 `subgroups_not_found`；只有卡片之外的路徑（人提出的、MCP）走得到。
@@ -1200,7 +1200,7 @@ REST + JSON，前綴 `/api`。端點與欄位的單一來源是 OpenAPI（`web/s
   - `selection` 是總覽卡勾著的列，`null` 是全部。
   - `routes` 與列對齊，只有 `preview.routes` 有清單的列能給值；勾著的那幾列必給，沒給是 422 `route_required`（`detail` 是列號）；不在存下的清單裡、那一列沒得選或長度對不上是 422 `route_not_offered`。
   - `subgroups` 同一套：`required` 的列勾著而沒給是 422 `subgroup_required`；清單外、沒得選、長度不對是 422 `subgroup_not_offered`；不必選的列沒給就用預選的。
-  - `first_batch` 逐列 `all` / `later`，只有 `preview.first_batch` 是真的列能給，否則 422 `first_batch_not_offered`；沒給就是 `later`，不看存下的參數。實際做了什麼在那一列的 `result`：關鍵字訂閱是 `{feed, first_batch, submitted}`（`rss.KeywordSubscription`），Mikan 是 `series.submitted`；卡片只照它說送了幾筆，沒有這項資料的舊結果不提。
+  - `first_batch` 逐列 `all` / `later`，只有 `preview.first_batch` 是真的列能給，否則 422 `first_batch_not_offered`；沒給就是 `later`，不看存下的參數。實際做了什麼在那一列的 `result`：關鍵字訂閱是 `{feed, first_batch, submitted, unsent}`（`rss.KeywordSubscription`），Mikan 是 `series.submitted` 與 `unsent`；`submitted` 只算送進 qBittorrent 的，`unsent` 是沒收下的（連不上的由〈自動重送〉再送）；卡片只照它說送了幾筆，沒有這項資料的舊結果不提。
   - 別人的卡片是 404 `proposal_missing`；已經不在等人的是 409 `proposal_decided`（`detail` 是它現在的狀態）；按的那一刻過期是 409 `proposal_expired`；勾選空的、重複或超出列數是 422 `selection_invalid`。
 
 #### health

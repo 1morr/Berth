@@ -977,12 +977,14 @@ describe('ConfirmCard', () => {
     })
 
     it('a settled card says what the server did, not what the preview offered', async () => {
-      const cases: [Partial<Proposal>, string | null, string | null][] = [
+      const cases: [Partial<Proposal>, string | RegExp | null, string | null][] = [
         // 伺服器說的為準：決定裡沒記第一輪、預覽列了 1 筆。
         [
           {
             subgroups: ['acgrip:Mouse'],
-            results: [{ ...done, result: { feed: {}, first_batch: 'later', submitted: 0 } }],
+            results: [
+              { ...done, result: { feed: {}, first_batch: 'later', submitted: 0, unsent: 0 } },
+            ],
           },
           '現有的一筆都沒送。',
           '只追之後的',
@@ -990,7 +992,9 @@ describe('ConfirmCard', () => {
         [
           {
             subgroups: ['acgrip:Mouse'],
-            results: [{ ...done, result: { feed: {}, first_batch: 'all', submitted: 4 } }],
+            results: [
+              { ...done, result: { feed: {}, first_batch: 'all', submitted: 4, unsent: 0 } },
+            ],
           },
           '送出了 4 個 torrent。',
           '下載這些並追之後的',
@@ -998,9 +1002,35 @@ describe('ConfirmCard', () => {
         [
           {
             subgroups: ['mikan:1433:370'],
-            results: [{ ...done, result: { feed: {}, series: { submitted: 170 } } }],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 170 }, unsent: 0 } }],
           },
           '送出了 170 個 torrent。',
+          null,
+        ],
+        // qBittorrent 沒收下的分開說；一筆都沒送成時不說「現有的一筆都沒送」（那是選來的）。
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 3 }, unsent: 2 } }],
+          },
+          /^送出了 3 個 torrent。 還有 2 個沒送成.*自動再送.*重新送單/,
+          null,
+        ],
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 0 }, unsent: 5 } }],
+          },
+          /^還有 5 個沒送成/,
+          null,
+        ],
+        // 升級前的 Mikan 結果不分有沒有送成。
+        [
+          {
+            subgroups: ['mikan:1433:370'],
+            results: [{ ...done, result: { feed: {}, series: { submitted: 5 } } }],
+          },
+          null,
           null,
         ],
         // 升級前存下的關鍵字結果只有 Feed：不說送了幾筆，也不說選了哪一個。

@@ -7,7 +7,8 @@ Mikan 分頁的（《葬送的芙莉蓮》）。
 
 from __future__ import annotations
 
-from datetime import date
+import hashlib
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,9 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from berth.adapters.http import ServiceUnavailableError
 from berth.adapters.rss import acgrip, mikan, nyaa
+from berth.adapters.torrent import TorrentSource
 from berth.domain import (
     Actor,
     FeedItemStatus,
@@ -35,7 +38,8 @@ from berth.services import proposals
 from berth.services import rss as rss_service
 from berth.services.bangumi import MAX_BANGUMI_PAGES
 from berth.services.proposals import ProposalView, SubgroupAsk, SubgroupOption
-from berth.services.rss import KeywordSubscription, RssRejectedError
+from berth.services.registry import commands
+from berth.services.rss import KeywordSubscription, RssRejectedError, Subscription
 from tests.integration.factories import FakeClientFactory
 from tests.integration.test_executor import Loops
 from tests.integration.test_proposal_subgroups import admin
@@ -310,11 +314,11 @@ class TestWhichSeasonIsAsked:
         assert [one.id for one in offers.bangumi] == [3821]
         assert {one.kind for one in offers.offers} == {FeedKind.MIKAN, FeedKind.NYAA}
 
-    @pytest.mark.parametrize("title", ["黑色五叶草 追忆篇", "黑色五叶草 第二季", ""])
+    @pytest.mark.parametrize("title", ["黑色五叶草 追忆篇", "黑色五叶草 第二季"])
     async def test_a_page_titled_otherwise_than_the_search_said_is_asked(
         self, session: AsyncSession, roots: dict[str, Path], title: str
     ) -> None:
-        """一季、一頁、開播日也對得上，但番組頁自己的標題和搜尋頁不一樣（或讀不出來）。"""
+        """一季、一頁、開播日也對得上，但番組頁自己的標題和搜尋頁不一樣。"""
         media, _, factory = await with_snapshot(session, roots, one_season(clover()))
         searched(factory, clover(), (1433, "黑色五叶草"))
         factory.rss_.pages[mikan.bangumi_url(1433)] = page(title, "10/3/2017", (ANI,))
@@ -322,6 +326,21 @@ class TestWhichSeasonIsAsked:
         offers = await rss_service.subscription_offers(session, factory, media.id, "ANi")
 
         assert [one.id for one in offers.bangumi] == [1433]
+
+    async def test_a_bangumi_answered_with_another_page_cannot_be_opened(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        """回 200 的維護頁：那一季是打不開，不是「沒有字幕組」；選了它也說讀不到。"""
+        media, route, factory = await with_snapshot(session, roots, frieren())
+        frieren_pages(factory)
+        factory.rss_.pages[mikan.bangumi_url(3141)] = b"<title>Mikan Project</title>maintenance"
+
+        offers = await rss_service.subscription_offers(session, factory, media.id, "LoliHouse")
+        with pytest.raises(RssRejectedError) as refused:
+            await order(session, factory, route, bangumi_id=3141)
+
+        assert [(one.id, one.readable) for one in offers.bangumi] == [(3821, True), (3141, False)]
+        assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
 
     async def test_a_search_answered_with_another_page_counts_as_unread(
         self, session: AsyncSession, roots: dict[str, Path]
@@ -499,6 +518,204 @@ class TestTheKeywordRoute:
         with pytest.raises(RssRejectedError) as refused:
             await rss_service.subscription_offers(session, factory, media.id, "SubsPlease")
         assert refused.value.reason is RssRefusal.FEED_UNREACHABLE
+
+
+WIDE = "https://nyaa.si/?page=rss&q=ANi&c=1_2&f=0"
+
+
+async def wide_feed_waiting(
+    session: AsyncSession, factory: FakeClientFactory, route: Route, *, primed: bool = True
+) -> int:
+    """一條較寬的 nyaa Feed，帶著同一部作品、同一字幕組的三集舊集，還在待綁定。"""
+    each_torrent_its_own(factory)
+    factory.rss_.pages[WIDE] = keyword_feed(
+        [
+            (f"[ANi] Black Clover - {one:03d} [1080P]", f"Tue, {one:02d} Oct 2017 04:00:00")
+            for one in (3, 2, 1)
+        ]
+    )
+    feed = await rss_service.add_feed(session, url=WIDE, tv_route_id=route.id)
+    await rss_service.poll_feed(session, factory, feed.id, now=NOW)
+    if primed:
+        await rss_service.prime_feed(session, factory, feed.id, mode=PrimeMode.ALL, now=NOW)
+    assert await statuses(session) == {FeedItemStatus.UNBOUND}
+    return feed.id
+
+
+def each_torrent_its_own(factory: FakeClientFactory) -> None:
+    """每條下載連結是另一個 torrent（替身預設全是同一個，會被去重）。"""
+
+    async def fetch(url: str) -> TorrentSource:
+        info_hash = hashlib.sha1(url.encode()).hexdigest()
+        return TorrentSource(info_hash=info_hash, magnet=f"magnet:?xt=urn:btih:{info_hash}")
+
+    factory.torrent_.fetch = fetch  # type: ignore[method-assign]  # 只換這一個測試的替身
+
+
+async def of_feed(session: AsyncSession, feed_id: int) -> set[FeedItemStatus]:
+    rows = await session.scalars(select(RssItem).where(RssItem.feed_id == feed_id))
+    return {row.status for row in rows}
+
+
+NYAA_CLOVER = {"kind": FeedKind.NYAA, "term": "Black Clover"}
+
+
+class TestAnotherFeedHoldsOldEpisodes:
+    """訂閱會綁上別的 Feed 先長出、還在待綁定的同一個 RSS Series，它等著的舊集跟著有了去處。"""
+
+    async def test_following_only_what_comes_next_skips_them_too(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        _, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        wide = await wide_feed_waiting(session, factory, route)
+
+        done = await order(session, factory, route, user_id=await skipper(session), **NYAA_CLOVER)
+        await rss_service.poll_feed(session, factory, wide, now=NOW + timedelta(hours=1))
+
+        assert isinstance(done, KeywordSubscription)
+        assert (done.submitted, done.unsent) == (0, 0)
+        assert factory.qbittorrent_.added == []
+        assert await of_feed(session, wide) == {FeedItemStatus.PASSED}
+
+    async def test_a_feed_still_waiting_for_its_first_round_keeps_its_own_choice(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        """那條 Feed 的第一輪還沒選：沒有東西會自己送出去，留給人在 RSS 頁選。"""
+        _, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        wide = await wide_feed_waiting(session, factory, route, primed=False)
+
+        await order(session, factory, route, user_id=await skipper(session), **NYAA_CLOVER)
+
+        assert factory.qbittorrent_.added == []
+        assert await of_feed(session, wide) == {FeedItemStatus.MATCHED}
+
+    async def test_saying_all_sends_them_and_counts_them(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        _, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        await wide_feed_waiting(session, factory, route)
+
+        done = await order(
+            session,
+            factory,
+            route,
+            user_id=await skipper(session),
+            first_batch=PrimeMode.ALL,
+            **NYAA_CLOVER,
+        )
+
+        assert isinstance(done, KeywordSubscription)
+        assert (done.submitted, done.unsent) == (len(factory.qbittorrent_.added), 0)
+        # 兩條 Feed 共五筆，其中兩筆是同一個 torrent（替身的下載網址照順序編號）。
+        assert done.submitted == 3
+
+
+class TestQbittorrentIsDown:
+    async def test_a_keyword_subscription_tells_sent_from_not_sent(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        _, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        each_torrent_its_own(factory)
+        factory.qbittorrent_.add_error = ServiceUnavailableError("connection refused")
+
+        done = await order(
+            session,
+            factory,
+            route,
+            user_id=await skipper(session),
+            first_batch=PrimeMode.ALL,
+            **NYAA_CLOVER,
+        )
+
+        assert isinstance(done, KeywordSubscription)
+        assert (done.submitted, done.unsent) == (0, 2)
+
+    async def test_a_mikan_subscription_does_too(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        _, route, factory = await with_snapshot(session, roots, clover())
+        clover_pages(factory)
+        each_torrent_its_own(factory)
+        factory.qbittorrent_.add_error = ServiceUnavailableError("connection refused")
+
+        done = await order(session, factory, route, bangumi_id=3999)
+
+        assert isinstance(done, Subscription)
+        assert (done.series.submitted, done.unsent) == (0, 3)
+
+
+class TestTheSiteFailsRightAfterTheFirstRead:
+    async def test_the_subscription_still_stands_and_nothing_is_left_half_made(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        """第一輪選哪一個在讀之前就知道了，不必再讀一次：不會因為第二次失敗留下沒選的 Feed。"""
+        _, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        read = factory.rss_.fetch
+        feed_url = nyaa.search_url("Black Clover")
+
+        async def once(url: str) -> bytes:
+            if url == feed_url and url in factory.rss_.requested:
+                raise ServiceUnavailableError("GET nyaa: 429")
+            return await read(url)
+
+        factory.rss_.fetch = once  # type: ignore[method-assign]  # 只換這一個測試的替身
+
+        await order(session, factory, route, user_id=await skipper(session), **NYAA_CLOVER)
+
+        (feed,) = await feeds(session)
+        assert feed.primed_at is not None
+        assert await statuses(session) == {FeedItemStatus.PASSED}
+
+    async def test_when_the_first_read_fails_a_retry_can_subscribe(
+        self, session: AsyncSession, roots: dict[str, Path]
+    ) -> None:
+        _, route, factory = await with_snapshot(session, roots, clover())
+        nyaa_only(factory, clover())
+        page_ = factory.rss_.pages.pop(nyaa.search_url("Black Clover"))
+        user_id = await skipper(session)
+
+        with pytest.raises(RssRejectedError):
+            await order(session, factory, route, user_id=user_id, **NYAA_CLOVER)
+        assert await feeds(session) == []
+        factory.rss_.pages[nyaa.search_url("Black Clover")] = page_
+        await order(session, factory, route, user_id=user_id, **NYAA_CLOVER)
+
+        assert len(await feeds(session)) == 1
+
+
+async def test_the_keyword_command_itself_follows_only_what_comes_next_by_default(
+    session: AsyncSession, roots: dict[str, Path]
+) -> None:
+    _, route, factory = await with_snapshot(session, roots, clover())
+    nyaa_only(factory, clover())
+
+    await rss_service.subscribe_search(
+        session,
+        factory,
+        media_id=KIMI_ID,
+        route_id=route.id,
+        subgroup="ANi",
+        user_id=await skipper(session),
+        now=NOW,
+        kind=FeedKind.NYAA,
+        term="Black Clover",
+    )
+
+    assert await statuses(session) == {FeedItemStatus.PASSED}
+
+
+@pytest.mark.parametrize("name", ["rss.subscribe", "rss.subscribe_search"])
+async def test_what_the_model_reads_says_what_is_out_is_not_sent_by_itself(name: str) -> None:
+    about = commands()[name].about
+
+    assert "only follows what comes next" in about
+    assert "first batch from a keyword search" not in about
+    assert "are downloaded when the user confirms" not in about
 
 
 # ---------------------------------------------------------------- 卡片

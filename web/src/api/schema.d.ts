@@ -7254,6 +7254,8 @@ export interface components {
         SubscriptionOut: {
             feed: components["schemas"]["FeedOut"];
             series: components["schemas"]["SeriesOut"];
+            /** Unsent */
+            unsent: number;
             /** Excluded */
             excluded: components["schemas"]["ExcludedCountOut"][];
         };

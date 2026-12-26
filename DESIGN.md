@@ -1128,7 +1128,7 @@ Feed Item（沒有 Feed 時不畫）。每一段的 `h2` 是 `SectionHeading`：
   （`whitespace-pre-wrap`，不走 markdown）；沒有字的（服務遮掉的推理）不畫，也不為它標「助理」。
 - **確認卡**（`agent/ConfirmCard`，M5 票 13）：畫在提出它的那一格工具呼叫上（有 Proposal 對得上 `tool_call_id` 的那一格），長相由命令決定、不由模型決定。
   等人按時是 `well` 底 + `border-2 border-rule-strong`、抬頭一塊 `assigned` 色塊「要你確認」+ 命令的人話名稱；按過之後色塊拿掉、框退回 `rule`、底沉到 `hull`。
-  抬頭下一行是**規模**（M5.6 票 10）：`text-xs` 的一行「13 項 ‧ 共 510 KB ‧ 已勾 13/13 ‧ Route：還沒選」，數字那幾格是 `.value`（The Tabular Rule）——被 Route 擋住時，這是卡上唯一說得出「這次會送多少」的地方。再來是效果（`.label`：不可逆、會送出 torrent……，照伺服器提出時算的效果與旗標）與「期限：」+ `Timestamp`。
+  抬頭下一行是**規模**（M5.6 票 10）：`text-xs` 的一行「13 項 ‧ 共 510 KB ‧ 已勾 13/13 ‧ Route：還沒選」，數字那幾格是 `.value`（The Tabular Rule）——被 Route 擋住時，這是卡上唯一說得出「這次會送多少」的地方。再來是效果（`.label`：不可逆、會送出 torrent……，照伺服器提出時算的效果與旗標；按過之後拿掉「會送出 torrent」，送了幾個由那一列自己說）與「期限：」+ `Timestamp`。
   每一列一塊、`border-t-2 border-rule` 隔開：送單列出發佈、大小、作品、Route（作品名與 Route 名取作品頁那一份），其他命令印參數原文。
   **作品放得進的 Route 不只一條時，同一部作品只問一次**（M5.6 票 03）：列依 `media_id` 分組，卡片上方一組一個 `.label` 加必選的下拉（多部作品時標出是哪一部），
   套到那組勾著的每一列；兩部以上作品、可選的 Route 有交集時，最上面多一個「全部套用」的下拉，選了填進每一組、之後仍可逐組改（全部一致時它顯示那個值，有人改過就回到沒選）。

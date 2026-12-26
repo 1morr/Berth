@@ -2512,7 +2512,7 @@ describe('詳情頁的 RSS 訂閱（M3 票 19）', () => {
       'GET /api/rss/mikan/bangumi/1234': { body: BANGUMI },
       'POST /api/rss/subscriptions/mikan': {
         status: 201,
-        body: { feed: {}, series: boundSeries({ submitted: 12 }), excluded: [] },
+        body: { feed: {}, series: boundSeries({ submitted: 12 }), unsent: 3, excluded: [] },
       },
     })
     renderApp('/media/tv:120089')
@@ -2547,7 +2547,10 @@ describe('詳情頁的 RSS 訂閱（M3 票 19）', () => {
       name: '间谍过家家 · LoliHouse',
       subgroup_name: 'LoliHouse',
     })
-    expect(await within(block).findByText('已訂閱，送出 12 集。')).toBeVisible()
+    // 送成的與 qBittorrent 沒收下的分開說。
+    expect(
+      await within(block).findByText(/^已訂閱，送出 12 集。還有 3 個沒送成.*自動再送/),
+    ).toBeVisible()
     // 全部送出時不提排除，也沒有「只下載現有的」。
     expect(within(block).queryByText(/沒有自動下載/)).not.toBeInTheDocument()
     expect(within(block).queryByRole('button', { name: '只下載現有的' })).not.toBeInTheDocument()
@@ -2797,6 +2800,7 @@ describe('作品頁：Mikan「只下載現有的」（M4 票 112）', () => {
             body: {
               feed: {},
               series: boundSeries({ submitted: 0 }),
+              unsent: 0,
               excluded: [{ code: 'not_single', count: 1 }],
             },
           },
@@ -2836,7 +2840,7 @@ describe('作品頁：Mikan「只下載現有的」（M4 票 112）', () => {
         ...MIKAN,
         'POST /api/rss/subscriptions/mikan': {
           status: 201,
-          body: { feed: {}, series: boundSeries({ submitted: 12 }), excluded: [] },
+          body: { feed: {}, series: boundSeries({ submitted: 12 }), unsent: 0, excluded: [] },
         },
       })
       renderApp('/media/tv:120089')
@@ -2867,6 +2871,7 @@ describe('作品頁：Mikan「只下載現有的」（M4 票 112）', () => {
         body: {
           feed: {},
           series: boundSeries({ submitted: 3 }),
+          unsent: 0,
           excluded: [
             { code: 'not_single', count: 2 },
             { code: 'global_rule', count: 1 },

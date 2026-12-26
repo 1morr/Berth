@@ -163,6 +163,10 @@ _TMDB_SITE = _site_of(TMDB_BASE_URL)
 #: 正在跑的那一輪（`poll_feed`）：Feed id → 做完時放進結果（沒做完就結束是 `None`）。
 _rounds: dict[int, asyncio.Future[PollOutcome | None]] = {}
 
+#: 正在訂閱、選了「只追之後的」的 Feed（`_subscribe_search`）：第一輪綁上別的 Feed 先長出的
+#: RSS Series 時，它等著的舊集略過、不送。放在這裡而不當參數傳，背景 poller 剛好先輪到它也成立。
+_only_later: set[int] = set()
+
 #: 綁好的 Mikan RSS Series 多久讀一次單一 feed 補漏（plan §3.2）。實際的間隔再加上聚合 Feed 的
 #: 輪詢間隔：補漏是輪到那個 Feed 時順手做的。
 BACKFILL_EVERY = timedelta(days=1)
@@ -380,6 +384,8 @@ class PollOutcome:
     submitted: int
     #: Feed 本身抓不到時的原文（也寫進那一列的 `poll_error`）；抓到了是空字串。
     failed: str = ""
+    #: `submitted` 裡 qBittorrent 沒收下的幾筆。
+    unsent: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -400,6 +406,8 @@ class PrimeOutcome:
     passed: int
     #: 第一輪被排除條件擋下的（兩個選項都不改它們）。
     excluded: int
+    #: `submitted` 裡 qBittorrent 沒收下的幾筆。
+    unsent: int = 0
 
 
 def kind_of(url: str) -> FeedKind | None:
@@ -856,6 +864,19 @@ async def prime_feed(
         polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
         if polled.failed:
             raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
+    return await _prime(session, factory, feed_id, mode=mode, user_id=user_id, now=now)
+
+
+async def _prime(
+    session: AsyncSession,
+    factory: ServiceClientFactory,
+    feed_id: int,
+    *,
+    mode: PrimeMode,
+    user_id: int | None,
+    now: datetime | None,
+) -> PrimeOutcome:
+    """`prime_feed` 讀完之後的那一半：寫下 `primed_at`，現有的送出或略過。"""
     won = await session.execute(
         update(RssFeed)
         .where(RssFeed.id == feed_id, RssFeed.primed_at.is_(None))
@@ -875,10 +896,11 @@ async def prime_feed(
     await session.commit()
     logger.info("rss feed primed", extra={"feed": feed_id, "mode": mode.value, "passed": passed})
 
-    submitted = 0
+    submitted = unsent = 0
     if mode is PrimeMode.ALL:
         async with download_round(session, presser=user_id, now=now or utcnow()) as batch:
             submitted = await _submit_waiting(session, factory, RssItem.feed_id == feed_id, batch)
+            unsent = batch.unsent
     excluded = await session.scalar(
         select(func.count())
         .select_from(RssItem)
@@ -889,6 +911,7 @@ async def prime_feed(
         submitted=submitted,
         passed=passed,
         excluded=int(excluded or 0),
+        unsent=unsent,
     )
 
 
@@ -1055,7 +1078,9 @@ async def _poll_round(
         await fetcher.aclose()
     await _backfill_due(session, factory, feed_id, moment)
     submitted += await _submit_waiting(session, factory, RssItem.feed_id == feed_id, batch)
-    return PollOutcome(items=items, series=len(grown), bound=bound, submitted=submitted)
+    return PollOutcome(
+        items=items, series=len(grown), bound=bound, submitted=submitted, unsent=batch.unsent
+    )
 
 
 def _of_subgroup(feed: RssFeed, found: Sequence[FeedItem]) -> Sequence[FeedItem]:
@@ -1803,6 +1828,7 @@ async def _prebind(
             bound_by=label_of(feed.user_id),
             moment=moment,
             batch=batch,
+            skip_held=feed_id in _only_later,
         )
     except RssRejectedError as refusal:
         logger.info(
@@ -2213,9 +2239,14 @@ async def _bind(
     bound_by: str,
     moment: datetime,
     batch: DownloadRound,
+    skip_held: bool = False,
 ) -> SeriesView:
     """`bind_series` 的本體，送出的記在呼叫端那一輪（輪詢裡的自動綁定、訂閱）。`bound_by` 是
-    `events.actor` 的寫法（`domain/actor.py`）。"""
+    `events.actor` 的寫法（`domain/actor.py`）。
+
+    `skip_held`：已經在等的不送，標成略過（訂閱時選了「只追之後的」）。第一輪還沒選的 Feed 的那幾筆
+    不動它的選擇：本來就不會送，留給人在 RSS 頁選。
+    """
     series = await session.get(RssSeries, series_id)
     if series is None:
         raise RssRejectedError(RssRefusal.SERIES_MISSING, str(series_id))
@@ -2236,8 +2267,13 @@ async def _bind(
             RssItem.series_id == series.id, RssItem.status == FeedItemStatus.UNBOUND
         )
     )
+    primed = (
+        set(await session.scalars(select(RssFeed.id).where(RssFeed.primed_at.is_not(None))))
+        if skip_held
+        else set()
+    )
     for item in waiting:
-        item.status = FeedItemStatus.MATCHED
+        item.status = FeedItemStatus.PASSED if item.feed_id in primed else FeedItemStatus.MATCHED
     if home is not None and isinstance(season, mikan.SingleFeed):
         await _backfill(session, home, series, season, moment)
     await session.commit()
@@ -2527,6 +2563,8 @@ class Subscription:
     #: 為什麼，指向「只下載現有的」。算的是整個 Series（就地綁定時含聚合 feed 之前擋下的），
     #: 不只這一次讀到的。照 `SkipCode` 的宣告順序，沒有的不列。
     excluded: tuple[ExcludedCount, ...]
+    #: qBittorrent 沒收下的幾筆，不算在 `submitted` 裡。暫時的失敗之後自動再送（`jobs.retry_due`）。
+    unsent: int = 0
 
 
 async def _can_subscribe_mikan(
@@ -2649,8 +2687,11 @@ async def _subscribe(
         assert named is not None
         return Subscription(
             feed=await _feed_view_of(session, home.id),
-            series=replace(await _series_view(session, named), submitted=bound.submitted),
+            series=replace(
+                await _series_view(session, named), submitted=bound.submitted - batch.unsent
+            ),
             excluded=await _excluded_counts(session, series.id),
+            unsent=batch.unsent,
         )
 
     url = mikan.bangumi_feed_url(bangumi_id, subgroup_id)
@@ -2704,8 +2745,12 @@ async def _subscribe(
     assert row is not None
     return Subscription(
         feed=await _feed_view_of(session, feed.id),
-        series=replace(await _series_view(session, row), submitted=bound.submitted + submitted),
+        series=replace(
+            await _series_view(session, row),
+            submitted=bound.submitted + submitted - batch.unsent,
+        ),
         excluded=await _excluded_counts(session, series.id),
+        unsent=batch.unsent,
     )
 
 
@@ -2927,9 +2972,10 @@ async def subscription_offers(
         "card asks the user which one, so never choose for them. When Mikan has no bangumi for "
         "the work, or none of its subgroups is the one you named, Berth also searches nyaa and "
         "acg.rip by keyword. The card lists every subgroup it found with its source (Mikan, "
-        "nyaa, acgrip) and the user picks one. It reads the whole season from Mikan, or the "
-        "first batch from a keyword search, downloads what is out and keeps downloading new "
-        "episodes into the route. When no source has a subgroup it refuses and says why."
+        "nyaa, acgrip) and the user picks one. From Mikan it downloads the whole season that is "
+        "out and then new episodes. From a keyword search it only follows what comes next, "
+        "unless the user chooses on the card to download what is already out. When no "
+        "source has a subgroup it refuses and says why."
     ),
     refusals=(RssRefusal,),
     validate=_can_subscribe,
@@ -3066,14 +3112,14 @@ async def _can_subscribe_search(
 @command(
     Effect.REVERSIBLE,
     inverse="rss.delete_feed",
-    # 建好就送第一批（人在作品頁或卡片上看過了）。
+    # 選了 `all` 時建好就送第一批（人在作品頁或卡片上看過了）。
     flags={Flag.DOWNLOADS},
     about=(
         "Subscribe a work to one subgroup's releases in a nyaa or acgrip keyword search feed, "
         "for works Mikan does not carry. Give the subgroup you recommend as it appears in "
         "release names; the card lists every subgroup the search finds and the user picks "
-        "one. Only that subgroup is bound, and its releases already out are downloaded when "
-        "the user confirms."
+        "one. Only that subgroup is bound. It only follows what comes next, unless first_batch "
+        "is all, which also downloads its releases already out."
     ),
     refusals=(RssRefusal,),
     validate=_can_subscribe_search,
@@ -3098,7 +3144,8 @@ async def subscribe_search(
     Series 直接綁上（`_prebind`）。**當場讀一輪，第一輪也當場選**：第一批（作品頁或卡片上列出的
     發佈名）人看過了，`first_batch` 是他在那裡選的——「下載這些並追之後的」（`all`）或「只追
     之後的」（`later`，沒說就是它），
-    走 RSS 頁第一輪同一支 `prime_feed`，不必再到 RSS 頁按。選 `all` 時這一輪
+    做的事同 RSS 頁第一輪（`_prime`），不必再到 RSS 頁按。這一組的 RSS Series 別的 Feed 先長出、還在
+    待綁定時一起綁上，它等著的舊集也照這個選擇送或略過。選 `all` 時這一輪
     綁上的 Series 記成第一批已確認（`confirmed`）：人看過的就是要入庫的那幾集；選 `later` 的入庫
     的是之後的集數，照一般規則走第一批。送出的是按下去那一刻 feed 上的，列出的那一份不是上限：
     之間新出的也送，已經有 Job 的、被排除條件擋下的不送。
@@ -3127,8 +3174,10 @@ class KeywordSubscription:
     feed: FeedView
     #: 實際用的第一輪。
     first_batch: PrimeMode
-    #: 這一次送出去幾筆。
+    #: 這一次送進 qBittorrent 幾筆，含一起綁上的 RSS Series 在別的 Feed 裡等著的。
     submitted: int
+    #: qBittorrent 沒收下的幾筆。暫時的失敗之後自動再送（`jobs.retry_due`）。
+    unsent: int
 
 
 async def _subscribe_search(
@@ -3169,11 +3218,18 @@ async def _subscribe_search(
         if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is None:
             raise
         raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url) from exc
-    polled = await poll_feed(session, factory, feed.id, user_id=user_id, now=now)
+    feed_id = feed.id
+    if first_batch is PrimeMode.LATER:
+        _only_later.add(feed_id)
+    try:
+        polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
+    finally:
+        _only_later.discard(feed_id)
     if polled.failed:
         await delete_feed(session, feed.id)
         raise RssRejectedError(RssRefusal.FEED_UNREACHABLE, polled.failed)
-    primed = await prime_feed(session, factory, feed.id, mode=first_batch, user_id=user_id, now=now)
+    # 選哪一個在讀之前就知道了：剛讀的那一輪就是「之前」，不必像 `prime_feed` 再讀一次。
+    primed = await _prime(session, factory, feed.id, mode=first_batch, user_id=user_id, now=now)
     if first_batch is PrimeMode.ALL:
         await session.execute(
             update(RssSeries)
@@ -3187,7 +3243,8 @@ async def _subscribe_search(
     return KeywordSubscription(
         feed=await _feed_view_of(session, feed.id),
         first_batch=first_batch,
-        submitted=primed.submitted,
+        submitted=polled.submitted + primed.submitted - polled.unsent - primed.unsent,
+        unsent=polled.unsent + primed.unsent,
     )
 
 
