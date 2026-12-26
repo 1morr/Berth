@@ -1,0 +1,47 @@
+真模型重跑 S1、S6（票 324，2026-12-26，commit ab381d3c）：卡片先選好哪一季、每條 Feed 送了什麼。
+「送出」少於筆數的是這台磁碟快滿，被送單門檻擋下（low_disk_space）。
+
+
+== t324-anthropic / anthropic-S1
+> 🟩 季：4074 黑色五叶草 第二季（2026-10-03）、1433 黑色五叶草（2017-10-03）、1321 黑色五叶草 OAD（2017-05-02）；卡片先選好的 {'bangumi_id': 4074, 'season': 2, 'tmdb_season': 2, 'first_episode': 1, 'last_episode': 26}
+- 🔧 `rss_subscribe({"rows": [{"media_id": "tv:73223", "subgroup": "ANi", "season": 2}]})`
+- ⏹ 停下：{"turn_id": "c49b0fc24a2e4580a854f5954f2b2928", "reason": "error", "continuable": false, "reasoning_rejected": false, "note": "這一輪停下來了：AI 服務出錯。已做：1 次模型呼叫、0 次工具呼叫。"}
+- mikan mikanani.me：12 筆，送出 12 筆
+  - 2026-10-03 [ANi]  黑色五叶草 Season 2 - 171 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-10-10 [ANi] Black Clover /  黑色五叶草 Season 2 - 172 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-12-19 [ANi] Black Clover /  黑色五叶草 Season 2 - 182 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+
+== t324-anthropic / anthropic-S6
+- mikan mikanani.me：12 筆，送出 12 筆
+  - 2026-10-03 [ANi]  黑色五叶草 Season 2 - 171 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-10-10 [ANi] Black Clover /  黑色五叶草 Season 2 - 172 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-12-19 [ANi] Black Clover /  黑色五叶草 Season 2 - 182 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+
+== t324-anthropic-again / anthropic-S6
+> 🟩 季：3821 葬送的芙莉莲 第二季（2026-01-16）、3141 葬送的芙莉莲（None）；卡片先選好的 {'bangumi_id': 3821, 'season': 2, 'tmdb_season': 1, 'first_episode': 29, 'last_episode': 38}
+- 🔧 `rss_subscribe({"rows": [{"media_id": "tv:209867", "subgroup": "拨雪寻春", "season": 2}]})`
+- mikan mikanani.me：30 筆，送出 21 筆
+  - 2026-01-18 [❀拨雪寻春❀] 送葬者芙莉莲 第二季 / 葬送のフリーレン 第二期 / Sousou no Frieren 2nd Season - 29 [WebRip][HEVC-10bit 1080p][简日内嵌]（检索用：葬送的芙莉莲 第二季）
+  - 2026-01-20 [❀拨雪寻春❀] 送葬者芙莉莲 第二季 / 葬送のフリーレン 第二期 / Sousou no Frieren 2nd Season - 29 [WebRip][HEVC-10bit 1080p][简繁日内封]（检索用：葬送的芙莉莲 第二季）
+  - 2026-03-20 [❀拨雪寻春❀] 送葬者芙莉莲 第二季 / 葬送のフリーレン 第二期 / Sousou no Frieren 2nd Season - 35 [WebRip][HEVC-10bit 1080p][繁日内嵌]（检索用：葬送的芙莉莲 第二季）
+
+== t324-openai / openai-S1
+> 🟩 季：4074 黑色五叶草 第二季（2026-10-03）、1433 黑色五叶草（2017-10-03）、1321 黑色五叶草 OAD（2017-05-02）；卡片先選好的 {'bangumi_id': 4074, 'season': 2, 'tmdb_season': 2, 'first_episode': 1, 'last_episode': 26}
+- 🔧 `rss_subscribe({"rows": [{"media_id": "tv:73223", "subgroup": "ANi", "season": 2}]})`
+- ⏹ 停下：{"turn_id": "636eed16a3584657abc5ad190545679c", "reason": "token_limit", "continuable": true, "reasoning_rejected": false, "note": "這一輪停下來了：用量到了每輪 400000 input / 30000 output token 的上限。已做：8 次模型呼叫、25 次工具呼叫（skills.load_skill, routes.list_routes, discover.search_media, media.read_media, search.search_torrents）。"}
+- mikan mikanani.me：12 筆，送出 12 筆
+  - 2026-10-03 [ANi]  黑色五叶草 Season 2 - 171 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-10-10 [ANi] Black Clover /  黑色五叶草 Season 2 - 172 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-12-19 [ANi] Black Clover /  黑色五叶草 Season 2 - 182 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+
+== t324-openai / openai-S6
+> 🟩 季：3821 葬送的芙莉莲 第二季（2026-01-16）、3141 葬送的芙莉莲（None）；卡片先選好的 {'bangumi_id': 3821, 'season': 2, 'tmdb_season': 1, 'first_episode': 29, 'last_episode': 38}
+- 🔧 `rss_subscribe({"rows": [{"media_id": "tv:209867", "subgroup": "拨雪寻春", "season": 2}]})`
+- mikan mikanani.me：12 筆，送出 12 筆
+  - 2026-10-03 [ANi]  黑色五叶草 Season 2 - 171 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-10-10 [ANi] Black Clover /  黑色五叶草 Season 2 - 172 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+  - 2026-12-19 [ANi] Black Clover /  黑色五叶草 Season 2 - 182 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]
+- mikan mikanani.me：30 筆，送出 4 筆
+  - 2026-01-18 [❀拨雪寻春❀] 送葬者芙莉莲 第二季 / 葬送のフリーレン 第二期 / Sousou no Frieren 2nd Season - 29 [WebRip][HEVC-10bit 1080p][简日内嵌]（检索用：葬送的芙莉莲 第二季）
+  - 2026-01-20 [❀拨雪寻春❀] 送葬者芙莉莲 第二季 / 葬送のフリーレン 第二期 / Sousou no Frieren 2nd Season - 29 [WebRip][HEVC-10bit 1080p][简繁日内封]（检索用：葬送的芙莉莲 第二季）
+  - 2026-01-28 [❀拨雪寻春❀] 送葬者芙莉莲 第二季 / 葬送のフリーレン 第二期 / Sousou no Frieren 2nd Season - 30 [WebRip][HEVC-10bit 1080p][简日内嵌]（检索用：葬送的芙莉莲 第二季）
