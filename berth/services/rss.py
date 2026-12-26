@@ -1044,7 +1044,10 @@ async def _poll_round(
         # 單集頁在寫之前抓完（plan §3.3）：一頁一個請求、逾時 30 秒，寫下第一筆之後才抓第二頁的話，
         # 整輪都握著寫鎖。
         keys, unkeyed = await _series_keys(fetcher, feed.kind, fresh)
+        first_list = feed.first_round is PrimeMode.LATER and not await ever_read(session, feed)
         items, grown = await _record(session, feed, fresh, moment, keys=keys)
+        if first_list:
+            await _pass_first_list(session, feed, moment)
         feed.last_polled_at = moment
         # 讀到了：略過幾筆認不出 Series 的照寫原因，但不算輪詢失敗（巡檢的「輪詢一直失敗」說的是
         # 整個 Feed 讀不到，M4 票 130）。
@@ -1388,23 +1391,16 @@ class _Choice:
 
     first_round: PrimeMode | None
     chosen_at: datetime | None
-    #: 這個 Feed 最早寫下 Item 的那一刻：第一次讀到的清單。
-    first_seen: datetime | None
 
     def takes(self, item: RssItem) -> bool:
-        """這一筆照這個選擇可以送。「只追之後的」時它要是之後的：不在選的那一刻的清單上，而且發佈
-        時間說得出來、沒有早超過 `FOLLOW_GRACE`。"""
+        """這一筆照這個選擇可以送。「只追之後的」時它要是之後的：不在選的那一刻的清單上（清單上的已經
+        略過，`_pass_first_list`），而且發佈時間說得出來、沒有早超過 `FOLLOW_GRACE`。"""
         if self.first_round is PrimeMode.ALL:
             return True
         if self.first_round is None or self.chosen_at is None or item.published_at is None:
             return False
-        if item.seen_at <= self.chosen_at:
+        if item.status is FeedItemStatus.PASSED or item.seen_at <= self.chosen_at:
             return False
-        if item.seen_at == self.first_seen:
-            # 選了之後隔一陣子才第一次讀到（中斷過）：沒有當時的清單，只能看發佈時間。
-            if item.seen_at <= self.chosen_at + _SAME_MOMENT:
-                return False
-            return item.published_at >= self.chosen_at
         return item.published_at > self.chosen_at - FOLLOW_GRACE
 
 
@@ -1418,10 +1414,24 @@ async def _choice(session: AsyncSession, feed_id: int) -> _Choice:
         .tuples()
         .one()
     )
-    first_seen = await session.scalar(
-        select(RssItem.seen_at).where(RssItem.feed_id == feed_id).order_by(RssItem.seen_at).limit(1)
-    )
-    return _Choice(first_round=first_round, chosen_at=chosen_at, first_seen=first_seen)
+    return _Choice(first_round=first_round, chosen_at=chosen_at)
+
+
+async def _pass_first_list(session: AsyncSession, feed: RssFeed, moment: datetime) -> None:
+    """選了「只追之後的」的 Feed 第一次讀到站上：當時的清單標成略過。
+
+    按下去就讀到的整份都是清單。中斷過、隔一陣子才讀到的沒有當時的清單可比，只有選了之後才發佈的
+    不算（票 324）。
+    """
+    assert feed.primed_at is not None
+    listed = select(RssItem).where(RssItem.feed_id == feed.id, RssItem.status.in_(_WAITING))
+    for item in await session.scalars(listed):
+        if (
+            moment <= feed.primed_at + _SAME_MOMENT
+            or item.published_at is None
+            or item.published_at < feed.primed_at
+        ):
+            item.status = FeedItemStatus.PASSED
 
 
 async def _pass_old(session: AsyncSession, feed_id: int, held: Sequence[RssItem]) -> None:

@@ -208,6 +208,19 @@ class TestWhatTheSearchShowsLater:
 
         assert sent(factory) == {12, 13}
 
+    async def test_the_first_episode_after_an_empty_list_is_new(
+        self, session: AsyncSession, dock: tuple[Route, FakeClientFactory, int]
+    ) -> None:
+        """訂的時候一集都還沒出。NAS 的時鐘快一點時，第一集的發佈時間會落在選的那一刻之前。"""
+        route, factory, user_id = dock
+        serve(factory, SEARCH, [])
+        await subscribe(session, factory, route, user_id)
+        serve(factory, SEARCH, [(1, FRESH)])
+
+        await rss_service.poll_feed(session, factory, (await feeds(session))[0].id, now=LATER)
+
+        assert sent(factory) == {1}
+
 
 class TestInterrupted:
     """讀站之前行程就沒了：選擇已經在資料庫裡。"""
