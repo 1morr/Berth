@@ -17,9 +17,10 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
 from pydantic import Field
-from sqlalchemy import or_, select, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import ColumnElement
 
 from berth.adapters.http import ServiceError
 from berth.adapters.rss import FeedItem, acgrip, mikan, nyaa
@@ -90,14 +91,6 @@ class SentRoute:
 
 
 @dataclass(frozen=True, slots=True)
-class WaitingCount:
-    """訂閱做完時還沒送、之後的輪詢會再送的幾筆，與送不出去的理由（`JobRefusal` 的值）。"""
-
-    reason: str
-    count: int
-
-
-@dataclass(frozen=True, slots=True)
 class Subscription:
     """訂閱 Mikan 番組 × 字幕組的結果：它所在的 Feed 與綁好的 RSS Series（`submitted` 含整季）。"""
 
@@ -111,7 +104,8 @@ class Subscription:
     unsent: int = 0
     #: 以作品訂閱時照使用者說的第幾季核對出來的那一季；人改選別頁、或從作品頁訂的是 `None`。
     season: int | None = None
-    waiting: tuple[WaitingCount, ...] = ()
+    #: 這次訂的 RSS Series 裡還有綁好而沒送出的（`_left`）；原因在 RSS 頁。
+    pending: bool = False
     #: 實際送去的 Route。
     routes: tuple[SentRoute, ...] = ()
 
@@ -241,7 +235,7 @@ async def _subscribe(
             ),
             excluded=await _excluded_counts(session, series.id),
             unsent=batch.unsent,
-            waiting=await _still_waiting(session, home.id),
+            pending=await _left(session, home.id, media_id, series_id=series.id),
             routes=await _sent_routes(session, home.id, media_id, route_id, series_id=series.id),
         )
 
@@ -304,26 +298,46 @@ async def _subscribe(
         ),
         excluded=await _excluded_counts(session, series.id),
         unsent=batch.unsent,
-        waiting=await _still_waiting(session, feed.id),
+        pending=await _left(session, feed.id, media_id, series_id=series.id),
         routes=await _sent_routes(session, feed.id, media_id, route_id, series_id=series.id),
     )
 
 
-async def _still_waiting(session: AsyncSession, feed_id: int) -> tuple[WaitingCount, ...]:
-    """這個 Feed 與它帶到的 RSS Series 裡，該送而還沒送成的（`matched`）：磁碟不夠、Route 紅燈這類
-    「現在送不了」。沒有它，做完的卡會像是現有的都不送。還沒選第一輪的 Feed 不算：那是等人選。"""
-    carried = select(RssItem.series_id).where(RssItem.feed_id == feed_id)
-    rows = await session.scalars(
-        select(RssItem.error)
-        .join(RssFeed, RssFeed.id == RssItem.feed_id)
-        .where(
-            RssItem.status == FeedItemStatus.MATCHED,
-            RssFeed.first_round.is_not(None),
-            or_(RssItem.feed_id == feed_id, RssItem.series_id.in_(carried)),
+async def _left(
+    session: AsyncSession, feed_id: int, media_id: str, *, series_id: int | None = None
+) -> bool:
+    """這次訂的 RSS Series 裡，有沒有綁好而還沒送出的（`matched`）。只答有沒有：幾個、為什麼、會不會
+    自己好，都看 RSS 頁。同一筆發佈已經從別的 Feed 送出的不算。"""
+    rows = (
+        await session.scalars(
+            select(RssItem)
+            .join(RssSeries, RssSeries.id == RssItem.series_id)
+            .where(
+                RssSeries.media_id == media_id,
+                _carried(feed_id, series_id),
+                RssItem.status.in_((FeedItemStatus.MATCHED, FeedItemStatus.DOWNLOADED)),
+            )
         )
+    ).all()
+    went = {
+        value
+        for row in rows
+        if row.status is FeedItemStatus.DOWNLOADED
+        for value in (row.info_hash, row.guid, row.torrent_url)
+        if value
+    }
+    return any(
+        row.status is FeedItemStatus.MATCHED
+        and went.isdisjoint((row.info_hash, row.guid, row.torrent_url))
+        for row in rows
     )
-    counts = Counter(error.split(":", 1)[0] for error in rows)
-    return tuple(WaitingCount(reason=reason, count=counts[reason]) for reason in sorted(counts))
+
+
+def _carried(feed_id: int, series_id: int | None) -> ColumnElement[bool]:
+    """這次訂的是哪幾個 RSS Series：Mikan 是那一個，關鍵字是這條 Feed 帶到的。"""
+    if series_id is not None:
+        return RssSeries.id == series_id
+    return RssSeries.id.in_(select(RssItem.series_id).where(RssItem.feed_id == feed_id))
 
 
 async def _sent_routes(
@@ -336,13 +350,11 @@ async def _sent_routes(
 ) -> tuple[SentRoute, ...]:
     """這條訂閱的集數實際送去哪裡：綁在這部作品上的 RSS Series 各自的 Route。早就綁好的照它原本的，
     不看這次選的；一個都還沒長出來時才是這次選的那一條。"""
-    carried = select(RssItem.series_id).where(RssItem.feed_id == feed_id)
-    mine = RssSeries.id == series_id if series_id is not None else RssSeries.id.in_(carried)
     rows = (
         await session.execute(
             select(Route.id, Route.name)
             .join(RssSeries, RssSeries.route_id == Route.id)
-            .where(RssSeries.media_id == media_id, mine)
+            .where(RssSeries.media_id == media_id, _carried(feed_id, series_id))
             .distinct()
             .order_by(Route.id)
         )
@@ -354,23 +366,27 @@ async def _sent_routes(
     return (SentRoute(id=chosen.id, name=chosen.name),) if chosen is not None else ()
 
 
-# 只讀：確認卡的預覽與測試用；一張卡按下去之前就要說出 Route 不會照選的走。
+# 只讀：確認卡的預覽用，按下去之前說出有些發佈不照這次選的 Route 走。
 @command(Effect.READ, flags={Flag.INTERNAL})
-async def bound_groups(session: AsyncSession, media_id: str) -> dict[str, SentRoute]:
-    """這部作品在關鍵字站上已經綁好的字幕組（正規化後的名字）→ 它的 Route。再訂同一組時，集數照樣
-    送去那裡。Mikan 的不算：番組 × 字幕組綁過的本來就不列在卡片上。"""
+async def bound_groups(session: AsyncSession, media_id: str) -> dict[str, tuple[SentRoute, ...]]:
+    """這部作品在關鍵字站上已經綁好的字幕組（正規化後的名字）→ 它綁過的每一條 Route。
+
+    只說綁過哪幾條，不預測這次搜到的會去哪一條：綁的是 RSS Series（發佈名的骨幹加字幕組，兩個站
+    共用），同一組換了季名就是另一個，照這次選的走。Mikan 的不算：綁過的本來就不列在卡片上。
+    """
     rows = (
         await session.execute(
             select(RssSeries, Route)
             .join(Route, Route.id == RssSeries.route_id)
             .where(RssSeries.media_id == media_id, RssSeries.mikan_bangumi_id.is_(None))
-            .order_by(RssSeries.id)
+            .order_by(Route.id)
         )
     ).tuples()
-    return {
-        normalize_title(_subgroup_of(series)): SentRoute(id=route.id, name=route.name)
-        for series, route in rows
-    }
+    found: dict[str, dict[int, SentRoute]] = {}
+    for series, route in rows:
+        routes = found.setdefault(normalize_title(_subgroup_of(series)), {})
+        routes[route.id] = SentRoute(id=route.id, name=route.name)
+    return {group: tuple(routes.values()) for group, routes in found.items()}
 
 
 async def _can_subscribe(session: AsyncSession, *, media_id: str, route_id: int) -> None:
@@ -405,8 +421,8 @@ class SubscriptionOffer:
     bangumi_id: int | None = None
     #: `releases` 只是下限（番組頁列滿了）；關鍵字站一律是確切的。
     at_least: bool = False
-    #: 這一組（關鍵字站）已經綁在這部作品上：集數照樣送去這一條 Route，不看卡片上選的（票 324）。
-    bound_route: SentRoute | None = None
+    #: 這一組（關鍵字站）有些發佈已經綁在這部作品上的 Route：綁過的不照卡片上選的走（票 324）。
+    bound_routes: tuple[SentRoute, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -620,7 +636,7 @@ async def subscription_offers(
     found, answered, failure = await _keyword_offers(factory, snapshot)
     bound = await bound_groups(session, media_id)
     offers.extend(
-        replace(offer, bound_route=bound.get(normalize_title(offer.name))) for offer in found
+        replace(offer, bound_routes=bound.get(normalize_title(offer.name), ())) for offer in found
     )
     if not offers:
         if unread_mikan is not None:
@@ -854,7 +870,8 @@ class KeywordSubscription:
     unsent: int
     #: `submitted` 裡有幾筆是別的 Feed 剛抓到、不在這次清單上的新一集（票 324）。
     elsewhere: int = 0
-    waiting: tuple[WaitingCount, ...] = ()
+    #: 這次訂的 RSS Series 裡還有綁好而沒送出的（`_left`）；原因在 RSS 頁。
+    pending: bool = False
     #: 實際送去的 Route：早就綁好的字幕組照它原本的，不是這次選的。
     routes: tuple[SentRoute, ...] = ()
 
@@ -923,23 +940,25 @@ async def _subscribe_search(
     # 它只用得到作品那一種（`_route_kinds`）：另一格留空。
     set_routes(feed, await _subscribed_routes(session, media_id, route_id, others=False))
     session.add(feed)
+    feed_id: int | None = None
     try:
-        await session.flush()
-        feed_id = feed.id
-        # commit 之前就標：背景 poller 一看得到這一列就可能去讀它。
-        subscribing.add(feed_id)
-        await session.commit()
-    except IntegrityError as exc:
-        # 檢查之後、commit 之前別人建了同一條（M5 票 24：同一步並行的兩個工具呼叫）：
-        # 由 `rss_feeds.url` 的 unique 判，與檢查擋下的是同一個拒絕；別的約束照原樣丟。
-        await session.rollback()
-        if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is None:
-            raise
-        raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url) from exc
-    try:
+        try:
+            await session.flush()
+            feed_id = feed.id
+            # commit 之前就標：背景 poller 一看得到這一列就可能去讀它。
+            subscribing.add(feed_id)
+            await session.commit()
+        except IntegrityError as exc:
+            # 檢查之後、commit 之前別人建了同一條（M5 票 24：同一步並行的兩個工具呼叫）：
+            # 由 `rss_feeds.url` 的 unique 判，與檢查擋下的是同一個拒絕；別的約束照原樣丟。
+            await session.rollback()
+            if await session.scalar(select(RssFeed.id).where(RssFeed.url == url)) is None:
+                raise
+            raise RssRejectedError(RssRefusal.FEED_DUPLICATE, url) from exc
         polled = await poll_feed(session, factory, feed_id, user_id=user_id, now=now)
     finally:
-        subscribing.discard(feed_id)
+        if feed_id is not None:
+            subscribing.discard(feed_id)
     if polled.failed:
         if before is None:
             await delete_feed(session, feed_id)
@@ -963,7 +982,7 @@ async def _subscribe_search(
         submitted=polled.submitted - polled.unsent,
         unsent=polled.unsent,
         elsewhere=polled.elsewhere,
-        waiting=await _still_waiting(session, feed_id),
+        pending=await _left(session, feed_id, media_id),
         routes=await _sent_routes(session, feed_id, media_id, route_id),
     )
 

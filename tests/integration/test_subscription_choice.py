@@ -23,19 +23,28 @@ from berth.adapters.qbittorrent import TorrentAdd
 from berth.adapters.rss import nyaa
 from berth.adapters.torrent import TorrentSource
 from berth.db.engine import create_session_factory
-from berth.domain import CollectionType, FeedKind, PrimeMode, RssRefusal
-from berth.models import Job, Route
+from berth.domain import (
+    CollectionType,
+    FeedItemStatus,
+    FeedKind,
+    JobState,
+    MediaKind,
+    PrimeMode,
+    RssRefusal,
+)
+from berth.models import Job, Media, Route, RssItem, RssSeries
 from berth.services import rss as rss_service
 from berth.services import subscriptions
 from berth.services.rss import RssRejectedError
 from berth.services.subscriptions import (
     KeywordSubscription,
     SentRoute,
-    WaitingCount,
     bound_groups,
 )
 from tests.integration.factories import FakeClientFactory
 from tests.integration.test_rss import KIMI_ID, NOW, harbour
+from tests.integration.test_rss_backfill import subscribed
+from tests.integration.test_rss_screen import serve_single
 from tests.integration.test_rss_subscribe import feeds, skipper
 
 pytestmark = pytest.mark.asyncio
@@ -314,6 +323,40 @@ class TestWhatTheSearchShowsLater:
         [kept] = await feeds(session)
         assert (kept.id, kept.first_round) == (feed_id, PrimeMode.LATER)
 
+    async def test_the_whole_list_read_at_once_is_the_list_whatever_its_dates(
+        self, session: AsyncSession, dock: tuple[Route, FakeClientFactory, int]
+    ) -> None:
+        """沒中斷的那一次整份都是清單：NAS 的時鐘慢一點時，清單上的發佈時間會晚於選的那一刻。"""
+        route, factory, user_id = dock
+        serve(factory, SEARCH, [(12, AFTER), (11, OLD)])
+
+        await subscribe(session, factory, route, user_id)
+
+        assert sent(factory) == set()
+
+    async def test_the_background_poll_reading_it_first_reads_the_same_list(
+        self,
+        session: AsyncSession,
+        engine: AsyncEngine,
+        dock: tuple[Route, FakeClientFactory, int],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """列一寫下，背景輪詢就搶先讀了站：沒有中斷，讀到的照樣整份都是當時的清單。"""
+        route, factory, user_id = dock
+        serve(factory, SEARCH, [(12, -timedelta(seconds=10)), (11, OLD)])
+        commit = session.commit
+
+        async def polled_right_after() -> None:
+            await commit()
+            monkeypatch.setattr(session, "commit", commit)
+            async with create_session_factory(engine)() as background:
+                await rss_service.poll_due(background, factory, now=NOW + timedelta(seconds=30))
+
+        monkeypatch.setattr(session, "commit", polled_right_after)
+        await subscribe(session, factory, route, user_id)
+
+        assert sent(factory) == set()
+
 
 class TestInterrupted:
     """讀站之前行程就沒了：選擇已經在資料庫裡。"""
@@ -388,6 +431,64 @@ class TestInterrupted:
         assert kept.first_round is PrimeMode.LATER
         factory.rss_.pages[SEARCH] = page
         await rss_service.poll_feed(session, factory, kept.id, now=LATER)
+        assert sent(factory) == set()
+
+    async def test_a_failure_while_saving_the_choice_leaves_no_mark_behind(
+        self,
+        session: AsyncSession,
+        engine: AsyncEngine,
+        dock: tuple[Route, FakeClientFactory, int],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """列已經寫進去、commit 卻丟了例外：之後的背景輪詢要知道那一次中斷過。"""
+        route, factory, user_id = dock
+        serve(factory, SEARCH, [(13, -timedelta(seconds=10)), (11, OLD)])
+        async with create_session_factory(engine)() as doomed:
+            commit = doomed.commit
+
+            async def saved_then_broken() -> None:
+                await commit()
+                raise RuntimeError("the process is going down")
+
+            monkeypatch.setattr(doomed, "commit", saved_then_broken)
+            with pytest.raises(RuntimeError):
+                await subscribe(doomed, factory, route, user_id)
+
+        await rss_service.poll_due(session, factory, now=NOW + timedelta(minutes=10))
+
+        assert sent(factory) == {13}
+
+    async def test_one_being_subscribed_right_now_is_not_taken_over(
+        self,
+        session: AsyncSession,
+        engine: AsyncEngine,
+        dock: tuple[Route, FakeClientFactory, int],
+    ) -> None:
+        """第一次還在讀站時再按一次：是重複，不是接手訂到一半的。先到的選擇照舊。"""
+        route, factory, user_id = dock
+        serve(factory, SEARCH, [(11, OLD)])
+        read, reading, go_on = factory.rss_.fetch, anyio.Event(), anyio.Event()
+
+        async def slow(url: str) -> bytes:
+            reading.set()
+            await go_on.wait()
+            return await read(url)
+
+        factory.rss_.fetch = slow  # type: ignore[method-assign]  # 停在第一次讀站
+
+        async def first() -> None:
+            async with create_session_factory(engine)() as other:
+                await subscribe(other, factory, route, user_id)
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(first)
+            await reading.wait()
+            with pytest.raises(RssRejectedError) as refused:
+                with anyio.fail_after(5):
+                    await subscribe(session, factory, route, user_id, PrimeMode.ALL)
+            go_on.set()
+
+        assert refused.value.reason is RssRefusal.FEED_DUPLICATE
         assert sent(factory) == set()
 
     async def test_another_subgroup_does_not_take_it_over(
@@ -485,12 +586,12 @@ async def test_what_the_new_feed_lists_too_is_not_counted_as_from_elsewhere(
     assert (done.submitted, done.elsewhere) == (2, 1)
 
 
-async def test_what_the_disk_has_no_room_for_is_said_to_be_waiting(
+async def test_what_the_disk_has_no_room_for_is_said_to_be_left(
     session: AsyncSession,
     dock: tuple[Route, FakeClientFactory, int],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """一個都沒送不等於「現有的都不送」：說有幾個在等、為什麼。空間回來之後照送。"""
+    """一個都沒送不等於「現有的都不送」：說還有沒送出的。空間回來之後照送。"""
     route, factory, user_id = dock
     serve(factory, SEARCH, [(12, FRESH), (11, OLD)])
     monkeypatch.setattr(fs, "free_space", lambda _path: 0)
@@ -498,7 +599,7 @@ async def test_what_the_disk_has_no_room_for_is_said_to_be_waiting(
     done = await subscribe(session, factory, route, user_id, PrimeMode.ALL)
 
     assert (done.submitted, done.unsent) == (0, 0)
-    assert done.waiting == (WaitingCount(reason="low_disk_space", count=2),)
+    assert done.pending
     monkeypatch.setattr(fs, "free_space", lambda _path: 1024**4)
     await rss_service.poll_feed(session, factory, done.feed.id, now=LATER)
     assert sent(factory) == {11, 12}
@@ -529,6 +630,217 @@ async def test_a_group_already_bound_goes_on_to_its_own_route(
     bound = await bound_groups(session, KIMI_ID)
     done = await subscribe(session, factory, other, user_id, PrimeMode.ALL, term="Clover ANi")
 
-    assert bound == {"ani": SentRoute(id=first_id, name=first_name)}
+    assert bound == {"ani": (SentRoute(id=first_id, name=first_name),)}
     assert done.routes == (SentRoute(id=first_id, name=first_name),)
     assert {job.route_id for job in await session.scalars(select(Job))} == {first_id}
+
+
+@pytest.mark.parametrize("held_up", [False, True])
+async def test_another_works_left_over_is_not_this_subscriptions(
+    session: AsyncSession,
+    roots: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    held_up: bool,
+) -> None:
+    """Mikan 聚合 Feed 裡別部作品送不出去：訂這一部時只看這一個 RSS Series。"""
+    media, route, factory, feed_id, _ = await subscribed(session, roots)
+    media_id, route_id = media.id, route.id
+    session.add(
+        Media(
+            id="tv:1",
+            tmdb_id=1,
+            kind=MediaKind.TV,
+            title_en="Other",
+            title_original="Other",
+            folder_name="Other",
+        )
+    )
+    other = RssSeries(key="mikan:1:1", title_raw="other", media_id="tv:1", route_id=route_id)
+    session.add(other)
+    await session.flush()
+    session.add(
+        RssItem(
+            feed_id=feed_id,
+            guid="other",
+            title="[LoliHouse] Another Show - 01",
+            seen_at=NOW,
+            series_id=other.id,
+            status=FeedItemStatus.MATCHED,
+            error="route_unhealthy",
+        )
+    )
+    await session.commit()
+    if held_up:
+        monkeypatch.setattr(fs, "free_space", lambda _path: 0)
+
+    done = await subscriptions.subscribe_mikan(
+        session,
+        factory,
+        bangumi_id=4009,
+        subgroup_id=370,
+        media_id=media_id,
+        route_id=route_id,
+        user_id=1,
+        actor="1",
+        now=NOW,
+    )
+
+    assert done.pending is held_up
+
+
+async def test_what_went_out_through_this_feed_is_not_left_in_another(
+    session: AsyncSession,
+    dock: tuple[Route, FakeClientFactory, int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同一個 torrent 在兩條 Feed：這條送出了，另一條那一列還沒輪到，不算沒送出。"""
+    route, factory, user_id = dock
+    monkeypatch.setattr(fs, "free_space", lambda _path: 0)
+    serve(factory, SEARCH, [(12, FRESH)])
+    first = await subscribe(session, factory, route, user_id, PrimeMode.ALL)
+    assert first.pending
+    monkeypatch.setattr(fs, "free_space", lambda _path: 1024**4)
+    serve(factory, nyaa.search_url("Clover ANi"), [(12, FRESH)])
+
+    second = await subscribe(session, factory, route, user_id, PrimeMode.ALL, term="Clover ANi")
+
+    assert sent(factory) == {12}
+    assert (second.submitted, second.pending) == (1, False)
+
+
+async def test_every_route_a_group_is_bound_to_is_named(
+    session: AsyncSession, dock: tuple[Route, FakeClientFactory, int]
+) -> None:
+    """同一組的兩個名字綁在兩條 Route；別部作品的與 Mikan 的不算。"""
+    route, _, _ = dock
+    other = Route(
+        slug="tv-b",
+        name="Route B",
+        jellyfin_library_id="lib-b",
+        jellyfin_library_name="B",
+        collection_type=CollectionType.TVSHOWS,
+        target_path="/data/library/b",
+        category="berth-tv-b",
+    )
+    elsewhere = Media(
+        id="tv:1",
+        tmdb_id=1,
+        kind=MediaKind.TV,
+        title_en="Other",
+        title_original="Other",
+        folder_name="Other",
+    )
+    session.add_all([other, elsewhere])
+    await session.flush()
+    a, b = SentRoute(id=route.id, name=route.name), SentRoute(id=other.id, name=other.name)
+    for key, title, media_id, route_id, bangumi in (
+        ("title:clover:ani", "[ANi] Clover - 01", KIMI_ID, a.id, None),
+        ("title:clovers2:ani", "[ANi] Clover S2 - 01", KIMI_ID, b.id, None),
+        ("title:clovers3:ani", "[ANi] Clover S3 - 01", KIMI_ID, a.id, None),
+        ("title:other:toons", "[Toons] Other - 01", "tv:1", b.id, None),
+        ("mikan:9:9", "[Loli] Clover - 01", KIMI_ID, b.id, 9),
+    ):
+        session.add(
+            RssSeries(
+                key=key,
+                title_raw=title,
+                media_id=media_id,
+                route_id=route_id,
+                mikan_bangumi_id=bangumi,
+            )
+        )
+    await session.commit()
+
+    assert await bound_groups(session, KIMI_ID) == {"ani": (a, b)}
+
+
+async def test_a_single_mikan_feed_has_read_its_list(
+    session: AsyncSession, roots: dict[str, Path]
+) -> None:
+    media, route, factory = await harbour(session, roots)
+    serve_single(factory)
+
+    done = await subscriptions.subscribe_mikan(
+        session,
+        factory,
+        bangumi_id=4009,
+        subgroup_id=370,
+        media_id=media.id,
+        route_id=route.id,
+        user_id=1,
+        actor="1",
+        now=NOW,
+    )
+
+    assert done.feed.ever_read
+
+
+@pytest.mark.parametrize(
+    ("name", "kept"),
+    [
+        ("Clover", True),
+        # 綁定只看羅馬字那一段：中文名換了寫法仍是同一個。
+        ("三葉草 / Clover", True),
+        ("Clover S2", False),
+        ("Clover Season 2", False),
+        ("Clover 2nd Season", False),
+        ("Clover II", False),
+        ("Kurobaa", False),
+        ("三葉草", False),
+    ],
+)
+async def test_only_what_is_bound_already_keeps_its_route(
+    session: AsyncSession,
+    dock: tuple[Route, FakeClientFactory, int],
+    roots: dict[str, Path],
+    name: str,
+    kept: bool,
+) -> None:
+    """卡片說「綁過的照舊送原本的 Route，還沒綁過的才照這次選的」：同一組換了名字的走這次選的。"""
+    first, factory, user_id = dock
+    a = SentRoute(id=first.id, name=first.name)
+    other = Route(
+        slug="tv-b",
+        name="Route B",
+        jellyfin_library_id="lib-b",
+        jellyfin_library_name="B",
+        collection_type=CollectionType.TVSHOWS,
+        target_path=str(roots["library"] / "b"),
+        category="berth-tv-b",
+    )
+    session.add(other)
+    await session.commit()
+    b = SentRoute(id=other.id, name=other.name)
+    serve(factory, SEARCH, [(11, OLD)])
+    await subscribe(session, factory, first, user_id)
+    again = nyaa.search_url("Clover ANi")
+    serve(factory, again, [(12, FRESH)])
+    page = factory.rss_.pages[again].decode()
+    factory.rss_.pages[again] = page.replace("[ANi] Clover -", f"[ANi] {name} -").encode()
+    assert (await bound_groups(session, KIMI_ID))["ani"] == (a,)
+
+    done = await subscribe(session, factory, other, user_id, PrimeMode.ALL, term="Clover ANi")
+
+    assert sent(factory) == {12}
+    assert done.routes == ((a,) if kept else (b,))
+    assert {job.route_id for job in await session.scalars(select(Job))} == {done.routes[0].id}
+
+
+async def test_a_download_deleted_before_is_left_for_a_person(
+    session: AsyncSession, dock: tuple[Route, FakeClientFactory, int]
+) -> None:
+    """刪掉過的不會自己再送：只說還有沒送出的，不說之後會送。"""
+    route, factory, user_id = dock
+    serve(factory, SEARCH, [(12, FRESH)])
+    done = await subscribe(session, factory, route, user_id, PrimeMode.ALL)
+    [job] = await session.scalars(select(Job))
+    job.state = JobState.REMOVED
+    await session.commit()
+    await rss_service.delete_feed(session, done.feed.id)
+
+    again = await subscribe(session, factory, route, user_id, PrimeMode.ALL)
+
+    assert len(factory.qbittorrent_.added) == 1
+    assert (again.submitted, again.pending) == (0, True)
+    [item] = await session.scalars(select(RssItem))
+    assert item.error.startswith("job_removed")

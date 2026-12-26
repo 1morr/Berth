@@ -195,3 +195,20 @@ async def test_a_mikan_feed_still_fills_the_whole_season_and_the_daily_gaps(
     factory.rss_.pages[SINGLE_URL] = whole
     await rss_service.poll_feed(session, factory, feed_id, now=NOW + timedelta(days=2))
     assert await rss_jobs(session) == every
+
+
+@pytest.mark.parametrize("read", [True, False])
+async def test_whether_the_first_list_was_read_is_kept(
+    session: AsyncSession, engine: AsyncEngine, dock: Dock, read: bool
+) -> None:
+    """還沒選第一輪的 Feed：讀到過空清單的可以選「全部」，只有失敗過的不行。"""
+    route, factory, _ = dock
+    if read:
+        serve(factory, WIDE, [])
+    feed = await rss_service.add_feed(session, url=WIDE, tv_route_id=route.id)
+    await rss_service.poll_feed(session, factory, feed.id, now=NOW)
+
+    await upgrade_from_0_5_2(session, engine)
+
+    [view] = await rss_service.list_feeds(session)
+    assert view.ever_read is read

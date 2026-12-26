@@ -158,8 +158,8 @@ class SubgroupOption:
     bangumi_id: int | None = None
     #: `releases` 只是下限（番組頁列滿了），卡片說「至少」。0.5.1 以前存的卡沒有這一格。
     at_least: bool = False
-    #: 這一組已經綁在這部作品上：集數照樣送去這一條 Route，不看卡片上選的，卡片要說出來（票 324）。
-    bound_route: SentRoute | None = None
+    #: 這一組有些發佈已經綁在這部作品上的 Route：綁過的不照卡片上選的走，卡片要說出來（票 324）。
+    bound_routes: tuple[SentRoute, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -972,9 +972,7 @@ def _subgroup_ask(ask: dict[str, Any] | None) -> SubgroupAsk | None:
                 bangumi_id=option.get("bangumi_id"),
                 at_least=option.get("at_least", False),
                 # 0.5.2 以前存的卡沒有這一格。
-                bound_route=(
-                    SentRoute(**option["bound_route"]) if option.get("bound_route") else None
-                ),
+                bound_routes=tuple(SentRoute(**one) for one in option.get("bound_routes") or ()),
             )
             for option in ask["options"]
         ),

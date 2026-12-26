@@ -721,7 +721,7 @@ def _offer_option(offer: SubscriptionOffer, picked: PickedSeason | None) -> Subg
         term=offer.term,
         bangumi_id=offer.bangumi_id,
         at_least=offer.at_least,
-        bound_route=offer.bound_route,
+        bound_routes=offer.bound_routes,
     )
 
 

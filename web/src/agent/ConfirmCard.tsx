@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -21,18 +22,25 @@ import {
   type HeldEpisode,
   type SubscriptionRef,
 } from '../api/proposals'
-import { Checkbox, CONFIRM_ACTIONS, GhostButton, PrimaryButton } from '../components/controls'
+import {
+  Checkbox,
+  CONFIRM_ACTIONS,
+  GhostButton,
+  INLINE_LINK,
+  PrimaryButton,
+} from '../components/controls'
 import { Dot } from '../components/Dot'
 import { RequestFailed } from '../components/RequestFailed'
 import { SIGNAL_FILL } from '../components/signal'
 import { Timestamp } from '../components/Timestamp'
 import i18n from '../i18n'
-import { formatList } from '../i18n/list'
+import { formatList, sentenceGap } from '../i18n/list'
 import { formatSize } from '../media/searchResult'
-import { sentences, waitingTexts } from '../media/excludedText'
+import { sentences } from '../media/excludedText'
 import { FirstRoundChoice, Options, SubgroupLine } from '../media/SubscribePanel'
 import { ReleaseTitles } from '../rss/ReleaseTitles'
 import { useCardActions } from './cards'
+import { useLeavePanel } from './panelState'
 
 /**
  * 確認卡（M5 票 13、brief §14〈對話裡的確認卡〉）：畫在提出它的那一格工具呼叫上。
@@ -718,8 +726,8 @@ interface Settled {
   unsent: number
   /** `sent` 裡有幾筆是別的 Feed 剛抓到、這次清單上沒有的。 */
   elsewhere: number
-  /** 還沒送、之後的輪詢會再送的，照理由分。 */
-  waiting: readonly { reason: string; count: number }[]
+  /** 這次訂的 RSS Series 裡還有綁好而沒送出的；幾個、為什麼看 RSS 頁。 */
+  pending: boolean
   /** 實際送去的 Route；升級前存下的結果沒有。 */
   routes: readonly string[]
 }
@@ -737,9 +745,7 @@ function settledOf(result: ProposalRow | undefined): Settled {
     sent: typeof sent === 'number' && typeof said.unsent === 'number' ? sent : null,
     unsent: typeof said.unsent === 'number' ? said.unsent : 0,
     elsewhere: typeof said.elsewhere === 'number' ? said.elsewhere : 0,
-    waiting: list(said.waiting).flatMap(({ reason, count }) =>
-      typeof reason === 'string' && typeof count === 'number' ? [{ reason, count }] : [],
-    ),
+    pending: said.pending === true,
     routes: list(said.routes).flatMap(({ name }) => (typeof name === 'string' ? [name] : [])),
   }
 }
@@ -1049,6 +1055,7 @@ function SubscribeRowBody({
   round: RoundSlot
 }) {
   const { t } = useTranslation()
+  const leave = useLeavePanel()
   const mediaId = mediaIdOf(row) ?? ''
   const media = useQuery({ ...mediaQueryOptions(mediaId), enabled: mediaId !== '' })
   const given = media.data?.routes.find((choice) => choice.id === row.route_id)
@@ -1089,14 +1096,13 @@ function SubscribeRowBody({
             [
               settled.sent > 0
                 ? t('agent.card.sent', { count: settled.sent })
-                : settled.unsent > 0 || settled.waiting.length > 0
+                : settled.unsent > 0 || settled.pending
                   ? ''
                   : t('agent.card.sentNone'),
               settled.elsewhere > 0
                 ? t('agent.card.sentElsewhere', { count: settled.elsewhere })
                 : '',
               settled.unsent > 0 ? t('rss.subscribe.unsent', { count: settled.unsent }) : '',
-              ...waitingTexts(t, settled.waiting),
             ],
             i18n.language,
           )
@@ -1163,7 +1169,23 @@ function SubscribeRowBody({
           },
           ...(sends === null
             ? []
-            : [{ name: 'sends', label: t('agent.card.fields.sends'), value: sends }]),
+            : [
+                {
+                  name: 'sends',
+                  label: t('agent.card.fields.sends'),
+                  value: settled?.pending ? (
+                    <>
+                      {sends}
+                      {sends ? sentenceGap(i18n.language) : ''}
+                      <Link to="/rss" onClick={leave} className={INLINE_LINK}>
+                        {t('rss.subscribe.pending')}
+                      </Link>
+                    </>
+                  ) : (
+                    sends
+                  ),
+                },
+              ]),
         ]}
       />
       {choosing && ask.season ? (
@@ -1205,9 +1227,14 @@ function SubscribeRowBody({
           )}
         />
       ) : null}
-      {picked?.bound_route && settled === null ? (
+      {picked?.bound_routes?.length && settled === null ? (
         <p className="max-w-prose text-xs text-ink">
-          {t('agent.card.boundRoute', { route: picked.bound_route.name })}
+          {t('agent.card.boundRoute', {
+            routes: formatList(
+              picked.bound_routes.map((one) => one.name),
+              i18n.language,
+            ),
+          })}
         </p>
       ) : null}
       {look.keyword && settled === null ? (

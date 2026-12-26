@@ -1055,9 +1055,12 @@ describe('ConfirmCard', () => {
       ])
     })
 
-    it('says that a group already bound goes to its own route', async () => {
+    it('names every route the group is bound to without saying where this list goes', async () => {
       const proposal = seasons()
-      proposal.preview.subgroups[0]!.options[3]!.bound_route = { id: 9, name: 'Archive' }
+      proposal.preview.subgroups[0]!.options[3]!.bound_routes = [
+        { id: 9, name: 'Archive' },
+        { id: 10, name: 'TV' },
+      ]
       const section = await shown(proposal)
       const user = userEvent.setup()
 
@@ -1065,7 +1068,9 @@ describe('ConfirmCard', () => {
       await user.click(section.getByRole('button', { name: /^Mouse/ }))
 
       expect(
-        section.getByText(/^這個字幕組已經送到「Archive」.*不會照上面選的 Route/),
+        section.getByText(
+          '這個字幕組有些發佈已經綁到「Archive、TV」：綁過的照舊送原本的 Route，還沒綁過的才照這次選的。',
+        ),
       ).toBeVisible()
     })
 
@@ -1082,7 +1087,33 @@ describe('ConfirmCard', () => {
       ).toBeInTheDocument()
     })
 
-    it('says where it really went and what is still waiting', async () => {
+    it.each([
+      [0, true, '還有沒送出的，原因在 RSS 頁。'],
+      [3, true, '送出了 3 個 torrent。還有沒送出的，原因在 RSS 頁。'],
+      [0, false, '現有的一筆都沒送。'],
+      [3, false, '送出了 3 個 torrent。'],
+    ])('sent %i, some left: %s', async (submitted, pending, text) => {
+      const section = await shown(
+        seasons({
+          status: 'executed',
+          subgroups: ['mikan:1433:370'],
+          results: [
+            {
+              outcome: 'done',
+              reason: '',
+              detail: '',
+              result: { feed: {}, series: { submitted }, unsent: 0, pending },
+            },
+          ],
+        }),
+      )
+
+      expect(section.getByText('送出').nextElementSibling?.textContent).toBe(text)
+      const links = section.queryAllByRole('link', { name: /原因在 RSS 頁/ })
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(pending ? ['/rss'] : [])
+    })
+
+    it('says where it really went, not what was picked', async () => {
       const section = await shown(
         seasons({
           status: 'executed',
@@ -1095,21 +1126,20 @@ describe('ConfirmCard', () => {
               result: {
                 feed: {},
                 first_batch: 'all',
-                submitted: 0,
+                submitted: 1,
                 unsent: 0,
-                waiting: [{ reason: 'low_disk_space', count: 2 }],
-                routes: [{ id: 9, name: 'Archive' }],
+                pending: false,
+                routes: [
+                  { id: 9, name: 'Archive' },
+                  { id: 10, name: 'TV' },
+                ],
               },
             },
           ],
         }),
       )
 
-      expect(section.getByText('Archive')).toBeInTheDocument()
-      expect(section.queryByText(/現有的一筆都沒送/)).toBeNull()
-      expect(
-        section.getByText('還有 2 個在等（磁碟剩下的空間低於門檻），之後的輪詢會再送。'),
-      ).toBeInTheDocument()
+      expect(section.getByText('Archive、TV')).toBeInTheDocument()
     })
 
     it('names the similar bangumi it did not list', async () => {

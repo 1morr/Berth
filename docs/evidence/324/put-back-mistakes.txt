@@ -37,3 +37,20 @@ RED   A4 another subgroup takes it over <- test_subscription_choice.py::TestInte
 RED   A5 a page without a premiere is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_season_whose_halves_are_more_than_half_a_year_apart[1]
 RED   a half that starts half a year later is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_a_season_whose_halves_are_more_than_half_a_year_apart[1]
 not caught: 0
+
+第二輪審查打回的錯各放回去一次：
+RED   left over: the whole Mikan feed counts <- test_subscription_choice.py::test_another_works_left_over_is_not_this_subscriptions[False]
+RED   left over: one sent through this feed still counts <- test_subscription_choice.py::test_what_went_out_through_this_feed_is_not_left_in_another
+RED   left over: never said <- test_subscription_choice.py::test_what_the_disk_has_no_room_for_is_said_to_be_left
+RED   bound: only the last route <- test_subscription_choice.py::test_every_route_a_group_is_bound_to_is_named
+RED   bound: other works count <- test_subscription_choice.py::test_every_route_a_group_is_bound_to_is_named
+RED   bound: Mikan counts <- test_subscription_choice.py::test_every_route_a_group_is_bound_to_is_named
+RED   mark: added outside the try <- test_subscription_choice.py::TestInterrupted::test_a_failure_while_saving_the_choice_leaves_no_mark_behind
+RED   mark: never set <- test_subscription_choice.py::TestInterrupted::test_one_being_subscribed_right_now_is_not_taken_over
+RED   mark: not looked at when taking over <- test_subscription_choice.py::TestInterrupted::test_one_being_subscribed_right_now_is_not_taken_over
+RED   upgrade: a failed read counts as read <- test_upgrade_first_round.py::test_whether_the_first_list_was_read_is_kept[False]
+RED   upgrade: the rest never read <- test_upgrade_first_round.py::test_whether_the_first_list_was_read_is_kept[True]
+RED   a single Mikan feed has not read its list <- test_subscription_choice.py::test_a_single_mikan_feed_has_read_its_list
+RED   another page named after the season is ignored <- test_parser_bangumi.py::TestWhichPageIsTheSeason::test_another_page_named_after_the_season_under_a_name_we_do_not_know
+RED   mark: always interrupted <- test_subscription_choice.py::TestWhatTheSearchShowsLater::test_the_background_poll_reading_it_first_reads_the_same_list
+not caught: 0

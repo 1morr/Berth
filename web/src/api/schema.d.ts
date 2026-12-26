@@ -7249,7 +7249,11 @@ export interface components {
              * @default false
              */
             at_least?: boolean;
-            bound_route?: components["schemas"]["RouteOptionOut"] | null;
+            /**
+             * Bound Routes
+             * @default []
+             */
+            bound_routes?: components["schemas"]["RouteOptionOut"][];
         };
         /** SubgroupOut */
         SubgroupOut: {
@@ -7276,8 +7280,8 @@ export interface components {
             series: components["schemas"]["SeriesOut"];
             /** Unsent */
             unsent: number;
-            /** Waiting */
-            waiting: components["schemas"]["WaitingCountOut"][];
+            /** Pending */
+            pending: boolean;
             /** Excluded */
             excluded: components["schemas"]["ExcludedCountOut"][];
         };
@@ -7573,13 +7577,6 @@ export interface components {
             tags: string;
             /** Job Hash */
             job_hash: string;
-        };
-        /** WaitingCountOut */
-        WaitingCountOut: {
-            /** Reason */
-            reason: string;
-            /** Count */
-            count: number;
         };
         /**
          * WaitingCountsOut

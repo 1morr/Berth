@@ -100,8 +100,8 @@ class SubgroupOptionOut(BaseModel):
     bangumi_id: int | None = None
     #: `releases` 只是下限：番組頁列滿了，送出的可能更多。升級前存的卡是 `false`。
     at_least: bool = False
-    #: 這一組已經綁在這部作品上：集數照樣送去這一條 Route，不看卡片上選的（票 324）。
-    bound_route: RouteOptionOut | None = None
+    #: 這一組有些發佈已經綁在這部作品上的 Route：綁過的不照卡片上選的走（票 324）。
+    bound_routes: list[RouteOptionOut] = []
 
 
 class BangumiOptionOut(BaseModel):

@@ -3660,16 +3660,8 @@ const zhHant = {
         '還有 {{count}} 個沒有確認收下：qBittorrent 連不上或沒回應的，之後會自動核對、需要時再送；被拒絕的到下載頁按「重新送單」。',
       unsent_other:
         '還有 {{count}} 個沒有確認收下：qBittorrent 連不上或沒回應的，之後會自動核對、需要時再送；被拒絕的到下載頁按「重新送單」。',
-      // 現在送不了、留在清單上的（票 324）：不是「都不送」。
-      waiting_one: '還有 {{count}} 個在等（{{why}}），之後的輪詢會再送。',
-      waiting_other: '還有 {{count}} 個在等（{{why}}），之後的輪詢會再送。',
-      waitingWhy: {
-        low_disk_space: '磁碟剩下的空間低於門檻',
-        route_disabled: 'Route 停用中',
-        route_unhealthy: 'Route 檢查沒過',
-        source_unavailable: '站上給不出這一份 torrent',
-        other: '原文：{{reason}}',
-      },
+      // 只說有沒有（票 324）：幾個、為什麼、會不會自己好，RSS 頁才說得準。
+      pending: '還有沒送出的，原因在 RSS 頁。',
       // 訂閱之後被排除條件擋下的（M4 票 112）：`what` 是下面兩段接起來的。
       excluded_one: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
       excluded_other: '{{what}}，沒有自動下載。要下載，用「只下載現有的」。',
@@ -4274,8 +4266,9 @@ const zhHant = {
         '按下確認就送出這次清單上的 {{count}} 個 torrent；另一條訂閱裡等著的同一組也會一起送。',
       firstBatch_other:
         '按下確認就送出這次清單上的 {{count}} 個 torrent；另一條訂閱裡等著的同一組也會一起送。',
-      // 同一組早就綁好了：這次選的 Route 不會生效（票 324）。
-      boundRoute: '這個字幕組已經送到「{{route}}」：訂了也照樣送到那裡，不會照上面選的 Route。',
+      // 同一組有些發佈早就綁好了（票 324）：不預測這次的會去哪裡。
+      boundRoute:
+        '這個字幕組有些發佈已經綁到「{{routes}}」：綁過的照舊送原本的 Route，還沒綁過的才照這次選的。',
       firstBatchPick: '選了字幕組之後，這裡列出它的第一批。',
       firstBatchLater: '只追之後的：現有的一筆都不送。',
       firstBatchNone: '這次搜尋沒有找到這個字幕組的發佈：先不下載，之後出現的照它下載。',
@@ -8216,15 +8209,7 @@ const en: Translations<typeof zhHant> = {
         '{{count}} is not confirmed as taken by qBittorrent. If it could not be reached or did not answer, Berth checks again later and sends it again if needed; if it refused, press “Send again” on the Downloads page.',
       unsent_other:
         '{{count}} are not confirmed as taken by qBittorrent. If it could not be reached or did not answer, Berth checks again later and sends them again if needed; if it refused, press “Send again” on the Downloads page.',
-      waiting_one: '{{count}} is waiting ({{why}}); a later poll sends it.',
-      waiting_other: '{{count}} are waiting ({{why}}); a later poll sends them.',
-      waitingWhy: {
-        low_disk_space: 'free disk space is below the threshold',
-        route_disabled: 'the route is disabled',
-        route_unhealthy: 'the route failed its check',
-        source_unavailable: 'the site did not give the torrent',
-        other: 'original message: {{reason}}',
-      },
+      pending: 'Some are not sent yet; the RSS page says why.',
       excluded_one:
         'Of this group’s releases, {{what}}; it was not downloaded automatically. To download it, use “Download existing only”.',
       excluded_other:
@@ -8827,7 +8812,7 @@ const en: Translations<typeof zhHant> = {
       firstBatch_other:
         'Confirming sends the {{count}} torrents on this list, plus any from the same subgroup waiting in another subscription.',
       boundRoute:
-        'This subgroup already goes to “{{route}}”: its episodes keep going there, not to the route chosen above.',
+        "Some of this subgroup's releases are already bound to “{{routes}}”. Those keep their own route; only releases not bound yet go to the route chosen here.",
       firstBatchPick: 'Choose a subgroup and its first batch is listed here.',
       firstBatchLater: 'Only what comes next: nothing already out is sent.',
       firstBatchNone:

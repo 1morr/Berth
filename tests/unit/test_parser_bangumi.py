@@ -313,6 +313,12 @@ class TestWhichPageIsTheSeason:
 
         assert page_of_season(CLOVER, 2, (CLOVER_1, CLOVER_2, other), TODAY) is None
 
+    def test_another_page_named_after_the_season_under_a_name_we_do_not_know(self) -> None:
+        """《無職轉生》的「Ⅱ」那一種：認不出作品，能列進來是日期對得上，名字又寫著同一季。"""
+        unknown = clue(9, "三叶草骑士 第二季", date(2020, 1, 1))
+
+        assert page_of_season(CLOVER, 2, (CLOVER_1, CLOVER_2, unknown), TODAY) is None
+
     def test_a_page_that_does_not_say_which_season(self) -> None:
         """《咒術迴戰》：只寫篇章名。日期對得上也不算。"""
         arc = clue(3847, "黑色五叶草 死灭回游", date(2026, 10, 3), date(2026, 12, 24))
